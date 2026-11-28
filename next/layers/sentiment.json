@@ -22,8 +22,8 @@
     "GC": {
       "signal": 0,
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Медведи и быки в комментариях уравновешены.",
-        "en": "No contrarian signal in the last 24 hours. Bears and bulls in the comments are balanced."
+        "ru": "Контрарного сигнала за последние сутки нет. Комментариев слишком мало, чтобы оценить перекос толпы.",
+        "en": "No contrarian signal in the last 24 hours. Too few comments to measure the crowd skew."
       }
     },
     "SI": {
