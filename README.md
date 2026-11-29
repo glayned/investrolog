@@ -48,6 +48,7 @@ python3 scripts/build_next_locales.py          # rebuild /next/en/
 python3 scripts/build_next_locales.py --check  # verify it is current
 python3 scripts/update_matrix_cot.py           # refresh the COT layer from CFTC
 python3 scripts/sync_layers.py                 # pull validated public layers (sentiment, levels, flow) into next/layers/
+python3 scripts/update_matrix_options.py       # Options and Vol layers, plus next/layers/moves.json: daily change of each market in percent (needs the options database keys)
 python3 scripts/archive_matrix.py              # write today's snapshot of the matrix into next/archive/
 python3 scripts/build_market_pages.py          # rebuild /next/markets/ and /next/en/markets/ from next/archive/
 python3 scripts/build_market_pages.py --check  # verify they are current

@@ -4,7 +4,10 @@
 The database is private: it is downloaded with a read-only key, read, and
 deleted. Only derived values reach next/layers/: a percentile, a side and
 short wording. Strikes, gamma flip, max pain, expected-move bounds, open
-interest and prices never leave this script.
+interest, prices and contract codes never leave this script.
+
+next/layers/moves.json is not a matrix column: it keeps the daily change of
+each market in percent, the raw material for consensus statistics.
 
 A market that cannot be computed is left out and renders as "no data".
 A layer whose data is older than MAX_AGE_DAYS is removed, also when the
@@ -44,6 +47,7 @@ VOL_STRESS_MIN = 80
 HV_DAYS = 20
 TERM_GAP = 0.01  # front IV above the next contract by a volatility point reads as backwardation
 NOTE_MAX = 240  # same limit as next/matrix.js
+MOVES_NAME = "moves.json"
 
 
 def sign(key, message):
@@ -217,6 +221,65 @@ def build_layers(db, today):
     }
 
 
+def daily_moves(db, ticker):
+    """{session date: close-to-close change in percent} of one market.
+
+    Each change is measured on one contract, the most traded of the day that
+    also traded the session before, so a roll never reads as a move. None
+    marks a session with no such contract. Rows without volume are holidays
+    carried forward, not sessions.
+    """
+    sessions = {}
+    for symbol, date, close, volume in db.execute(
+            "SELECT symbol, date, close, volume FROM futures_eod "
+            "WHERE substr(symbol, 1, length(symbol) - 3) = ? AND close > 0 AND volume > 0", (ticker,)):
+        sessions.setdefault(date, {})[symbol] = (close, volume)
+    dates, moves = sorted(sessions), {}
+    for before, date in zip(dates, dates[1:]):
+        shared = sorted((s for s in sessions[date] if s in sessions[before]),
+                        key=lambda s: (-sessions[date][s][1], s))
+        moves[date] = round((sessions[date][shared[0]][0] / sessions[before][shared[0]][0] - 1) * 100, 2) \
+            if shared else None
+    return moves
+
+
+def build_moves(db, previous=None):
+    """The moves file; sessions the database no longer holds are kept from the previous file."""
+    kept = previous.get("cells") if isinstance(previous, dict) and previous.get("layer") == "moves" else None
+    cells = {}
+    for ticker in TICKERS:
+        old = kept.get(ticker) if isinstance(kept, dict) and isinstance(kept.get(ticker), dict) else {}
+        try:
+            new = daily_moves(db, ticker)
+        except (TypeError, ValueError, sqlite3.Error) as error:
+            print(f"{ticker}: moves skipped ({error})")
+            new = {}
+        first = min(new, default="9999")
+        merged = {**{d: v for d, v in old.items() if d < first}, **new}
+        if merged:
+            cells[ticker] = dict(sorted(merged.items()))
+    if not cells:
+        return None
+    return {"schema": 1, "layer": "moves", "source": SOURCES["options"], "unit": "percent",
+            "report_date": max(max(c) for c in cells.values()), "cells": cells}
+
+
+def read_moves(layers_dir=LAYERS_DIR):
+    try:
+        return json.loads((layers_dir / MOVES_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def write_moves(moves, layers_dir=LAYERS_DIR):
+    if moves is None:
+        print("moves: no data")
+        return
+    text = json.dumps(moves, ensure_ascii=False, separators=(",", ":")) + "\n"
+    (layers_dir / MOVES_NAME).write_text(text, encoding="utf-8")
+    print(f"moves: {len(moves['cells'])} markets, {moves['report_date']}")
+
+
 def prune(today, layers_dir=LAYERS_DIR):
     """Remove layer files that are unreadable or older than MAX_AGE_DAYS."""
     for layer_id in ("options", "vol"):
@@ -262,6 +325,7 @@ def main():
             db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
             try:
                 layers = build_layers(db, today)
+                moves = build_moves(db, read_moves())
             finally:
                 db.close()
         except (urllib.error.URLError, TimeoutError, ValueError, sqlite3.Error) as error:
@@ -269,6 +333,7 @@ def main():
             print(f"Options database is unavailable: {error}")
             return 1
     write_layers(layers)
+    write_moves(moves)
     return 0
 
 
