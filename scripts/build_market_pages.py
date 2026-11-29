@@ -26,7 +26,7 @@ MAX_DAYS = 260  # about a year of trading days
 STATES = {1: "bull", -1: "bear", 0: "flat"}
 # Fonts and the shared stylesheet are taken from the matrix page, so the version in the address never goes stale.
 HEAD_LINKS_RE = re.compile(
-    r'<link href="https://fonts\.googleapis\.com/css2[^>]*>|<link href="/css/styles\.css[^>]*>'
+    r'<link href="/css/fonts\.css[^>]*>|<link href="/css/styles\.css[^>]*>'
 )
 
 LANGS = {
@@ -327,8 +327,6 @@ def render_page(instrument, instruments, layers, days, lang, head_links):
         '<meta content="#080808" name="theme-color"/>',
         f"<title>{esc(t['title'](name, ticker))}</title>",
         '<meta content="noindex, nofollow" name="robots"/>',
-        '<link href="https://fonts.googleapis.com" rel="preconnect"/>',
-        '<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>',
         *head_links,
         '<link href="/favicon.ico" rel="icon" sizes="48x48"/>',
         '<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>',

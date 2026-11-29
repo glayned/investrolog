@@ -6,7 +6,8 @@ import subprocess
 import unittest
 from pathlib import Path
 
-MATRIX_JS = (Path(__file__).resolve().parents[1] / "next" / "matrix.js").read_text(encoding="utf-8")
+ROOT = Path(__file__).resolve().parents[1]
+MATRIX_JS = (ROOT / "next" / "matrix.js").read_text(encoding="utf-8")
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
@@ -42,6 +43,27 @@ class EmptyCalendarDayTest(unittest.TestCase):
         done = subprocess.run(["node", "-e", script], input=json.dumps([c[:3] for c in cases]),
                               capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(done.stdout), [c[3] for c in cases])
+
+
+class SiteFontsTest(unittest.TestCase):
+    def test_every_face_has_a_site_file_first_and_a_google_fallback(self):
+        sources = re.findall(r"src: (.*);", (ROOT / "css" / "fonts.css").read_text(encoding="utf-8"))
+        self.assertTrue(sources)
+        for source in sources:
+            local, fallback = re.fullmatch(
+                r"url\((/fonts/[\w.-]+\.woff2)\) format\('woff2'\), "
+                r"url\((https://fonts\.gstatic\.com/[^)]+)\) format\('woff2'\)", source).groups()
+            self.assertTrue((ROOT / local.lstrip("/")).is_file(), local)
+            family = re.match(r"/fonts/(.+?)-\d", local).group(1)
+            self.assertTrue((ROOT / "fonts" / f"{family}-OFL.txt").is_file(), family)
+
+    def test_pages_take_fonts_from_the_site(self):
+        pages = [p for p in ROOT.rglob("*.html") if ".git" not in p.parts]
+        self.assertTrue(pages)
+        for page in pages:
+            html = page.read_text(encoding="utf-8")
+            self.assertIn('href="/css/fonts.css', html, page)
+            self.assertNotIn("fonts.googleapis.com", html, page)
 
 
 if __name__ == "__main__":
