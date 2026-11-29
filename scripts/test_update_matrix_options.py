@@ -158,6 +158,15 @@ class Moves(unittest.TestCase):
         self.assertIsNone(umo.build_moves(eod_db([]), {"layer": "options", "cells": {"GC": {"2026-11-19": 1}}}))
         self.assertEqual(umo.build_moves(eod_db([]), previous)["cells"]["GC"], previous["cells"]["GC"])
 
+    def test_session_lost_by_the_database_stays_published(self):
+        db = eod_db([("GCF27", "2026-11-19", 100, 1), ("GCF27", "2026-11-23", 110, 1),
+                     ("GCF27", "2026-11-24", 121, 1)])
+        previous = {"layer": "moves", "cells": {"GC": {"2026-11-20": 4.0, "2026-11-23": 5.77, "2026-11-24": 9.0}}}
+        self.assertEqual(umo.build_moves(db, previous)["cells"]["GC"],
+                         {"2026-11-20": 4.0, "2026-11-23": 5.77, "2026-11-24": 10.0})
+        del previous["cells"]["GC"]["2026-11-23"]
+        self.assertIsNone(umo.build_moves(db, previous)["cells"]["GC"]["2026-11-23"])
+
     def test_write_and_read(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)

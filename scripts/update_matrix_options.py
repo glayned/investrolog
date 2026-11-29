@@ -244,7 +244,7 @@ def daily_moves(db, ticker):
 
 
 def build_moves(db, previous=None):
-    """The moves file; sessions the database no longer holds are kept from the previous file."""
+    """The moves file; a published session the database no longer holds is kept from the previous file."""
     kept = previous.get("cells") if isinstance(previous, dict) and previous.get("layer") == "moves" else None
     cells = {}
     for ticker in TICKERS:
@@ -254,8 +254,13 @@ def build_moves(db, previous=None):
         except (TypeError, ValueError, sqlite3.Error) as error:
             print(f"{ticker}: moves skipped ({error})")
             new = {}
-        first = min(new, default="9999")
-        merged = {**{d: v for d, v in old.items() if d < first}, **new}
+        merged, dates = {**old, **new}, sorted(new)
+        for date in old:
+            # A published session the database lost: the change it reports for the next
+            # session now spans two days, so that one keeps its published value too.
+            after = [d for d in dates if d > date]
+            if date not in new and dates and date > dates[0] and after:
+                merged[after[0]] = old.get(after[0])
         if merged:
             cells[ticker] = dict(sorted(merged.items()))
     if not cells:
