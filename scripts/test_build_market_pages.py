@@ -21,10 +21,13 @@ def market(signals, level=2):
     return {"cells": cells}
 
 
+VOTES = {layer["id"]: layer.get("votes") is True for layer in SNAPSHOT["layers"]}
+
+
 def days(*signal_sets):
     start = dt.date(2026, 11, 27)
     return [
-        (start - dt.timedelta(days=n), {"NG": market(signals)})
+        (start - dt.timedelta(days=n), {"NG": market(signals)}, VOTES)
         for n, signals in enumerate(signal_sets)
     ]
 
@@ -64,7 +67,7 @@ class LoadDaysTest(unittest.TestCase):
     def test_newest_first_and_bad_files_skipped(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            good = {"schema": 1, "markets": {"NG": {}}}
+            good = {"schema": 1, "layers": {"cot": {"votes": True}, "vol": {"votes": False}, "x": 1}, "markets": {"NG": {}}}
             (root / "2026-11-24.json").write_text(json.dumps(good))
             (root / "2026-11-26.json").write_text(json.dumps(good))
             (root / "2026-11-25.json").write_text("{not json")
@@ -72,7 +75,8 @@ class LoadDaysTest(unittest.TestCase):
             (root / "2026-13-40.json").write_text(json.dumps(good))
             (root / "index.json").write_text(json.dumps({"days": []}))
             loaded = bmp.load_days(root)
-        self.assertEqual([day.isoformat() for day, _ in loaded], ["2026-11-26", "2026-11-24"])
+        self.assertEqual([day.isoformat() for day, _, _ in loaded], ["2026-11-26", "2026-11-24"])
+        self.assertEqual(loaded[0][2], {"cot": True, "vol": False})
 
 
 class BuildTest(unittest.TestCase):
@@ -118,9 +122,9 @@ class BuildTest(unittest.TestCase):
     def test_values_of_a_day_open_without_a_script(self):
         pages = self.build((1, 1, 1, 1, 0))
         ru, en = pages["next/markets/ng/index.html"], pages["next/en/markets/ng/index.html"]
-        self.assertIn('<details class="mh-values"><summary>значения слоёв</summary>', ru)
+        self.assertIn('<details class="mh-values"><summary>значения слоёв<span', ru)
         self.assertIn("<span><b>MOEX</b> p90</span>", ru)
-        self.assertIn('<details class="mh-values"><summary>layer values</summary>', en)
+        self.assertIn('<details class="mh-values"><summary>layer values<span', en)
         self.assertNotIn("mh-values", pages["next/markets/gc/index.html"])
 
     def test_market_missing_from_a_day_is_no_data(self):
@@ -141,9 +145,29 @@ class BuildTest(unittest.TestCase):
 
     def test_history_is_capped(self):
         start = dt.date(2026, 11, 27)
-        archive = [(start - dt.timedelta(days=n), {"NG": market((0, 0, 0, 0, 0))}) for n in range(bmp.MAX_DAYS + 5)]
+        archive = [(start - dt.timedelta(days=n), {"NG": market((0, 0, 0, 0, 0))}, {}) for n in range(bmp.MAX_DAYS + 5)]
         page = bmp.build(SNAPSHOT, archive, HEAD)["next/markets/ng/index.html"]
         self.assertEqual(page.count('<time class="cmx-ticker"'), bmp.MAX_DAYS)
+        first = start - dt.timedelta(days=bmp.MAX_DAYS + 4)
+        self.assertIn(f"Архив ведётся с {first.day} ", page)
+
+    def test_archived_consensus_and_votes_outlive_a_rule_change(self):
+        archive = days((1, 1, 1, 0, 0))
+        archive[0][1]["NG"]["consensus"] = {"bull": 3, "bear": 0, "lead": 3, "total": 3, "dir": "bull", "aligned": True}
+        archive[0] = (*archive[0][:2], {**VOTES, VOTING[3]: False, VOTING[4]: False})
+        page = bmp.build(SNAPSHOT, archive, HEAD)["next/markets/ng/index.html"]
+        self.assertIn('<div class="cmx-row is-aligned" role="row">', page)
+        self.assertIn("<span>3/3</span>", page)
+        self.assertEqual(page.count("<i data-s="), 3)
+
+    def test_malformed_archived_consensus_is_recomputed(self):
+        archive = days((1, 1, 1, 1, 0))
+        archive[0][1]["NG"]["consensus"] = {"lead": "9", "aligned": "yes"}
+        self.assertIn("<span>4/5</span>", bmp.build(SNAPSHOT, archive, HEAD)["next/markets/ng/index.html"])
+
+    def test_disclosure_names_its_day(self):
+        page = self.build((1, 1, 1, 1, 0))["next/markets/ng/index.html"]
+        self.assertIn('значения слоёв<span class="mh-sr">, 27 ноября 2026</span></summary>', page)
 
     def test_committed_pages_are_linked_from_the_matrix(self):
         self.assertIn("markets/${instrument.id.toLowerCase()}/", MATRIX_JS)

@@ -148,7 +148,7 @@ def scale(value, lang):
 
 
 def load_days(archive_dir=ARCHIVE_DIR):
-    """Archived days, newest first; a file that does not parse is skipped."""
+    """(day, markets, which layers voted that day) of the archive, newest first; a file that does not parse is skipped."""
     days = []
     for path in sorted(archive_dir.glob("????-??-??.json"), reverse=True):
         try:
@@ -157,7 +157,9 @@ def load_days(archive_dir=ARCHIVE_DIR):
         except ValueError:
             continue
         if isinstance(raw, dict) and raw.get("schema") == 1 and isinstance(raw.get("markets"), dict):
-            days.append((day, raw["markets"]))
+            layers = raw.get("layers") if isinstance(raw.get("layers"), dict) else {}
+            votes = {k: v["votes"] for k, v in layers.items() if isinstance(v, dict) and isinstance(v.get("votes"), bool)}
+            days.append((day, raw["markets"], votes))
     return days
 
 
@@ -185,6 +187,19 @@ def consensus(states):
     }
 
 
+def archived_consensus(market, states):
+    """The consensus the archive kept for the day; later changes of the rule must not rewrite it."""
+    c = market.get("consensus")
+    if (
+        isinstance(c, dict)
+        and all(type(c.get(key)) is int for key in ("bull", "bear", "lead", "total"))
+        and c.get("dir") in ("bull", "bear", "flat")
+        and isinstance(c.get("aligned"), bool)
+    ):
+        return c
+    return consensus(states)
+
+
 def verdict(c, t):
     direction = t["direction"][c["dir"]]
     if c["aligned"]:
@@ -206,13 +221,14 @@ def mark(state, level):
     return GLYPH
 
 
-def render_row(day, market, layers, lang):
+def render_row(day, market, layers, lang, votes=None):
     t = LANGS[lang]
     cells, states, values = [], [], []
     for layer in layers:
         raw = (market.get("cells") or {}).get(layer["id"])
-        state, level = cell_state(raw, layer["votes"])
-        if layer["votes"]:
+        voted = (votes or {}).get(layer["id"], layer["votes"])
+        state, level = cell_state(raw, voted)
+        if voted:
             states.append(state)
         label = (layer["scale"] or t["vol"])[level] if state == "ctx" else t["states"][state]
         metric = text(raw.get("metric"), lang, 12) if state != "na" else ""
@@ -225,7 +241,7 @@ def render_row(day, market, layers, lang):
             + (f'<span class="cmx-metric">{esc(metric)}</span>' if metric else "")
             + "</span>"
         )
-    c = consensus(states)
+    c = archived_consensus(market, states)
     score = f"{c['lead']}/{c['total']}"
     spoken = " ".join(filter(None, (score, t["direction"][c["dir"]]))) + (f", {t['aligned']}" if c["aligned"] else "")
     bar = "".join(f'<i data-s="{s}"></i>' for s in states)
@@ -244,8 +260,9 @@ def render_row(day, market, layers, lang):
         "</div>"
     )
     if values:
+        date = t["full_date"](day, t["months_full"])
         # Phones show the side of a cell only; its value opens here without a script
-        row += f'<details class="mh-values"><summary>{esc(t["values"])}</summary><p>{"".join(values)}</p></details>'
+        row += f'<details class="mh-values"><summary>{esc(t["values"])}<span class="mh-sr">, {esc(date)}</span></summary><p>{"".join(values)}</p></details>'
     return row, c
 
 
@@ -277,8 +294,9 @@ def render_page(instrument, instruments, layers, days, lang, head_links):
     slug = ticker.lower()
     name = text(instrument["name"], lang, 40)
     rows, latest = [], None
-    for day, markets in days:
-        row, c = render_row(day, markets.get(ticker) or {}, layers, lang)
+    for day, markets, votes in days[:MAX_DAYS]:
+        market = markets.get(ticker)
+        row, c = render_row(day, market if isinstance(market, dict) else {}, layers, lang, votes)
         rows.append(row)
         latest = latest or (day, c)
     first_day = days[-1][0]
@@ -369,7 +387,6 @@ def build(snapshot, days, head_source):
         raise ValueError("next/index.html no longer carries the font and stylesheet links")
     if not days:
         raise ValueError("the archive is empty")
-    days = days[:MAX_DAYS]
     pages = {}
     for lang, t in LANGS.items():
         layers = [
@@ -400,6 +417,17 @@ def main(argv=None):
         HEAD_SOURCE.read_text(encoding="utf-8"),
     )
     stale = []
+    # A market that left the snapshot must not keep serving its last page
+    for base in {t["base"].strip("/") for t in LANGS.values()}:
+        for path in sorted((ROOT / base).glob("*/index.html")):
+            relative = path.relative_to(ROOT).as_posix()
+            if relative in pages:
+                continue
+            stale.append(relative)
+            if not args.check:
+                path.unlink()
+                path.parent.rmdir()
+    removed = len(stale)
     for relative, page in pages.items():
         path = ROOT / relative
         if path.exists() and path.read_text(encoding="utf-8") == page:
@@ -411,7 +439,7 @@ def main(argv=None):
     if args.check and stale:
         print(f"Stale market pages: {', '.join(stale)}; run python3 scripts/build_market_pages.py", file=sys.stderr)
         return 1
-    print(f"Market pages: {len(pages)}, {'all current' if not stale else f'{len(stale)} written'}.")
+    print(f"Market pages: {len(pages)}, {'all current' if not stale else f'{len(stale) - removed} written, {removed} removed'}.")
     return 0
 
 
