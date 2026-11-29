@@ -566,6 +566,88 @@
 .policy p { margin-top: 8px; font-size: 15px; line-height: 1.7; }
 .policy p a { color: inherit; text-underline-offset: 3px; }
 
+/* ── Market history pages (scripts/build_market_pages.py) ── */
+.mh { padding: 40px 0 56px; }
+.mh > .cmx-detail-kicker { display: block; margin-top: 28px; }
+.mh-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.6px;
+    line-height: 1.2;
+}
+.mh-verdict { margin-top: 12px; font-size: 15px; line-height: 1.7; }
+.mh-markets { display: flex; flex-wrap: wrap; gap: 6px; margin: 28px 0 22px; }
+.mh-market {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-decoration: none;
+    transition: border-color 0.2s ease, color 0.2s ease;
+}
+.mh-market:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+.mh-market[aria-current="page"] { border-color: var(--text-primary); background: var(--text-primary); color: var(--bg-primary); }
+/* The cells of a history row look like the cells of the matrix but are not buttons */
+.cmx-static {
+    min-width: 0;
+    height: var(--cmx-cell-h);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+}
+.cmx-static.cmx-name { border-color: transparent; }
+.mh-date-short { display: none; }
+.mh-values { display: none; }
+.mh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mh-note {
+    margin-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.6px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+.mh-closed {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px 28px;
+    margin-top: 28px;
+    padding: 22px 26px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card-bg);
+}
+.mh-closed p { margin-top: 8px; font-size: 13px; line-height: 1.65; color: var(--text-secondary); }
+.mh-closed .btn { flex: none; padding: 9px 16px; font-size: 12px; }
+.cmx-history { display: inline-block; margin-top: 14px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.6px; color: var(--text-secondary); text-underline-offset: 3px; }
+.cmx-history:hover { color: var(--text-primary); }
+@media (max-width: 768px) {
+    .mh .cmx { --cmx-cols: 40px repeat(7, minmax(0, 1fr)) 52px; }
+    .mh-title { font-size: 26px; }
+    .mh-markets { justify-content: space-between; margin: 22px 0 18px; }
+    .mh-market { padding: 6px 0; flex: 1; text-align: center; }
+    .mh-date-long { display: none; }
+    .mh-values { display: block; margin: -1px 0 6px 43px; font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); }
+    .mh-values summary { display: inline-block; padding: 5px 0; letter-spacing: 0.6px; cursor: pointer; list-style: none; }
+    .mh-values summary::-webkit-details-marker { display: none; }
+    .mh-values summary::after { content: ' +'; }
+    .mh-values[open] summary::after { content: ' −'; }
+    .mh-values p { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 4px 0 10px; line-height: 1.5; color: var(--text-primary); }
+    .mh-values b { display: block; font-size: 8px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: var(--text-secondary); }
+    .mh-date-short { display: inline; font-size: 10px; letter-spacing: 0; font-weight: 500; }
+    .mh-closed { flex-direction: column; align-items: flex-start; padding: 20px 18px; }
+}
+
 /* A section not yet revealed sits 50px lower (see .section in styles.css); keep its label in view after the hero anchor jump */
 #access { scroll-margin-top: 50px; }
 

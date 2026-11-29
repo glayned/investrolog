@@ -26,6 +26,7 @@
             inTerminal: 'В Терминале',
             openTerminal: 'Открыть Терминал',
             aboutModule: 'О модуле',
+            history: 'История рынка по дням',
             rowClosed: 'Уровни, стопы и план «если – то» по этому рынку, алерты в момент события.',
             cellClosed: 'Полный разбор слоя и алерты в момент события.',
             notCovered: 'Этот слой пока не покрывает рынок.',
@@ -83,6 +84,7 @@
             inTerminal: 'In the Terminal',
             openTerminal: 'Open the Terminal',
             aboutModule: 'About the module',
+            history: 'Market history by day',
             rowClosed: 'Levels, stops and an if–then plan for this market, alerts at the moment of the event.',
             cellClosed: 'Full breakdown of the layer and alerts at the moment of the event.',
             notCovered: 'This layer does not cover the market yet.',
@@ -434,7 +436,12 @@
                 el('span', { class: 'cmx-detail-kicker', text: `${instrument.id} · ${T.wholeMarket}` }),
                 el('h3', { class: 'cmx-detail-title' }, el('span', { text: instrument.name }), chip),
                 el('p', { class: 'cmx-detail-text', text: verdict(c) }),
-                lines),
+                lines,
+                // scripts/build_market_pages.py builds a page for every instrument of the snapshot
+                /^[A-Z0-9]+$/.test(instrument.id) && el('a', {
+                    class: 'cmx-history', text: T.history,
+                    href: `/next/${LANG === 'en' ? 'en/' : ''}markets/${instrument.id.toLowerCase()}/`
+                })),
             closedBlock(T.rowClosed, null)
         ];
     }
@@ -737,6 +744,16 @@
         if (line) about ? about.before(line) : detailEl.firstElementChild.append(line);
     }
 
+    /* The matrix grows after the browser has jumped to #access or #contact: put the anchor back unless the reader moved */
+    let moved = false;
+    for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+        addEventListener(type, () => { moved = true; }, { once: true, passive: true });
+    }
+    function keepAnchor() {
+        const target = !moved && location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+        if (target) target.scrollIntoView({ behavior: 'auto' });
+    }
+
     const previous = loadPrevious().catch(error => {
         console.warn('Consensus matrix: archive:', error);
         return null;
@@ -752,7 +769,8 @@
         applyFilter();
         renderEvents();
         if (snapshot.events.length || snapshot.eventsDay) setInterval(renderEvents, 60000);
-        previous.then(showPrevious);
+        keepAnchor();
+        previous.then(showPrevious).then(keepAnchor);
     }).catch(error => {
         console.warn('Consensus matrix:', error);
         statusEl.hidden = false;

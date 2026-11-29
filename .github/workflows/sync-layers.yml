@@ -30,9 +30,15 @@ jobs:
         continue-on-error: true
         run: python3 scripts/archive_matrix.py
 
+      - name: Rebuild the market history pages
+        id: pages
+        # Stale pages must not hold back the layer files either; the next run rebuilds them.
+        continue-on-error: true
+        run: python3 scripts/build_market_pages.py
+
       - name: Commit changed layer files
         run: |
-          git add -A next/layers next/archive
+          git add -A next/layers next/archive next/markets next/en/markets
           if git diff --cached --quiet; then
             echo "Layers are unchanged."
             exit 0
@@ -48,6 +54,6 @@ jobs:
           done
           exit 1
 
-      - name: Report a failed snapshot
-        if: steps.archive.outcome == 'failure'
+      - name: Report a failed snapshot or page build
+        if: steps.archive.outcome == 'failure' || steps.pages.outcome == 'failure'
         run: exit 1
