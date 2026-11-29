@@ -54,6 +54,8 @@ class SiteFontsTest(unittest.TestCase):
                 r"url\((/fonts/[\w.-]+\.woff2)\) format\('woff2'\), "
                 r"url\((https://fonts\.gstatic\.com/[^)]+)\) format\('woff2'\)", source).groups()
             self.assertTrue((ROOT / local.lstrip("/")).is_file(), local)
+            family = re.match(r"/fonts/(.+?)-\d", local).group(1)
+            self.assertTrue((ROOT / "fonts" / f"{family}-OFL.txt").is_file(), family)
 
     def test_pages_take_fonts_from_the_site(self):
         pages = [p for p in ROOT.rglob("*.html") if ".git" not in p.parts]
