@@ -167,6 +167,12 @@ class Moves(unittest.TestCase):
                          {"2026-11-20": 4.0, "2026-11-23": 5.77, "2026-11-24": 10.0})
         del previous["cells"]["GC"]["2026-11-23"]
         self.assertIsNone(umo.build_moves(db, previous)["cells"]["GC"]["2026-11-23"])
+        # 20th backfilled, 23rd lost: the kept change of the 23rd ran from the 19th, over the 20th.
+        db = eod_db([("GCF27", "2026-11-18", 100, 1), ("GCF27", "2026-11-19", 100, 1),
+                     ("GCF27", "2026-11-20", 110, 1), ("GCF27", "2026-11-24", 121, 1)])
+        previous = {"layer": "moves", "cells": {"GC": {"2026-11-19": 0.0, "2026-11-23": 15.0, "2026-11-24": 5.22}}}
+        self.assertEqual(umo.build_moves(db, previous)["cells"]["GC"],
+                         {"2026-11-19": 0.0, "2026-11-20": 10.0, "2026-11-23": None, "2026-11-24": 5.22})
 
     def test_write_and_read(self):
         with tempfile.TemporaryDirectory() as folder:

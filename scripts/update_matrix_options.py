@@ -254,13 +254,18 @@ def build_moves(db, previous=None):
         except (TypeError, ValueError, sqlite3.Error) as error:
             print(f"{ticker}: moves skipped ({error})")
             first, new = None, {}
-        merged, dates = {**old, **new}, sorted(new)
-        for date in old:
+        merged, dates, published = {**old, **new}, sorted(new), sorted(old)
+        for before, date in zip([""] + published, published):
+            if date in new or not first or date <= first:
+                continue
             # A published session the database lost: the change it reports for the next
             # session now spans two days, so that one keeps its published value too.
             after = [d for d in dates if d > date]
-            if date not in new and first and date > first and after:
+            if after:
                 merged[after[0]] = old.get(after[0])
+            # A session backfilled inside the span of the kept change: the two would overlap.
+            if any(before < d < date and d not in old for d in dates):
+                merged[date] = None
         if merged:
             cells[ticker] = dict(sorted(merged.items()))
     if not cells:
