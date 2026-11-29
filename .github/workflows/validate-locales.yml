@@ -36,6 +36,11 @@ jobs:
 
       - name: Test the matrix archive
         run: cd scripts && python3 test_archive_matrix.py
+      - name: Verify the generated market history pages
+        run: python3 scripts/build_market_pages.py --check
+      - name: Test the market history pages
+        run: cd scripts && python3 test_build_market_pages.py
+
       - name: Test the matrix page rules
         run: cd scripts && python3 test_matrix_page.py
 
