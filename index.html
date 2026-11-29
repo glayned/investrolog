@@ -6,7 +6,7 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <meta content="dark light" name="color-scheme"/>
 <meta content="#080808" name="theme-color"/>
-<script data-lang-redirect>(function(d,n,l){var p,a,i;try{p=localStorage.getItem('ms-lang')}catch(e){}if(p==='ru'||n.webdriver||/bot|crawl|spider|slurp|lighthouse|headless|inspectiontool|preview|facebookexternalhit/i.test(n.userAgent))return;if(p!=='en'){a=d.referrer.split(/[?#]/)[0].replace(/index\.html$/,'');if(a===l.origin+'/'||a===l.origin+'/en/')return;a=n.languages&&n.languages.length?n.languages:[n.language||n.userLanguage||''];if(!a[0])return;for(i=0;i<a.length;i++)if(/^(ru|uk|be|kk|ky|uz|tg)(-|$)/i.test(a[i]))return}l.replace('/en/'+l.search+l.hash)})(document,navigator,location)</script>
+<script data-lang-redirect>(function(d,n,l){var p,a,i;try{p=localStorage.getItem('ms-lang')}catch(e){}if(p==='ru'||n.webdriver||/bot|crawl|spider|slurp|lighthouse|headless|inspectiontool|preview|facebookexternalhit/i.test(n.userAgent))return;if(d.referrer.indexOf(l.origin+'/')===0)return;if(p!=='en'){a=n.languages&&n.languages.length?n.languages:[n.language||n.userLanguage||''];if(!a[0])return;for(i=0;i<a.length;i++)if(/^(ru|uk|be|kk|ky|uz|tg)(-|$)/i.test(a[i]))return}l.replace('/en/'+l.search+l.hash)})(document,navigator,location)</script>
 <title>InvestroLog × DataMatrix — Dmitry Maltsev</title>
 <meta content="InvestroLog × DataMatrix — исследовательский проект Дмитрия Мальцева: торговая система из модулей — COT, опционы и волатильность, алерты, Market Desk, сентимент, AI-ассистент. Python-разработка и AI-автоматизация рыночного анализа." name="description"/>
 <link href="https://investrolog.pro/" rel="canonical"/>
@@ -72,7 +72,8 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=16" rel="stylesheet"/>
-<noscript><style>.section,.skill-card,.project-card{opacity:1;transform:none}</style></noscript>
+<link href="/css/matrix.css?v=1" rel="stylesheet"/>
+<noscript><style>.section,.skill-card,.project-card{opacity:1;transform:none}.cmx-status{display:none}</style></noscript>
 </head>
 <body>
 <canvas id="particles-canvas"></canvas>
@@ -124,16 +125,16 @@
 <!-- ── HERO ── -->
 <section class="hero">
 <div class="hero-content">
-<p class="hero-eyebrow">Trading · AI · Automation</p>
+<p class="hero-eyebrow">Газ · Нефть · Металлы · Какао · Кофе</p>
 <h1>InvestroLog<br/><span class="cross">×</span> DataMatrix</h1>
-<p class="subtitle">Practical trader Dmitry Maltsev</p>
+<p class="subtitle">Матрица данных и рыночных реакций</p>
 <p class="description">
-                Трейдер-исследователь и Python-разработчик. Создаю аналитические системы для COT, опционов, волатильности, природного газа и AI-автоматизации рыночного анализа.
+                Шесть сырьевых рынков и пять независимых слоёв данных: позиционирование, опционы, сентимент, поток объёма, уровни. Сигнал возникает там, где слои согласуются.
             </p>
 <div class="cta-buttons">
-<a class="btn" href="#projects">Рабочие проекты</a>
-<a class="btn" href="https://t.me/investrolog" rel="noopener noreferrer" target="_blank">Терминал</a>
-<button class="btn" onclick="openOrderModal()" type="button"><span class="btn-label-full">Заказать проект</span><span class="btn-label-short">Заказать</span></button>
+<a class="btn" href="#contact">Контакты</a>
+<a class="btn" href="#access">Терминал</a>
+<a class="btn" href="/about/">О проекте</a>
 </div>
 </div>
 <div class="hero-widget">
@@ -179,32 +180,89 @@
 </div>
 </div>
 </section>
-<!-- ── SKILLS ── -->
-<section class="section" id="skills">
-<span class="section-label">Компетенции</span>
-<h2 class="section-title">Навыки</h2>
-<div class="skills-grid">
-<div class="skill-card">
-<div class="skill-number">01 /</div>
-<h3>Trading &amp; Research</h3>
-<p>Практическая торговля со стажем, включая опционы и криптовалюты. Анализ рыночных циклов и структуры. Грамотное управление рисками, разработка и оптимизация стратегий.</p>
+<!-- ── MATRIX ── -->
+<section class="section" id="matrix">
+<span class="section-label">Сегодня</span>
+<h2 class="section-title">Матрица согласия</h2>
+<p class="section-intro">Каждая клетка — независимый слой данных по одному рынку. Нажмите на клетку, чтобы прочитать её; нажмите на тикер, чтобы увидеть рынок целиком.</p>
+<div class="cmx-wrap">
+<span class="cmx-bracket tl"></span>
+<span class="cmx-bracket tr"></span>
+<span class="cmx-bracket bl"></span>
+<span class="cmx-bracket br"></span>
+<div class="cmx-toolbar">
+<div aria-label="Фильтр рынков" class="cmx-filter" role="group">
+<button aria-pressed="true" class="cmx-filter-btn" data-filter="all" type="button">Все рынки</button>
+<button aria-pressed="false" class="cmx-filter-btn" data-filter="aligned" type="button">Только согласие</button>
 </div>
-<div class="skill-card">
-<div class="skill-number">02 /</div>
-<h3>Python Development</h3>
-<p>Разработка Telegram ботов на aiogram, работа с JSON, SQLite и большими массивами данных, владею Docker, использую API, создаю системы логирования и автоматизированные решения.</p>
-</div>
-<div class="skill-card">
-<div class="skill-number">03 /</div>
-<h3>AI Agents Deployment</h3>
-<p>Развертывание AI-агентов на VPS-VDS серверах для интеграции в бизнес-процессы и настройка автоматизации. Консультирование и внедрение AI-решений в рабочие процессы.</p>
+<div class="cmx-meta">
+<span class="cmx-demo" hidden id="cmxDemo">Демо-данные</span>
+<span id="cmxStamp"></span>
 </div>
 </div>
+<div aria-label="Матрица согласия" class="cmx" id="cmx" role="group"></div>
+<p class="cmx-status" id="cmxStatus" role="status">Загружаем снимок рынка…</p>
+<noscript><p class="cmx-empty">Матрица строится в браузере — включите JavaScript.</p></noscript>
+<div class="cmx-legend">
+<span class="cmx-legend-item" data-s="bull"><span class="cmx-glyph"></span>бычий</span>
+<span class="cmx-legend-item" data-s="bear"><span class="cmx-glyph"></span>медвежий</span>
+<span class="cmx-legend-item" data-s="flat"><span class="cmx-glyph"></span>нейтрально</span>
+<span class="cmx-legend-item" data-s="na"><span class="cmx-glyph"></span>нет данных</span>
+<span class="cmx-legend-rule">Согласие: не меньше 4 слоёв в одну сторону и ни одного против; счёт идёт от слоёв с данными. MOEX и волатильность — контекст, в счёт не входят. <a href="/methodology/">Методика</a></span>
+</div>
+</div>
+<div aria-live="polite" class="cmx-detail" hidden id="cmxDetail"></div>
+<div class="cmx-events" hidden id="cmxEvents">
+<span class="cmx-events-title">Дальше по календарю</span>
+<ul class="cmx-events-list" id="cmxEventsList"></ul>
+</div>
+</section>
+<!-- ── ACCESS ── -->
+<section class="section" id="access">
+<span class="section-label">Доступ</span>
+<h2 class="section-title">Что открыто, а что в Терминале</h2>
+<div class="access-grid">
+<div class="access-col">
+<span class="access-tag">Открыто · сайт</span>
+<ul class="access-list">
+<li>Режим каждого слоя по шести рынкам</li>
+<li>Перцентили COT и итог согласия</li>
+<li>Календарь ближайших событий</li>
+<li>Обновление с задержкой, без уровней входа</li>
+</ul>
+</div>
+<div class="access-col access-col-closed">
+<span class="access-tag">Закрыто · Терминал</span>
+<ul class="access-list">
+<li>Алерты в момент события, а не после свечи</li>
+<li>Уровни, стопы и план «если – то»</li>
+<li>Опционные стены, гамма-лестница, ролл-карта</li>
+<li>Разбор сигналов с AI-ассистентом</li>
+</ul>
+<a class="btn" href="https://t.me/m/VsPr09vbNDIy" rel="noopener noreferrer" target="_blank">Запросить доступ</a>
+</div>
+</div>
+<form class="subscribe" id="subscribe" novalidate>
+<div class="subscribe-copy">
+<h3>Матрица на почту</h3>
+<p>Раз в субботу — матрица за неделю и главное по сырью. Канал связи, который не зависит от Telegram.</p>
+</div>
+<div class="subscribe-side">
+<div class="subscribe-row">
+<label class="subscribe-label" for="subscribeEmail">Email</label>
+<input autocomplete="email" class="order-input subscribe-input" id="subscribeEmail" inputmode="email" maxlength="254" placeholder="you@example.com" type="email"/>
+<button class="btn" type="submit">Подписаться</button>
+</div>
+<input aria-hidden="true" autocomplete="off" class="subscribe-trap" name="website" tabindex="-1" type="text"/>
+<p class="subscribe-consent">Нажимая «Подписаться», вы принимаете <a href="/privacy/">политику обработки данных</a>.</p>
+<p class="subscribe-status" id="subscribeStatus" role="status"></p>
+</div>
+</form>
 </section>
 <!-- ── PROJECTS ── -->
 <section class="section" id="projects">
-<span class="section-label">Портфолио</span>
-<h2 class="section-title">Рабочие проекты</h2>
+<span class="section-label">Источники матрицы</span>
+<h2 class="section-title">Модули терминала</h2>
 <p class="section-intro">Три горизонта – одна дисциплина. Недели: позиционирование крупных. Дни: структура опционов. Минуты: поток объёма. Сигнал возникает там, где слои согласуются.</p>
 <div class="projects-grid">
 <!-- COT Terminal -->
@@ -347,10 +405,37 @@
 </a>
 </div>
 </section>
+<!-- ── SKILLS ── -->
+<section class="section" id="dev">
+<span class="section-label">Для заказчиков</span>
+<h2 class="section-title">Разработка на заказ</h2>
+<div class="skills-grid">
+<div class="skill-card">
+<div class="skill-number">01 /</div>
+<h3>Trading &amp; Research</h3>
+<p>Практическая торговля со стажем, включая опционы и криптовалюты. Анализ рыночных циклов и структуры. Грамотное управление рисками, разработка и оптимизация стратегий.</p>
+</div>
+<div class="skill-card">
+<div class="skill-number">02 /</div>
+<h3>Python Development</h3>
+<p>Разработка Telegram ботов на aiogram, работа с JSON, SQLite и большими массивами данных, владею Docker, использую API, создаю системы логирования и автоматизированные решения.</p>
+</div>
+<div class="skill-card">
+<div class="skill-number">03 /</div>
+<h3>AI Agents Deployment</h3>
+<p>Развертывание AI-агентов на VPS-VDS серверах для интеграции в бизнес-процессы и настройка автоматизации. Консультирование и внедрение AI-решений в рабочие процессы.</p>
+</div>
+</div>
+</section>
 <!-- ── CONTACT ── -->
 <section class="section" id="contact">
+<div class="section-head">
+<div>
 <span class="section-label">Связь</span>
 <h2 class="section-title">Контакты</h2>
+</div>
+<button class="btn" onclick="openOrderModal()" type="button">Заказать проект</button>
+</div>
 <div class="contact-info">
 <a class="contact-item" href="https://t.me/investrolog" rel="noopener noreferrer" target="_blank">
 <svg fill="none" height="20" viewBox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg">
@@ -429,6 +514,8 @@
 </div>
 </div>
 <script defer src="/js/main.js?v=13"></script>
+<script defer src="/js/matrix.js?v=1"></script>
+
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ad4d6c88ae444d5f838b5c51fad0477c"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

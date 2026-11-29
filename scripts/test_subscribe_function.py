@@ -45,7 +45,7 @@ class Flow(unittest.TestCase):
         return self.bucket.get(f"pending/{sf.address_id(email)}.json")
 
     def link(self, letter=-1):
-        found = re.search(r"https://investrolog\.pro/next/\S+", self.letters[letter][2]).group(0)
+        found = re.search(r"https://investrolog\.pro/\S+", self.letters[letter][2]).group(0)
         (action, tokens), = urllib.parse.parse_qs(urllib.parse.urlsplit(found).query).items()
         return action, tokens[0]
 
@@ -59,7 +59,7 @@ class Flow(unittest.TestCase):
         to, subject, plain, page = self.letters[0]
         self.assertEqual(to, "Trader@example.com")
         self.assertEqual(subject, "Confirm your matrix subscription")
-        self.assertIn("https://investrolog.pro/next/en/?confirm=", plain)
+        self.assertIn("https://investrolog.pro/en/?confirm=", plain)
         self.assertIn("Confirm subscription", page)
         self.assertIsNone(self.record())
         self.assertEqual(self.request()["email"], "Trader@example.com")

@@ -440,7 +440,7 @@
                 // scripts/build_market_pages.py builds a page for every instrument of the snapshot
                 /^[A-Z0-9]+$/.test(instrument.id) && el('a', {
                     class: 'cmx-history', text: T.history,
-                    href: `/next/${LANG === 'en' ? 'en/' : ''}markets/${instrument.id.toLowerCase()}/`
+                    href: `/${LANG === 'en' ? 'en/' : ''}markets/${instrument.id.toLowerCase()}/`
                 })),
             closedBlock(T.rowClosed, null)
         ];

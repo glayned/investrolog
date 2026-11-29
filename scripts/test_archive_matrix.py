@@ -11,7 +11,7 @@ from pathlib import Path
 import archive_matrix as am
 
 UTC = dt.timezone.utc
-MATRIX_JS = (am.ROOT / "next" / "matrix.js").read_text(encoding="utf-8")
+MATRIX_JS = (am.ROOT / "js" / "matrix.js").read_text(encoding="utf-8")
 
 
 def site(layers=None, demo=False):

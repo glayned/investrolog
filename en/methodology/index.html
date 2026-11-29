@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="dark light" name="color-scheme"/>
+<meta content="#080808" name="theme-color"/>
+<title>Methodology — InvestroLog × DataMatrix</title>
+<meta content="How the InvestroLog × DataMatrix consensus matrix works: seven data layers across six markets, how to read a cell, which layers vote and when consensus is recorded." name="description"/>
+<link href="https://investrolog.pro/en/methodology/" rel="canonical"/>
+<link href="https://investrolog.pro/methodology/" hreflang="ru" rel="alternate"/>
+<link href="https://investrolog.pro/en/methodology/" hreflang="en" rel="alternate"/>
+<link href="https://investrolog.pro/methodology/" hreflang="x-default" rel="alternate"/>
+<link href="/css/fonts.css?v=1" rel="stylesheet"/>
+<link href="/favicon.ico" rel="icon" sizes="48x48"/>
+<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
+<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
+<script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
+<link href="/css/styles.css?v=16" rel="stylesheet"/>
+<link href="/css/matrix.css?v=1" rel="stylesheet"/>
+</head>
+<body>
+<div class="container">
+<main class="policy">
+<nav class="policy-nav">
+<a href="/en/">← Matrix</a>
+<a href="/methodology/" hreflang="ru" lang="ru">RU</a>
+</nav>
+<h1>Methodology</h1>
+<h2>What the matrix is</h2>
+<p>The consensus matrix is one screen that lays six markets out across seven independent data layers. Each layer answers one question and looks at the market from its own angle and on its own horizon: weeks, days, minutes. The matrix shows where independent sources say the same thing and where they disagree.</p>
+<p>Markets: natural gas (NG), crude oil (CL), gold (GC), silver (SI), cocoa (CC), coffee (KC).</p>
+<h2>How to read a cell</h2>
+<p>A cell is the reading of one layer for one market.</p>
+<ul>
+<li><strong>Bullish</strong> — the layer gives an argument for a rise.</li>
+<li><strong>Bearish</strong> — an argument for a decline.</li>
+<li><strong>Neutral</strong> — there is data, but no direction.</li>
+<li><strong>No data</strong> — the layer does not cover the market, or its data is out of date.</li>
+</ul>
+<p>Next to the side there is a short metric, and the cell card explains it in a sentence or two. A value such as “p96” is a percentile: where the current reading stands in its own history. “p96” means that about 96% of the readings in the comparison period were lower.</p>
+<h2>Layers</h2>
+<p><strong>COT · weeks · votes.</strong> Positions of large speculators from the weekly CFTC report. The layer compares the current net position with its own five-year history and is read as a contrarian signal: when speculators are crowded on one side, that argues for a move against them.</p>
+<p><strong>Options · days · votes.</strong> Options skew: what the market pays more for — protection against a fall or a bet on a rise — compared with the market's own history. The note also gives the gamma regime and the put/call balance.</p>
+<p><strong>Sentiment · days · votes.</strong> Crowd mood as a contrarian lens: when the crowd is unanimous, it is read against the crowd. With too few comments or no skew, the layer stays neutral.</p>
+<p><strong>Flow · minutes · votes.</strong> Volume spikes versus the usual level and the side they traded on. On a quiet day the layer is neutral.</p>
+<p><strong>Levels · minutes · votes.</strong> The intraday regime: where price stands relative to VWAP and significant levels.</p>
+<p><strong>MOEX · regime · does not vote.</strong> Net position of institutions in Moscow Exchange futures compared with a year of history. Context for positional trading; it does not count toward consensus.</p>
+<p><strong>Vol · regime · does not vote.</strong> How expensively the market prices future movement compared with its own history: calm, elevated, stress. The overall regime from the VIX curve is shown on a separate line.</p>
+<h2>How consensus is counted</h2>
+<p>Five layers vote: COT, Options, Sentiment, Flow, Levels. MOEX and Vol are context: they describe the backdrop but have no vote.</p>
+<p>“Layers aligned” means two conditions at once:</p>
+<ul>
+<li>at least four voting layers point the same way;</li>
+<li>no voting layer points the opposite way.</li>
+</ul>
+<p>A neutral layer and a layer without data do not block consensus, but they do not vote either. A day when the layers align nowhere is information too.</p>
+<h2>When it updates</h2>
+<ul>
+<li>COT — once a week, after the CFTC report is released.</li>
+<li>Options and Vol — once a day, from the close of the previous trading session.</li>
+<li>Sentiment, Flow, Levels, MOEX — during the day, as data arrives.</li>
+</ul>
+<p>Every layer in the matrix shows its source and the date of its data. A layer whose data is out of date is not shown: “no data” stands in place of the old value.</p>
+<h2>Archive</h2>
+<p>Every weekday the matrix is saved to the archive as it was. The archive is never edited after the fact: the consensus of a past day stays what it was on that day, even if the rules change later. The archive feeds “changes since the previous day” and the market history pages.</p>
+<h2>What the matrix does not do</h2>
+<ul>
+<li>It is not a trading signal or investment advice.</li>
+<li>Consensus is not a price forecast but a fact: independent sources point the same way right now.</li>
+<li>The matrix does not name entries, stops or targets.</li>
+</ul>
+<h2>What is in the Terminal</h2>
+<p>The matrix is the open summary. The detail of each layer is in the Terminal: levels and an “if – then” plan, options levels and the expected-move range, alerts at the moment of the event. <a href="/en/#access">Access</a>.</p>
+</main>
+<footer>
+<span>© 2026 InvestroLog × DataMatrix</span>
+<span class="footer-tagline">Trading as a symphony of numbers.</span>
+</footer>
+</div>
+</body>
+</html>

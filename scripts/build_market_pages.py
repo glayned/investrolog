@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the history page of every market from the matrix archive.
 
-next/markets/<id>/index.html and next/en/markets/<id>/index.html show one
+markets/<id>/index.html and en/markets/<id>/index.html show one
 row per archived trading day, newest first: the side of every layer and the
 consensus, exactly as next/archive/ holds them. The pages are plain HTML
 and need no script in the browser.
@@ -20,8 +20,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE_DIR = ROOT / "next" / "archive"
 SNAPSHOT_PATH = ROOT / "next" / "snapshot.json"
-HEAD_SOURCE = ROOT / "next" / "index.html"
-MIN_ALIGNED = 4  # same as next/matrix.js
+HEAD_SOURCE = ROOT / "index.html"
+SITE = "https://investrolog.pro"
+MIN_ALIGNED = 4  # same as js/matrix.js
 MAX_DAYS = 260  # about a year of trading days
 STATES = {1: "bull", -1: "bear", 0: "flat"}
 # Fonts and the shared stylesheet are taken from the matrix page, so the version in the address never goes stale.
@@ -31,12 +32,16 @@ HEAD_LINKS_RE = re.compile(
 
 LANGS = {
     "ru": {
-        "home": "/next/",
-        "base": "/next/markets",
-        "other": ("en", "/next/en/markets", "EN"),
+        "home": "/",
+        "base": "/markets",
+        "other": ("en", "/en/markets", "EN"),
         "back": "← Матрица",
         "kicker": "история матрицы",
         "title": lambda name, ticker: f"{name} ({ticker}): история матрицы — InvestroLog × DataMatrix",
+        "description": lambda name, ticker: (
+            f"{name} ({ticker}): как менялись слои матрицы согласия по дням — COT, опционы, сентимент, поток, уровни — "
+            "и в какие дни слои сошлись."
+        ),
         "table": lambda name: f"{name}: история матрицы по дням",
         "day": "День",
         "values": "значения слоёв",
@@ -79,12 +84,16 @@ LANGS = {
         "tagline": "Трейдинг, словно симфония чисел.",
     },
     "en": {
-        "home": "/next/en/",
-        "base": "/next/en/markets",
-        "other": ("ru", "/next/markets", "RU"),
+        "home": "/en/",
+        "base": "/en/markets",
+        "other": ("ru", "/markets", "RU"),
         "back": "← Matrix",
         "kicker": "matrix history",
         "title": lambda name, ticker: f"{name} ({ticker}): matrix history — InvestroLog × DataMatrix",
+        "description": lambda name, ticker: (
+            f"{name} ({ticker}): how the consensus matrix layers changed day by day — COT, options, sentiment, flow, "
+            "levels — and on which days the layers aligned."
+        ),
         "table": lambda name: f"{name}: matrix history by day",
         "day": "Day",
         "values": "layer values",
@@ -134,7 +143,7 @@ def esc(value):
 
 
 def text(value, lang, limit):
-    """A plain string or {ru, en}; a missing translation falls back to Russian. Mirrors text() in next/matrix.js."""
+    """A plain string or {ru, en}; a missing translation falls back to Russian. Mirrors text() in js/matrix.js."""
     if isinstance(value, dict):
         value = value.get(lang) or value.get("ru")
     return value.strip() if isinstance(value, str) and len(value) <= limit else ""
@@ -174,7 +183,7 @@ def cell_state(raw, votes):
 
 
 def consensus(states):
-    """Mirror of consensus() in next/matrix.js over the states of the voting layers."""
+    """Mirror of consensus() in js/matrix.js over the states of the voting layers."""
     bull, bear = states.count("bull"), states.count("bear")
     lead = max(bull, bear)
     return {
@@ -316,6 +325,7 @@ def render_page(instrument, instruments, layers, days, lang, head_links):
         f'<span class="cmx-legend-item" data-s="{state}"><span class="cmx-glyph"></span>{esc(t["states"][state])}</span>'
         for state in ("bull", "bear", "flat", "na")
     )
+    slug = instrument["id"].lower()
     return "\n".join((
         "<!DOCTYPE html>",
         "",
@@ -326,14 +336,18 @@ def render_page(instrument, instruments, layers, days, lang, head_links):
         '<meta content="dark light" name="color-scheme"/>',
         '<meta content="#080808" name="theme-color"/>',
         f"<title>{esc(t['title'](name, ticker))}</title>",
-        '<meta content="noindex, nofollow" name="robots"/>',
+        f'<meta content="{esc(t["description"](name, ticker))}" name="description"/>',
+        f'<link href="{SITE}{t["base"]}/{slug}/" rel="canonical"/>',
+        f'<link href="{SITE}/markets/{slug}/" hreflang="ru" rel="alternate"/>',
+        f'<link href="{SITE}/en/markets/{slug}/" hreflang="en" rel="alternate"/>',
+        f'<link href="{SITE}/markets/{slug}/" hreflang="x-default" rel="alternate"/>',
         *head_links,
         '<link href="/favicon.ico" rel="icon" sizes="48x48"/>',
         '<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>',
         '<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>',
         "<script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');"
         "document.querySelector('meta[name=\"theme-color\"]').setAttribute('content','#ffffff')}}catch(e){}</script>",
-        '<link href="/next/matrix.css" rel="stylesheet"/>',
+        '<link href="/css/matrix.css?v=1" rel="stylesheet"/>',
         "</head>",
         "<body>",
         '<div class="container">',
@@ -382,7 +396,7 @@ def build(snapshot, days, head_source):
     """{path from the site root: page text} for every market and language."""
     head_links = HEAD_LINKS_RE.findall(head_source)
     if len(head_links) != 2:
-        raise ValueError("next/index.html no longer carries the font and stylesheet links")
+        raise ValueError("index.html no longer carries the font and stylesheet links")
     if not days:
         raise ValueError("the archive is empty")
     pages = {}

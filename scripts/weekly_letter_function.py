@@ -71,9 +71,9 @@ TEXT = {
         "rank": "VIX на {rank}-м перцентиле",
         "button": "Открыть матрицу",
         "note": "Не является инвестиционной рекомендацией.",
-        "why": "Вы получили письмо, потому что подписались на investrolog.pro/next.",
+        "why": "Вы получили письмо, потому что подписались на investrolog.pro.",
         "unsubscribe": "Отписаться",
-        "page": "/next/",
+        "page": "/",
     },
     "en": {
         "subject": "Matrix for the week: {dates}",
@@ -95,9 +95,9 @@ TEXT = {
         "rank": "VIX at percentile {rank}",
         "button": "Open the matrix",
         "note": "Not investment advice.",
-        "why": "You are receiving this because you subscribed at investrolog.pro/next.",
+        "why": "You are receiving this because you subscribed at investrolog.pro.",
         "unsubscribe": "Unsubscribe",
-        "page": "/next/en/",
+        "page": "/en/",
     },
 }
 

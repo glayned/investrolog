@@ -11,8 +11,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_PATH = ROOT / "index.html"
 LOCALE_PATH = ROOT / "locales" / "en.json"
+HOME_LOCALE_PATH = ROOT / "locales" / "home.en.json"
 OUTPUT_PATH = ROOT / "en" / "index.html"
 LANGUAGE_REDIRECT_RE = re.compile(r"<script data-lang-redirect>.*?</script>\n", re.S)
+CYRILLIC_RE = re.compile(r"[\u0400-\u04FF]+[^<>\n\"]*")
 
 
 class VisibleTextParser(HTMLParser):
@@ -41,7 +43,7 @@ def replace_once(html, source, target):
     return html.replace(source, target)
 
 
-def render_english(source, locale):
+def render_english(source, locale, own):
     html, redirects = LANGUAGE_REDIRECT_RE.subn("", source)
     if redirects != 1:
         raise ValueError(f"Expected one language redirect script, found {redirects}")
@@ -83,6 +85,9 @@ def render_english(source, locale):
             '<a class="language-link" data-language-link href="/" hreflang="ru" lang="ru">RU</a>\n'
             '<a aria-current="page" class="language-link active" data-language-link href="/en/" hreflang="en" lang="en">EN</a>',
         ),
+        ('<a class="btn" href="/about/">', '<a class="btn" href="/en/about/">'),
+        ('<a href="/privacy/">', '<a href="/en/privacy/">'),
+        ('<a href="/methodology/">', '<a href="/en/methodology/">'),
     )
     for source_text, target_text in structural_replacements:
         html = replace_once(html, source_text, target_text)
@@ -110,11 +115,18 @@ def render_english(source, locale):
     for source_text, target_text in metadata_replacements.items():
         html = replace_once(html, source_text, target_text)
 
-    for source_text in sorted(locale["replacements"], key=len, reverse=True):
+    # locales/en.json is shared with the About page; locales/home.en.json belongs to this page alone.
+    for source_text in own:
         if source_text not in html:
             raise ValueError(f"Translation source is missing: {source_text!r}")
-        html = html.replace(source_text, locale["replacements"][source_text])
+    replacements = {key: value for key, value in locale["replacements"].items() if key in html}
+    replacements.update(own)
+    for source_text in sorted(replacements, key=len, reverse=True):
+        html = html.replace(source_text, replacements[source_text])
 
+    leftover = CYRILLIC_RE.search(html.split("</head>", 1)[1])
+    if leftover:
+        raise ValueError(f"Untranslated text remains on the English page: {leftover.group(0)!r}")
     return html
 
 
@@ -170,7 +182,8 @@ def main():
 
     source = SOURCE_PATH.read_text(encoding="utf-8")
     locale = json.loads(LOCALE_PATH.read_text(encoding="utf-8"))
-    english = render_english(source, locale)
+    own = json.loads(HOME_LOCALE_PATH.read_text(encoding="utf-8"))["replacements"]
+    english = render_english(source, locale, own)
     validate(source, english)
 
     if args.check:

@@ -18,7 +18,7 @@ DATASET_URL = "https://publicreporting.cftc.gov/resource/kh3c-gbw2.json"
 ROOT = Path(__file__).resolve().parents[1]
 INDEX_PATH = ROOT / "index.html"
 # Pages that embed the generated strip; only the first one is required to exist.
-PAGE_PATHS = (INDEX_PATH, ROOT / "next" / "index.html")
+PAGE_PATHS = (INDEX_PATH,)
 LOOKBACK_WEEKS = 260
 CONTRACTS = {
     "NG": "023651",

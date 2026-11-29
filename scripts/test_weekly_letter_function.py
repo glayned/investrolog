@@ -112,7 +112,7 @@ class Letter(unittest.TestCase):
         return weekly.read_week(archive(*snapshots), MONDAY)
 
     def render(self, week, lang="ru"):
-        return weekly.render_weekly(week, lang, "https://investrolog.pro/next/?unsubscribe=T#subscribe")
+        return weekly.render_weekly(week, lang, "https://investrolog.pro/?unsubscribe=T#subscribe")
 
     def test_quiet_week(self):
         subject, plain, page = self.render(self.week(snapshot("2026-11-27")))
@@ -160,9 +160,9 @@ class Letter(unittest.TestCase):
 
     def test_links(self):
         _, plain, page = self.render(self.week(snapshot("2026-11-27")), "en")
-        self.assertIn('href="https://investrolog.pro/next/en/"', page)
-        self.assertIn('href="https://investrolog.pro/next/?unsubscribe=T#subscribe"', page)
-        self.assertIn("Unsubscribe: https://investrolog.pro/next/?unsubscribe=T#subscribe", plain)
+        self.assertIn('href="https://investrolog.pro/en/"', page)
+        self.assertIn('href="https://investrolog.pro/?unsubscribe=T#subscribe"', page)
+        self.assertIn("Unsubscribe: https://investrolog.pro/?unsubscribe=T#subscribe", plain)
 
     def test_real_archive_renders(self):
         def fetch(name):
@@ -239,7 +239,7 @@ class Sending(unittest.TestCase):
         bucket = FakeBucket([(key, record)])
         self.run_week(bucket)
         link = self.sent[0][2]
-        self.assertTrue(link.startswith("https://investrolog.pro/next/en/?unsubscribe="))
+        self.assertTrue(link.startswith("https://investrolog.pro/en/?unsubscribe="))
         token = link.split("unsubscribe=")[1].split("#")[0]
         self.assertEqual(sub.follow_link("unsubscribe", token, utc(2027, 6, 1), bucket, SECRET), "unsubscribed")
         self.sent.clear()

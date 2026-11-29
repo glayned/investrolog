@@ -30,27 +30,27 @@ python3 scripts/build_locales.py --check
 
 ## About pages (`/about/`, `/en/about/`)
 
-Generated from `index.html` and `en/index.html`: the hero is replaced by a compact intro; skills, projects, contacts and the order form are kept as is. Rebuild after `build_locales.py` whenever those sections change:
+`about/index.html` is the Russian source: skills, projects, contacts and the order form that the home page showed before the matrix took its place. `/en/about/` is generated from it with `locales/en.json`:
 
 ```bash
-python3 scripts/build_about.py          # rebuild /about/ and /en/about/
-python3 scripts/build_about.py --check  # verify they are current
+python3 scripts/build_about.py          # rebuild /en/about/
+python3 scripts/build_about.py --check  # verify it is current
 ```
 
-## Home page prototype (`/next/`)
+## Consensus matrix (home page)
 
-- `/next/` is the Russian prototype page; `/next/en/` is generated from it.
-- Prototype-only English copy is in `locales/next.en.json`; copy shared with the production page is reused from `locales/en.json`.
-- Matrix data: `next/snapshot.json` (demo layers) and `next/layers/cot.json` (real CFTC data).
+- `index.html` is the Russian home page with the matrix; `/en/` is generated from it by `build_locales.py`.
+- English copy of the matrix is in `locales/home.en.json`; copy shared with the About page is in `locales/en.json`.
+- Page code: `js/matrix.js`, `css/matrix.css`. Other pages: `/markets/<ticker>/` (generated), `/methodology/`, `/privacy/`, each with an `/en/` twin.
+- Data stays under `next/`: `next/snapshot.json`, `next/layers/*.json`, `next/archive/*.json`. These are data addresses, not pages; the workflows and the cloud functions write and read them there.
+- `next/**/index.html` are redirects from the addresses the pages had as a prototype. Keep them: confirmation and unsubscribe links in letters already sent point there. `scripts/test_site_seo.py` checks them together with canonical, hreflang, robots and `sitemap.xml`.
 
 ```bash
-python3 scripts/build_next_locales.py          # rebuild /next/en/
-python3 scripts/build_next_locales.py --check  # verify it is current
 python3 scripts/update_matrix_cot.py           # refresh the COT layer from CFTC
 python3 scripts/sync_layers.py                 # pull validated public layers (sentiment, levels, flow) into next/layers/
 python3 scripts/update_matrix_options.py       # Options and Vol layers, plus next/layers/moves.json: daily change of each market in percent (needs the options database keys)
 python3 scripts/archive_matrix.py              # write today's snapshot of the matrix into next/archive/
-python3 scripts/build_market_pages.py          # rebuild /next/markets/ and /next/en/markets/ from next/archive/
+python3 scripts/build_market_pages.py          # rebuild /markets/ and /en/markets/ from next/archive/
 python3 scripts/build_market_pages.py --check  # verify they are current
 ```
 
@@ -63,7 +63,7 @@ After editing the script, release a new function version; the workflow schedules
 
 `scripts/subscribe_function.py` is not run from this repository either: it is a Yandex Cloud Function
 (`matrix-subscribe`, public) in the cloud that holds the Postbox address of investrolog.pro. The form on
-`/next/` posts to it; addresses are kept in the private bucket `investrolog-matrix-subscribers`
+the home page posts to it; addresses are kept in the private bucket `investrolog-matrix-subscribers`
 (`pending/` is deleted by a lifecycle rule after 30 days, `limits/` after a day) and never reach this
 repository. Settings: `SUBSCRIBERS_BUCKET`, `TOKEN_SECRET`. Keep `TOKEN_SECRET` when
 releasing a new version: links in letters already sent are signed with it.

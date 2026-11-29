@@ -8,9 +8,9 @@ from pathlib import Path
 
 import build_market_pages as bmp
 
-HEAD = (bmp.ROOT / "next" / "index.html").read_text(encoding="utf-8")
+HEAD = (bmp.ROOT / "index.html").read_text(encoding="utf-8")
 SNAPSHOT = json.loads((bmp.ROOT / "next" / "snapshot.json").read_text(encoding="utf-8"))
-MATRIX_JS = (bmp.ROOT / "next" / "matrix.js").read_text(encoding="utf-8")
+MATRIX_JS = (bmp.ROOT / "js" / "matrix.js").read_text(encoding="utf-8")
 VOTING = [layer["id"] for layer in SNAPSHOT["layers"] if layer.get("votes") is True]
 
 
@@ -86,32 +86,34 @@ class BuildTest(unittest.TestCase):
     def test_a_page_for_every_market_and_language(self):
         pages = self.build((1, 1, 1, 1, 0))
         tickers = [i["id"].lower() for i in SNAPSHOT["instruments"]]
-        expected = {f"next/markets/{t}/index.html" for t in tickers}
-        expected |= {f"next/en/markets/{t}/index.html" for t in tickers}
+        expected = {f"markets/{t}/index.html" for t in tickers}
+        expected |= {f"en/markets/{t}/index.html" for t in tickers}
         self.assertEqual(set(pages), expected)
         self.assertEqual(len(pages), 12)
 
-    def test_pages_stay_out_of_search_and_load_no_script(self):
+    def test_pages_are_open_to_search_and_load_no_script(self):
         for path, page in self.build((1, 1, 1, 1, 0)).items():
-            self.assertTrue('<meta content="noindex, nofollow" name="robots"/>' in page, path)
+            self.assertTrue("noindex" not in page, path)
+            address = "/" + path[: -len("index.html")]
+            self.assertTrue(f'<link href="https://investrolog.pro{address}" rel="canonical"/>' in page, path)
             # the only script is the inline theme switch of the head
             self.assertTrue(page.count("<script") == 1 and "<script src" not in page, path)
 
     def test_languages(self):
         pages = self.build((1, 1, 1, 1, 0))
-        ru, en = pages["next/markets/ng/index.html"], pages["next/en/markets/ng/index.html"]
+        ru, en = pages["markets/ng/index.html"], pages["en/markets/ng/index.html"]
         self.assertIn(' lang="ru">\n<head>', ru)
         self.assertIn(' lang="en">\n<head>', en)
         self.assertIn("Нат газ", ru)
         self.assertIn("Nat Gas", en)
-        self.assertIn('href="/next/#access"', ru)
-        self.assertIn('href="/next/en/#access"', en)
-        self.assertIn('href="/next/en/markets/ng/"', ru)
-        self.assertIn('href="/next/markets/ng/"', en)
+        self.assertIn('href="/#access"', ru)
+        self.assertIn('href="/en/#access"', en)
+        self.assertIn('href="/en/markets/ng/"', ru)
+        self.assertIn('href="/markets/ng/"', en)
         self.assertNotRegex(en, "[А-Яа-яЁё]")
 
     def test_rows_are_newest_first_and_mark_consensus(self):
-        page = self.build((1, 1, 0, -1, 0), (1, 1, 1, 1, 0), (-1, -1, -1, -1, -1))["next/markets/ng/index.html"]
+        page = self.build((1, 1, 0, -1, 0), (1, 1, 1, 1, 0), (-1, -1, -1, -1, -1))["markets/ng/index.html"]
         dates = re.findall(r'<time class="cmx-ticker" datetime="([\d-]+)"', page)
         self.assertEqual(dates, ["2026-11-27", "2026-11-26", "2026-11-25"])
         rows = re.findall(r'<div class="cmx-row([^"]*)" role="row"><span class="cmx-static', page)
@@ -121,21 +123,21 @@ class BuildTest(unittest.TestCase):
 
     def test_values_of_a_day_open_without_a_script(self):
         pages = self.build((1, 1, 1, 1, 0))
-        ru, en = pages["next/markets/ng/index.html"], pages["next/en/markets/ng/index.html"]
+        ru, en = pages["markets/ng/index.html"], pages["en/markets/ng/index.html"]
         self.assertIn('<details class="mh-values"><summary>значения слоёв<span', ru)
         self.assertIn("<span><b>MOEX</b> p90</span>", ru)
         self.assertIn('<details class="mh-values"><summary>layer values<span', en)
-        self.assertNotIn("mh-values", pages["next/markets/gc/index.html"])
+        self.assertNotIn("mh-values", pages["markets/gc/index.html"])
 
     def test_market_missing_from_a_day_is_no_data(self):
-        page = self.build((1, 1, 1, 1, 1))["next/markets/gc/index.html"]
+        page = self.build((1, 1, 1, 1, 1))["markets/gc/index.html"]
         self.assertEqual(page.count('data-s="na" role="cell"'), len(SNAPSHOT["layers"]))
         self.assertIn("<span>0/0</span>", page)
 
     def test_archive_text_is_escaped(self):
         archive = days((1, 1, 1, 1, 1))
         archive[0][1]["NG"]["cells"]["cot"]["metric"] = "<b>x</b>"
-        page = bmp.build(SNAPSHOT, archive, HEAD)["next/markets/ng/index.html"]
+        page = bmp.build(SNAPSHOT, archive, HEAD)["markets/ng/index.html"]
         self.assertNotIn("<b>x</b>", page)
         self.assertIn("&lt;b&gt;x&lt;/b&gt;", page)
 
@@ -146,7 +148,7 @@ class BuildTest(unittest.TestCase):
     def test_history_is_capped(self):
         start = dt.date(2026, 11, 27)
         archive = [(start - dt.timedelta(days=n), {"NG": market((0, 0, 0, 0, 0))}, {}) for n in range(bmp.MAX_DAYS + 5)]
-        page = bmp.build(SNAPSHOT, archive, HEAD)["next/markets/ng/index.html"]
+        page = bmp.build(SNAPSHOT, archive, HEAD)["markets/ng/index.html"]
         self.assertEqual(page.count('<time class="cmx-ticker"'), bmp.MAX_DAYS)
         first = start - dt.timedelta(days=bmp.MAX_DAYS + 4)
         self.assertIn(f"Архив ведётся с {first.day} ", page)
@@ -155,7 +157,7 @@ class BuildTest(unittest.TestCase):
         archive = days((1, 1, 1, 0, 0))
         archive[0][1]["NG"]["consensus"] = {"bull": 3, "bear": 0, "lead": 3, "total": 3, "dir": "bull", "aligned": True}
         archive[0] = (*archive[0][:2], {**VOTES, VOTING[3]: False, VOTING[4]: False})
-        page = bmp.build(SNAPSHOT, archive, HEAD)["next/markets/ng/index.html"]
+        page = bmp.build(SNAPSHOT, archive, HEAD)["markets/ng/index.html"]
         self.assertIn('<div class="cmx-row is-aligned" role="row">', page)
         self.assertIn("<span>3/3</span>", page)
         self.assertEqual(page.count("<i data-s="), 3)
@@ -163,10 +165,10 @@ class BuildTest(unittest.TestCase):
     def test_malformed_archived_consensus_is_recomputed(self):
         archive = days((1, 1, 1, 1, 0))
         archive[0][1]["NG"]["consensus"] = {"lead": "9", "aligned": "yes"}
-        self.assertIn("<span>4/5</span>", bmp.build(SNAPSHOT, archive, HEAD)["next/markets/ng/index.html"])
+        self.assertIn("<span>4/5</span>", bmp.build(SNAPSHOT, archive, HEAD)["markets/ng/index.html"])
 
     def test_disclosure_names_its_day(self):
-        page = self.build((1, 1, 1, 1, 0))["next/markets/ng/index.html"]
+        page = self.build((1, 1, 1, 1, 0))["markets/ng/index.html"]
         self.assertIn('значения слоёв<span class="mh-sr">, 27 ноября 2026</span></summary>', page)
 
     def test_committed_pages_are_linked_from_the_matrix(self):

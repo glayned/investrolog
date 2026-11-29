@@ -34,7 +34,7 @@ SPLIT_LAYERS = {"flow", "moex"}
 CONTEXT_LAYERS = {"moex"}
 TICKERS = ("NG", "CL", "GC", "SI", "CC", "KC")
 MAX_BYTES = 64 * 1024
-METRIC_MAX = 12  # same limits as next/matrix.js
+METRIC_MAX = 12  # same limits as js/matrix.js
 NOTE_MAX = 240
 SOURCE_MAX = 24
 # The "next on the calendar" strip: not a matrix column, a list of events.
