@@ -139,8 +139,9 @@ class Moves(unittest.TestCase):
             ("GCF27", "2026-11-20", 99.0, 5),
         ])
         self.assertEqual(umo.daily_moves(db, "NG"),
-                         {"2026-11-20": 5.0, "2026-11-23": 5.0, "2026-11-30": None})
-        self.assertEqual(umo.daily_moves(db, "GC"), {})
+                         ("2026-11-19", {"2026-11-20": 5.0, "2026-11-23": 5.0, "2026-11-30": None}))
+        self.assertEqual(umo.daily_moves(db, "GC"), ("2026-11-20", {}))
+        self.assertEqual(umo.daily_moves(db, "CL"), (None, {}))
 
     def test_file_holds_no_prices_and_keeps_older_sessions(self):
         db = eod_db([("GCF27", "2026-11-20", 4321.5, 10), ("GCF27", "2026-11-23", 4364.72, 10),

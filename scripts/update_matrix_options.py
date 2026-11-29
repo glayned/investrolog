@@ -222,7 +222,7 @@ def build_layers(db, today):
 
 
 def daily_moves(db, ticker):
-    """{session date: close-to-close change in percent} of one market.
+    """(first session, {session date: close-to-close change in percent}) of one market.
 
     Each change is measured on one contract, the most traded of the day that
     also traded the session before, so a roll never reads as a move. None
@@ -240,7 +240,7 @@ def daily_moves(db, ticker):
                         key=lambda s: (-sessions[date][s][1], s))
         moves[date] = round((sessions[date][shared[0]][0] / sessions[before][shared[0]][0] - 1) * 100, 2) \
             if shared else None
-    return moves
+    return (dates[0] if dates else None), moves
 
 
 def build_moves(db, previous=None):
@@ -250,16 +250,16 @@ def build_moves(db, previous=None):
     for ticker in TICKERS:
         old = kept.get(ticker) if isinstance(kept, dict) and isinstance(kept.get(ticker), dict) else {}
         try:
-            new = daily_moves(db, ticker)
+            first, new = daily_moves(db, ticker)
         except (TypeError, ValueError, sqlite3.Error) as error:
             print(f"{ticker}: moves skipped ({error})")
-            new = {}
+            first, new = None, {}
         merged, dates = {**old, **new}, sorted(new)
         for date in old:
             # A published session the database lost: the change it reports for the next
             # session now spans two days, so that one keeps its published value too.
             after = [d for d in dates if d > date]
-            if date not in new and dates and date > dates[0] and after:
+            if date not in new and first and date > first and after:
                 merged[after[0]] = old.get(after[0])
         if merged:
             cells[ticker] = dict(sorted(merged.items()))
