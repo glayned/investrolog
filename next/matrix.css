@@ -606,6 +606,7 @@
 }
 .cmx-static.cmx-name { border-color: transparent; }
 .mh-date-short { display: none; }
+.mh-values { display: none; }
 .mh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .mh-note {
     margin-top: 16px;
@@ -636,6 +637,13 @@
     .mh-markets { justify-content: space-between; margin: 22px 0 18px; }
     .mh-market { padding: 6px 0; flex: 1; text-align: center; }
     .mh-date-long { display: none; }
+    .mh-values { display: block; margin: -1px 0 6px 43px; font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); }
+    .mh-values summary { display: inline-block; padding: 5px 0; letter-spacing: 0.6px; cursor: pointer; list-style: none; }
+    .mh-values summary::-webkit-details-marker { display: none; }
+    .mh-values summary::after { content: ' +'; }
+    .mh-values[open] summary::after { content: ' −'; }
+    .mh-values p { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 4px 0 10px; line-height: 1.5; color: var(--text-primary); }
+    .mh-values b { display: block; font-size: 8px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: var(--text-secondary); }
     .mh-date-short { display: inline; font-size: 10px; letter-spacing: 0; font-weight: 500; }
     .mh-closed { flex-direction: column; align-items: flex-start; padding: 20px 18px; }
 }

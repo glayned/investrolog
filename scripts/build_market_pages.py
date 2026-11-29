@@ -39,6 +39,7 @@ LANGS = {
         "title": lambda name, ticker: f"{name} ({ticker}): история матрицы — InvestroLog × DataMatrix",
         "table": lambda name: f"{name}: история матрицы по дням",
         "day": "День",
+        "values": "значения слоёв",
         "horizons": {"weeks": "Недели", "days": "Дни", "minutes": "Минуты", "context": "Фон"},
         "states": {"bull": "бычий", "bear": "медвежий", "flat": "нейтрально", "na": "нет данных"},
         "vol": ["спокойно", "повышена", "стресс"],
@@ -86,6 +87,7 @@ LANGS = {
         "title": lambda name, ticker: f"{name} ({ticker}): matrix history — InvestroLog × DataMatrix",
         "table": lambda name: f"{name}: matrix history by day",
         "day": "Day",
+        "values": "layer values",
         "horizons": {"weeks": "Weeks", "days": "Days", "minutes": "Minutes", "context": "Regime"},
         "states": {"bull": "bullish", "bear": "bearish", "flat": "neutral", "na": "no data"},
         "vol": ["calm", "elevated", "stress"],
@@ -206,7 +208,7 @@ def mark(state, level):
 
 def render_row(day, market, layers, lang):
     t = LANGS[lang]
-    cells, states = [], []
+    cells, states, values = [], [], []
     for layer in layers:
         raw = (market.get("cells") or {}).get(layer["id"])
         state, level = cell_state(raw, layer["votes"])
@@ -215,6 +217,8 @@ def render_row(day, market, layers, lang):
         label = (layer["scale"] or t["vol"])[level] if state == "ctx" else t["states"][state]
         metric = text(raw.get("metric"), lang, 12) if state != "na" else ""
         spoken = ", ".join(filter(None, (label, metric)))
+        if metric:
+            values.append(f'<span><b>{esc(layer["label"])}</b> {esc(metric)}</span>')
         cells.append(
             f'<span aria-label="{esc(spoken)}" class="cmx-static cmx-cell" data-s="{state}" role="cell">'
             f"{mark(state, level)}"
@@ -239,6 +243,9 @@ def render_row(day, market, layers, lang):
         f'<span class="cmx-score-dir" data-s="{c["dir"]}">{GLYPH}</span></span></span>'
         "</div>"
     )
+    if values:
+        # Phones show the side of a cell only; its value opens here without a script
+        row += f'<details class="mh-values"><summary>{esc(t["values"])}</summary><p>{"".join(values)}</p></details>'
     return row, c
 
 

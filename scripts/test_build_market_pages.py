@@ -115,6 +115,14 @@ class BuildTest(unittest.TestCase):
         self.assertIn("<span>2/5</span>", page)
         self.assertIn("<span>5/5</span>", page)
 
+    def test_values_of_a_day_open_without_a_script(self):
+        pages = self.build((1, 1, 1, 1, 0))
+        ru, en = pages["next/markets/ng/index.html"], pages["next/en/markets/ng/index.html"]
+        self.assertIn('<details class="mh-values"><summary>значения слоёв</summary>', ru)
+        self.assertIn("<span><b>MOEX</b> p90</span>", ru)
+        self.assertIn('<details class="mh-values"><summary>layer values</summary>', en)
+        self.assertNotIn("mh-values", pages["next/markets/gc/index.html"])
+
     def test_market_missing_from_a_day_is_no_data(self):
         page = self.build((1, 1, 1, 1, 1))["next/markets/gc/index.html"]
         self.assertEqual(page.count('data-s="na" role="cell"'), len(SNAPSHOT["layers"]))
