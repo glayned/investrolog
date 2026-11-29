@@ -62,6 +62,12 @@ class SitemapTest(unittest.TestCase):
         self.assertEqual(sorted(re.findall(r"<loc>(.*?)</loc>", xml)), expected)
         self.assertNotIn("/next/", xml)
 
+    def test_daily_pages_carry_no_date(self):
+        # The matrix and the market pages change every day; a date written once would tell crawlers they have not.
+        xml = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+        for entry in re.findall(r"<url>.*?</url>", xml, re.S):
+            self.assertNotEqual("<changefreq>daily</changefreq>" in entry, "<lastmod>" in entry, entry)
+
     def test_robots_points_to_the_sitemap(self):
         robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
         self.assertIn(f"Sitemap: {SITE}/sitemap.xml", robots)
