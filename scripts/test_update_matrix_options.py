@@ -173,6 +173,10 @@ class Moves(unittest.TestCase):
         previous = {"layer": "moves", "cells": {"GC": {"2026-11-19": 0.0, "2026-11-23": 15.0, "2026-11-24": 5.22}}}
         self.assertEqual(umo.build_moves(db, previous)["cells"]["GC"],
                          {"2026-11-19": 0.0, "2026-11-20": 10.0, "2026-11-23": None, "2026-11-24": 5.22})
+        # The oldest published change keeps its value when its baseline session gains a change.
+        previous = {"layer": "moves", "cells": {"GC": {"2026-11-23": 15.0, "2026-11-24": 5.22}}}
+        self.assertEqual(umo.build_moves(db, previous)["cells"]["GC"],
+                         {"2026-11-19": 0.0, "2026-11-20": 10.0, "2026-11-23": 15.0, "2026-11-24": 5.22})
 
     def test_write_and_read(self):
         with tempfile.TemporaryDirectory() as folder:

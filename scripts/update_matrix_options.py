@@ -264,7 +264,8 @@ def build_moves(db, previous=None):
             if after:
                 merged[after[0]] = old.get(after[0])
             # A session backfilled inside the span of the kept change: the two would overlap.
-            if any(before < d < date and d not in old for d in dates):
+            # The oldest published change is left alone: where its span starts is not recorded.
+            if before and any(before < d < date and d not in old for d in dates):
                 merged[date] = None
         if merged:
             cells[ticker] = dict(sorted(merged.items()))
