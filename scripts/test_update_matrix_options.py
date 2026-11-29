@@ -19,7 +19,7 @@ def make_db(sessions=80, skew=lambda n: n, iv=lambda n: 0.2 + n / 1000, last=LAS
     db = sqlite3.connect(":memory:")
     db.execute("CREATE TABLE daily_metrics (symbol, date, dte, atm_iv, rr_25, futures_price, "
                "flip_strike, flip_quality, pc_oi_ratio)")
-    db.execute("CREATE TABLE futures_eod (symbol, date, close)")
+    db.execute("CREATE TABLE futures_eod (symbol, date, close, volume)")
     day, days = last, []
     while len(days) < sessions:
         if day.weekday() < 5:
@@ -35,8 +35,8 @@ def make_db(sessions=80, skew=lambda n: n, iv=lambda n: 0.2 + n / 1000, last=LAS
             row["futures_price"], row["flip_strike"], row["flip_quality"], row["pc_oi_ratio"]))
         db.execute("INSERT INTO daily_metrics VALUES (?,?,?,?,?,?,?,?,?)", (
             f"{ticker}G27", day.isoformat(), 60, row["atm_iv"] - 0.05, 0.0, 100.0, 90.0, "ok", 1.0))
-        db.execute("INSERT INTO futures_eod VALUES (?,?,?)",
-                   (f"{ticker}F27", day.isoformat(), 100 + (n % 2)))
+        db.execute("INSERT INTO futures_eod VALUES (?,?,?,?)",
+                   (f"{ticker}F27", day.isoformat(), 100 + (n % 2), 1000))
     return db
 
 
@@ -118,6 +118,75 @@ class BuildLayers(unittest.TestCase):
     def test_empty_database(self):
         db = make_db(sessions=0)
         self.assertEqual(umo.build_layers(db, TODAY), {})
+
+
+def eod_db(rows):
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE futures_eod (symbol, date, close, volume)")
+    db.executemany("INSERT INTO futures_eod VALUES (?,?,?,?)", rows)
+    return db
+
+
+class Moves(unittest.TestCase):
+    def test_change_is_measured_on_one_contract(self):
+        db = eod_db([
+            ("NGZ26", "2026-11-19", 3.00, 900), ("NGF27", "2026-11-19", 4.00, 100),
+            ("NGZ26", "2026-11-20", 3.30, 400), ("NGF27", "2026-11-20", 4.20, 600),  # the roll
+            ("NGF27", "2026-11-23", 4.41, 700),
+            ("NGF27", "2026-11-26", 4.41, 0),  # a holiday carried forward
+            ("NGF27", "2026-11-27", 0, 500),
+            ("NGG27", "2026-11-30", 5.00, 500),  # no contract shared with the session before
+            ("GCF27", "2026-11-20", 99.0, 5),
+        ])
+        self.assertEqual(umo.daily_moves(db, "NG"),
+                         ("2026-11-19", {"2026-11-20": 5.0, "2026-11-23": 5.0, "2026-11-30": None}))
+        self.assertEqual(umo.daily_moves(db, "GC"), ("2026-11-20", {}))
+        self.assertEqual(umo.daily_moves(db, "CL"), (None, {}))
+
+    def test_file_holds_no_prices_and_keeps_older_sessions(self):
+        db = eod_db([("GCF27", "2026-11-20", 4321.5, 10), ("GCF27", "2026-11-23", 4364.72, 10),
+                     ("GCF27", "2026-11-24", 4364.72, 10)])
+        previous = {"layer": "moves", "cells": {
+            "GC": {"2026-11-19": 0.5, "2026-11-23": 9.9}, "CL": {"2026-11-19": -1.2}, "XX": {"2026-11-19": 1}}}
+        moves = umo.build_moves(db, previous)
+        self.assertEqual(moves["cells"], {
+            "CL": {"2026-11-19": -1.2},
+            "GC": {"2026-11-19": 0.5, "2026-11-23": 1.0, "2026-11-24": 0.0}})
+        self.assertEqual(moves["report_date"], "2026-11-24")
+        text = json.dumps(moves)
+        for secret in ("4321", "4364", "GCF27"):
+            self.assertNotIn(secret, text)
+        self.assertIsNone(umo.build_moves(eod_db([]), {"layer": "options", "cells": {"GC": {"2026-11-19": 1}}}))
+        self.assertEqual(umo.build_moves(eod_db([]), previous)["cells"]["GC"], previous["cells"]["GC"])
+
+    def test_session_lost_by_the_database_stays_published(self):
+        db = eod_db([("GCF27", "2026-11-19", 100, 1), ("GCF27", "2026-11-23", 110, 1),
+                     ("GCF27", "2026-11-24", 121, 1)])
+        previous = {"layer": "moves", "cells": {"GC": {"2026-11-20": 4.0, "2026-11-23": 5.77, "2026-11-24": 9.0}}}
+        self.assertEqual(umo.build_moves(db, previous)["cells"]["GC"],
+                         {"2026-11-20": 4.0, "2026-11-23": 5.77, "2026-11-24": 10.0})
+        del previous["cells"]["GC"]["2026-11-23"]
+        self.assertIsNone(umo.build_moves(db, previous)["cells"]["GC"]["2026-11-23"])
+        # 20th backfilled, 23rd lost: the kept change of the 23rd ran from the 19th, over the 20th.
+        db = eod_db([("GCF27", "2026-11-18", 100, 1), ("GCF27", "2026-11-19", 100, 1),
+                     ("GCF27", "2026-11-20", 110, 1), ("GCF27", "2026-11-24", 121, 1)])
+        previous = {"layer": "moves", "cells": {"GC": {"2026-11-19": 0.0, "2026-11-23": 15.0, "2026-11-24": 5.22}}}
+        self.assertEqual(umo.build_moves(db, previous)["cells"]["GC"],
+                         {"2026-11-19": 0.0, "2026-11-20": 10.0, "2026-11-23": None, "2026-11-24": 5.22})
+        # The oldest published change keeps its value when its baseline session gains a change.
+        previous = {"layer": "moves", "cells": {"GC": {"2026-11-23": 15.0, "2026-11-24": 5.22}}}
+        self.assertEqual(umo.build_moves(db, previous)["cells"]["GC"],
+                         {"2026-11-19": 0.0, "2026-11-20": 10.0, "2026-11-23": 15.0, "2026-11-24": 5.22})
+
+    def test_write_and_read(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            self.assertIsNone(umo.read_moves(folder))
+            umo.write_moves(None, folder)
+            self.assertEqual(list(folder.iterdir()), [])
+            moves = umo.build_moves(eod_db([("GCF27", "2026-11-20", 100, 1), ("GCF27", "2026-11-23", 101, 1)]))
+            umo.write_moves(moves, folder)
+            self.assertEqual(umo.read_moves(folder), moves)
 
 
 class Files(unittest.TestCase):
