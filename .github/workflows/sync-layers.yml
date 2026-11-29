@@ -38,7 +38,7 @@ jobs:
 
       - name: Commit changed layer files
         run: |
-          git add -A next/layers next/archive next/markets next/en/markets
+          git add -A next/layers next/archive markets en/markets
           if git diff --cached --quiet; then
             echo "Layers are unchanged."
             exit 0

@@ -10,6 +10,16 @@ https://investrolog.pro/
 English version:
 https://investrolog.pro/en/
 
+Consensus matrix (home page, updated daily): seven data layers across six markets — natural gas (NG), crude oil (CL), gold (GC), silver (SI), cocoa (CC), coffee (KC). Five layers vote (COT, Options, Sentiment, Flow, Levels); MOEX and Volatility are context. Consensus is recorded when at least four voting layers point the same way and none points the other way.
+
+Key pages:
+- Methodology (how to read the matrix): https://investrolog.pro/methodology/ (English: https://investrolog.pro/en/methodology/)
+- Day-by-day matrix history per market: https://investrolog.pro/markets/ng/, /markets/cl/, /markets/gc/, /markets/si/, /markets/cc/, /markets/kc/ (English under /en/markets/)
+- About the project and its author: https://investrolog.pro/about/ (English: https://investrolog.pro/en/about/)
+
+The matrix is the open summary. The detail behind each layer — levels and if-then plans, options levels, alerts — is available in the DiTrade Terminal:
+https://t.me/DiTradeApp
+
 Official Telegram:
 https://t.me/investrolog
 

@@ -1,4 +1,4 @@
-"""Tests for the pure rules of next/matrix.js, run through node."""
+"""Tests for the pure rules of js/matrix.js, run through node."""
 import json
 import re
 import shutil
@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MATRIX_JS = (ROOT / "next" / "matrix.js").read_text(encoding="utf-8")
+MATRIX_JS = (ROOT / "js" / "matrix.js").read_text(encoding="utf-8")
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
@@ -58,7 +58,8 @@ class SiteFontsTest(unittest.TestCase):
             self.assertTrue((ROOT / "fonts" / f"{family}-OFL.txt").is_file(), family)
 
     def test_pages_take_fonts_from_the_site(self):
-        pages = [p for p in ROOT.rglob("*.html") if ".git" not in p.parts]
+        # next/ holds only redirects from the old addresses
+        pages = [p for p in ROOT.rglob("*.html") if ".git" not in p.parts and p.relative_to(ROOT).parts[0] != "next"]
         self.assertTrue(pages)
         for page in pages:
             html = page.read_text(encoding="utf-8")

@@ -20,7 +20,7 @@ ARCHIVE_DIR = ROOT / "next" / "archive"
 SNAPSHOT = "next/snapshot.json"
 INDEX_NAME = "index.json"
 CUTOFF_HOUR_UTC = 22
-MIN_ALIGNED = 4  # same as next/matrix.js
+MIN_ALIGNED = 4  # same as js/matrix.js
 METRIC_MAX = 12
 SIDES = {1: "bull", -1: "bear", 0: "flat"}
 
@@ -83,7 +83,7 @@ def cell(raw, votes):
 
 
 def consensus(signals):
-    """Mirror of consensus() in next/matrix.js; `signals` holds 1, -1, 0 or None per voting layer."""
+    """Mirror of consensus() in js/matrix.js; `signals` holds 1, -1, 0 or None per voting layer."""
     bull, bear = signals.count(1), signals.count(-1)
     lead = max(bull, bear)
     return {

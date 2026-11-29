@@ -6,8 +6,8 @@
     <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/"/>
-    <lastmod>2026-09-28</lastmod>
-    <changefreq>monthly</changefreq>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
@@ -15,9 +15,135 @@
     <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/"/>
-    <lastmod>2026-09-28</lastmod>
-    <changefreq>monthly</changefreq>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/methodology/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/methodology/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/methodology/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/methodology/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/en/methodology/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/methodology/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/methodology/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/methodology/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/markets/ng/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/ng/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/ng/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/markets/ng/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/en/markets/ng/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/ng/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/ng/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/markets/ng/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/markets/cl/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/cl/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/cl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/markets/cl/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/en/markets/cl/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/cl/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/cl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/markets/cl/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/markets/gc/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/gc/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/gc/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/markets/gc/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/en/markets/gc/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/gc/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/gc/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/markets/gc/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/markets/si/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/si/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/si/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/markets/si/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/en/markets/si/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/si/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/si/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/markets/si/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/markets/cc/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/cc/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/cc/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/markets/cc/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/en/markets/cc/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/cc/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/cc/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/markets/cc/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/markets/kc/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/kc/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/kc/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/markets/kc/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/en/markets/kc/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/kc/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/kc/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/markets/kc/"/>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://investrolog.pro/about/</loc>

@@ -1,6 +1,6 @@
 """Collect email subscriptions for the matrix with confirmation by email.
 
-The site is static, so the form on /next/ posts to this Yandex Cloud
+The site is static, so the form on the home page posts to this Yandex Cloud
 Function. It is not run from this repository: it is released by hand, like
 `sync_trigger.py`.
 
@@ -92,7 +92,7 @@ LETTER = """<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta
 <tr><td style="padding:12px 26px 0;font:15px/1.6 Arial,Helvetica,sans-serif;color:#b8b8b8;">{lead}</td></tr>
 <tr><td style="padding:22px 26px 0;"><a href="{link}" style="display:inline-block;padding:13px 22px;background:#f2f2f2;color:#0b0b0c;font:700 14px/1 Arial,Helvetica,sans-serif;text-decoration:none;">{button}</a></td></tr>
 <tr><td style="padding:22px 26px 24px;font:13px/1.6 Arial,Helvetica,sans-serif;color:#8a8a8a;">{note}</td></tr>
-<tr><td style="padding:14px 26px;border-top:1px solid #2a2a2c;font:11px/1.5 'IBM Plex Mono',Consolas,monospace;letter-spacing:.4px;color:#6f6f6f;">investrolog.pro/next</td></tr>
+<tr><td style="padding:14px 26px;border-top:1px solid #2a2a2c;font:11px/1.5 'IBM Plex Mono',Consolas,monospace;letter-spacing:.4px;color:#6f6f6f;">investrolog.pro</td></tr>
 </table></td></tr></table></body></html>"""
 
 
@@ -258,7 +258,7 @@ def subscribe(payload, source, now, bucket, send, secret):
         raise Refused(429, "rate")
 
     token = make_token(secret, action, ident, expires)
-    link = f"{SITE}{'/next/en/' if lang == 'en' else '/next/'}?{action}={token}#subscribe"
+    link = f"{SITE}{'/en/' if lang == 'en' else '/'}?{action}={token}#subscribe"
     bucket.put(key, {**record, "lang": lang, "last_letter_at": _stamp(now)})
     try:
         send(email, *render_letter(kind, lang, link))
