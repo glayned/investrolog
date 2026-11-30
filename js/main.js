@@ -1713,6 +1713,8 @@ function initModuleModal() {
     document.addEventListener('click', e => {
         const link = e.target.closest ? e.target.closest('a[data-module]') : null;
         if (!link) return;
+        // A click that asks for a new tab or window keeps opening the post
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         const card = [...document.querySelectorAll('a.project-card')].find(c => c.href === link.href);
         if (!card) return; // no card on this page: the link opens the post as before
         e.preventDefault();
