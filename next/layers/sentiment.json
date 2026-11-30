@@ -8,8 +8,8 @@
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "быки 51%",
-        "en": "bulls 51%"
+        "ru": "быки 59%",
+        "en": "bulls 59%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
@@ -17,6 +17,28 @@
       }
     },
     "CL": {
+      "signal": 0,
+      "metric": {
+        "ru": "быки 53%",
+        "en": "bulls 53%"
+      },
+      "note": {
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
+        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
+      }
+    },
+    "GC": {
+      "signal": 0,
+      "metric": {
+        "ru": "быки 60%",
+        "en": "bulls 60%"
+      },
+      "note": {
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
+        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
+      }
+    },
+    "SI": {
       "signal": 0,
       "metric": {
         "ru": "медведи 51%",
@@ -27,33 +49,11 @@
         "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
       }
     },
-    "GC": {
-      "signal": 0,
-      "metric": {
-        "ru": "быки 58%",
-        "en": "bulls 58%"
-      },
-      "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
-        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
-      }
-    },
-    "SI": {
-      "signal": 0,
-      "metric": {
-        "ru": "быки 51%",
-        "en": "bulls 51%"
-      },
-      "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
-        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
-      }
-    },
     "CC": {
       "signal": -1,
       "metric": {
-        "ru": "быки 65%",
-        "en": "bulls 65%"
+        "ru": "быки 59%",
+        "en": "bulls 59%"
       },
       "note": {
         "ru": "Толпа в бычьей крайности на всплеске обсуждений — контрарный сигнал в пользу снижения. Действует сутки.",
