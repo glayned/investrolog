@@ -102,8 +102,8 @@ class BuildTest(unittest.TestCase):
     def test_languages(self):
         pages = self.build((1, 1, 1, 1, 0))
         ru, en = pages["markets/ng/index.html"], pages["en/markets/ng/index.html"]
-        self.assertIn(' lang="ru">\n<head>', ru)
-        self.assertIn(' lang="en">\n<head>', en)
+        self.assertIn(' lang="ru" translate="no">\n<head>', ru)
+        self.assertIn(' lang="en" translate="no">\n<head>', en)
         self.assertIn("Нат газ", ru)
         self.assertIn("Nat Gas", en)
         self.assertIn('href="/#access"', ru)
