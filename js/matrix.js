@@ -430,10 +430,11 @@
     }
 
     /* ── Reading panel ── */
-    function closedBlock(body, moduleUrl) {
+    function closedBlock(body, moduleUrl, moduleLabel) {
         const links = el('div', { class: 'cmx-closed-links' },
             el('a', { class: 'btn', href: TERMINAL_URL, target: '_blank', rel: 'noopener noreferrer', text: T.openTerminal }),
-            moduleUrl && el('a', { class: 'btn', href: moduleUrl, target: '_blank', rel: 'noopener noreferrer', text: T.aboutModule }));
+            // main.js opens the module window for a[data-module] when the page has the module's card
+            moduleUrl && el('a', { class: 'btn', href: moduleUrl, target: '_blank', rel: 'noopener noreferrer', 'data-module': moduleLabel, text: T.aboutModule }));
         return el('div', { class: 'cmx-closed' },
             el('span', { class: 'cmx-detail-kicker', text: T.inTerminal }),
             el('p', { text: body }), links);
@@ -495,7 +496,7 @@
                 note && el('p', { class: 'cmx-detail-text', text: note }),
                 wasLine(cell),
                 layer.about && el('p', { class: 'cmx-detail-about', text: layer.about })),
-            closedBlock(closed || T.cellClosed, layer.url)
+            closedBlock(closed || T.cellClosed, layer.url, layer.label)
         ];
     }
 
