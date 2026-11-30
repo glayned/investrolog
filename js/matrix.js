@@ -396,7 +396,7 @@
             const score = `${scoreText(c)} ${DIRECTION_WORDS[c.dir] || ''}`.trim();
             return el('a', {
                 class: `today-tile${c.aligned ? ' is-aligned' : ''}`,
-                'aria-label': `${instrument.name}, ${T.consensus}: ${score}${c.aligned ? `, ${T.aligned}` : ''}`,
+                'aria-label': `${instrument.id} ${instrument.name}, ${T.consensus}: ${score}${c.aligned ? `, ${T.aligned}` : ''}`,
                 href: `${LANG === 'en' ? '/en' : ''}/markets/${instrument.id.toLowerCase()}/`
             }, el('span', { class: 'today-top' },
                 el('span', { class: 'today-ticker', text: instrument.id }),
