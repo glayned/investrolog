@@ -855,9 +855,25 @@ window.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('a[href^="#"]').forEach(a => {
         a.addEventListener('click', e => {
             e.preventDefault();
-            const t = document.querySelector(a.getAttribute('href'));
+            // On phones a link may aim at a part of its section (data-target-s) instead of the section top
+            const part = window.matchMedia('(max-width: 768px)').matches && a.dataset.targetS
+                ? document.querySelector(a.dataset.targetS) : null;
+            const t = part || document.querySelector(a.getAttribute('href'));
             if (!t) return;
-            t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const behavior = reducedMotionQuery.matches ? 'auto' : 'smooth';
+            if (part) {
+                // A section not yet revealed is still shifted down; aim at where the part will rest
+                const sec = part.closest('.section');
+                const shift = sec ? new DOMMatrixReadOnly(getComputedStyle(sec).transform).m42 : 0;
+                const rect = part.getBoundingClientRect();
+                const cs = getComputedStyle(part);
+                const top = a.dataset.blockS === 'end'
+                    ? rect.bottom - window.innerHeight + parseFloat(cs.scrollMarginBottom)
+                    : rect.top - parseFloat(cs.scrollMarginTop);
+                window.scrollTo({ top: window.scrollY + top - shift, behavior });
+            } else {
+                t.scrollIntoView({ behavior, block: 'start' });
+            }
             // Keyboard focus follows the jump, as native fragment navigation would
             if (!t.hasAttribute('tabindex')) {
                 t.setAttribute('tabindex', '-1');

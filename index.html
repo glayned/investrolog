@@ -73,7 +73,7 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=18" rel="stylesheet"/>
-<link href="/css/matrix.css?v=1" rel="stylesheet"/>
+<link href="/css/matrix.css?v=2" rel="stylesheet"/>
 <link href="/css/home.css?v=1" rel="stylesheet"/>
 <noscript><style>.section,.skill-card,.project-card{opacity:1;transform:none}.cmx-status{display:none}</style></noscript>
 </head>
@@ -98,7 +98,7 @@
 <pre class="code-text" id="codeText"></pre>
 </div>
 <nav aria-label="Разделы" class="site-nav">
-<a class="site-nav-link" href="#matrix">Матрица</a>
+<a class="site-nav-link" data-target-s=".cmx-wrap" href="#matrix">Матрица</a>
 <a class="site-nav-link" href="/markets/ng/">Рынки</a>
 <a class="site-nav-link" href="/methodology/">Методика</a>
 <a class="site-nav-link" href="/about/">О проекте</a>
@@ -142,8 +142,8 @@
             </p>
 <div class="cta-buttons">
 <a class="btn btn-primary" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Открыть Терминал</a>
-<a class="btn" href="#matrix"><span class="lbl-l">Смотреть матрицу</span><span class="lbl-s">Матрица</span></a>
-<a class="btn" href="#access"><span class="lbl-l">Письмо по субботам</span><span class="lbl-s">Подписка</span></a>
+<a class="btn" data-target-s=".cmx-wrap" href="#matrix"><span class="lbl-l">Смотреть матрицу</span><span class="lbl-s">Матрица</span></a>
+<a class="btn" data-block-s="end" data-target-s="#subscribe" href="#access"><span class="lbl-l">Письмо по субботам</span><span class="lbl-s">Подписка</span></a>
 </div>
 <p class="cta-note">Матрица открыта без регистрации. Уровни, стопы и алерты — в Терминале.</p>
 </div>
@@ -190,7 +190,7 @@
 </div>
 </div>
 <div class="today" id="today" hidden>
-<div class="today-head"><span>Сегодня · <b class="today-count" id="todayCount"></b></span><a href="#matrix">вся матрица ↓</a></div>
+<div class="today-head"><span>Сегодня · <b class="today-count" id="todayCount"></b></span><a data-target-s=".cmx-wrap" href="#matrix">вся матрица ↓</a></div>
 <div class="today-grid" id="todayGrid"></div>
 </div>
 </section>
@@ -527,7 +527,7 @@
 </form>
 </div>
 </div>
-<script defer src="/js/main.js?v=17"></script>
+<script defer src="/js/main.js?v=18"></script>
 <script defer src="/js/matrix.js?v=2"></script>
 
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ad4d6c88ae444d5f838b5c51fad0477c"}'></script><!-- End Cloudflare Web Analytics -->
