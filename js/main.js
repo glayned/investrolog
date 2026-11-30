@@ -271,11 +271,7 @@ class ParticlesSystem {
         return document.documentElement.getAttribute('data-theme') === 'dark';
     }
     start() {
-        if (this.running || !motionAllowed()) return;
-        if (!this.isDark()) {
-            this.drawFrame(performance.now(), false);
-            return;
-        }
+        if (this.running || !motionAllowed() || !this.isDark()) return;
         this.running = true;
         this.lastTick = 0;
         this.lastFrame = 0;
