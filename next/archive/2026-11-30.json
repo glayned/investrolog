@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-11-30",
-  "captured_at": "2026-11-30T21:26:01Z",
+  "captured_at": "2026-11-30T21:45:57Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -33,10 +33,10 @@
     }
   },
   "regime": {
-    "report_date": "2026-11-27",
-    "regime": "stress",
-    "curve": "backwardation",
-    "vix_percentile": 81
+    "report_date": "2026-11-30",
+    "regime": "caution",
+    "curve": "contango",
+    "vix_percentile": 76
   },
   "markets": {
     "NG": {
