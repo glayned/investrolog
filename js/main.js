@@ -1676,6 +1676,8 @@ function initToTop() {
     };
     window.addEventListener('scroll', requestUpdate, { passive: true });
     window.addEventListener('resize', requestUpdate);
+    // Content above the sections can change height without a scroll (matrix filter, loaded data)
+    if ('ResizeObserver' in window) new ResizeObserver(requestUpdate).observe(document.body);
     btn.addEventListener('click', () => {
         window.scrollTo({ top: 0, behavior: reducedMotionQuery.matches ? 'auto' : 'smooth' });
     });
