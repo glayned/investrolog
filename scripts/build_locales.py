@@ -48,7 +48,7 @@ def render_english(source, locale, own):
     if redirects != 1:
         raise ValueError(f"Expected one language redirect script, found {redirects}")
     structural_replacements = (
-        ('<html data-theme="dark" lang="ru">', '<html data-theme="dark" lang="en">'),
+        ('<html data-theme="dark" lang="ru" translate="no">', '<html data-theme="dark" lang="en" translate="no">'),
         (
             '<link href="https://investrolog.pro/" rel="canonical"/>',
             '<link href="https://investrolog.pro/en/" rel="canonical"/>',

@@ -329,9 +329,10 @@ def render_page(instrument, instruments, layers, days, lang, head_links):
     return "\n".join((
         "<!DOCTYPE html>",
         "",
-        f'<html data-theme="dark" lang="{lang}">',
+        f'<html data-theme="dark" lang="{lang}" translate="no">',
         "<head>",
         '<meta charset="utf-8"/>',
+        '<meta content="notranslate" name="google"/>',
         '<meta content="width=device-width, initial-scale=1.0" name="viewport"/>',
         '<meta content="dark light" name="color-scheme"/>',
         '<meta content="#080808" name="theme-color"/>',

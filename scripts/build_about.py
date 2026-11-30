@@ -23,7 +23,7 @@ DESCRIPTION = (
     "of the trading system, contacts and custom development."
 )
 STRUCTURAL_REPLACEMENTS = (
-    ('<html data-theme="dark" lang="ru">', '<html data-theme="dark" lang="en">'),
+    ('<html data-theme="dark" lang="ru" translate="no">', '<html data-theme="dark" lang="en" translate="no">'),
     ('<link href="https://investrolog.pro/about/" rel="canonical"/>',
      '<link href="https://investrolog.pro/en/about/" rel="canonical"/>'),
     ('<meta content="https://investrolog.pro/about/" property="og:url"/>',
