@@ -8,28 +8,6 @@
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 55%",
-        "en": "bears 55%"
-      },
-      "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
-        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
-      }
-    },
-    "CL": {
-      "signal": 0,
-      "metric": {
-        "ru": "быки 59%",
-        "en": "bulls 59%"
-      },
-      "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
-        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
-      }
-    },
-    "GC": {
-      "signal": 0,
-      "metric": {
         "ru": "быки 55%",
         "en": "bulls 55%"
       },
@@ -38,7 +16,18 @@
         "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
       }
     },
-    "SI": {
+    "CL": {
+      "signal": 0,
+      "metric": {
+        "ru": "быки 52%",
+        "en": "bulls 52%"
+      },
+      "note": {
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
+        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
+      }
+    },
+    "GC": {
       "signal": 0,
       "metric": {
         "ru": "быки 57%",
@@ -49,15 +38,26 @@
         "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
       }
     },
-    "CC": {
+    "SI": {
       "signal": 0,
       "metric": {
-        "ru": "быки 100%",
-        "en": "bulls 100%"
+        "ru": "быки 52%",
+        "en": "bulls 52%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
         "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
+      }
+    },
+    "CC": {
+      "signal": -1,
+      "metric": {
+        "ru": "быки 71%",
+        "en": "bulls 71%"
+      },
+      "note": {
+        "ru": "Толпа в бычьей крайности на всплеске обсуждений — контрарный сигнал в пользу снижения. Действует сутки.",
+        "en": "The crowd is at a bullish extreme on a surge of comments — a contrarian signal in favour of a decline. Valid for 24 hours."
       }
     }
   }
