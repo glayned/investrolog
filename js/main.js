@@ -1651,12 +1651,22 @@ function initOrderModal() {
 ════════════════════════════════════════ */
 function initToTop() {
     const btn = document.getElementById('toTop');
+    const from = document.getElementById('access');
+    const to = document.getElementById('projects');
     let ticking = false;
     const update = () => {
         ticking = false;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        // Opacity ramps smoothly from 0 at 50% scroll to 1 at 90%
-        const p = max > 0 ? Math.min(1, Math.max(0, (window.scrollY / max - 0.5) / 0.4)) : 0;
+        let p;
+        if (from && to) {
+            // Opacity ramps from 0 when #access enters the viewport to 1 when #projects reaches its top
+            const start = from.getBoundingClientRect().top - window.innerHeight;
+            const end = to.getBoundingClientRect().top;
+            p = end > start ? Math.min(1, Math.max(0, -start / (end - start))) : 0;
+        } else {
+            // Pages without these sections: from 0 at 50% scroll to 1 at 90%
+            const max = document.documentElement.scrollHeight - window.innerHeight;
+            p = max > 0 ? Math.min(1, Math.max(0, (window.scrollY / max - 0.5) / 0.4)) : 0;
+        }
         btn.style.opacity = p;
         btn.style.transform = `translateY(${(1 - p) * 8}px)`;
         btn.classList.toggle('visible', p > 0);
