@@ -659,3 +659,9 @@
     .code-text { font-size: 12px; }
     .header-controls { gap: 6px; }
 }
+
+/* Phone anchor jumps (data-target-s in main.js): matrix frame below the top edge, subscribe form above the bottom edge */
+@media (max-width: 768px) {
+    .cmx-wrap { scroll-margin-top: 32px; }
+    #subscribe { scroll-margin-bottom: 48px; }
+}
