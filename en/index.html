@@ -72,6 +72,7 @@
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=16" rel="stylesheet"/>
 <link href="/css/matrix.css?v=1" rel="stylesheet"/>
+<link href="/css/home.css?v=1" rel="stylesheet"/>
 <noscript><style>.section,.skill-card,.project-card{opacity:1;transform:none}.cmx-status{display:none}</style></noscript>
 </head>
 <body>
@@ -94,7 +95,14 @@
 </svg>
 <pre class="code-text" id="codeText"></pre>
 </div>
+<nav aria-label="Sections" class="site-nav">
+<a class="site-nav-link" href="#matrix">Matrix</a>
+<a class="site-nav-link" href="/en/markets/ng/">Markets</a>
+<a class="site-nav-link" href="/en/methodology/">Methodology</a>
+<a class="site-nav-link" href="/en/about/">About</a>
+</nav>
 <div class="header-controls">
+<a class="nav-cta" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Terminal</a>
 <nav aria-label="Site language" class="language-switcher">
 <a class="language-link" data-language-link href="/" hreflang="ru" lang="ru">RU</a>
 <a aria-current="page" class="language-link active" data-language-link href="/en/" hreflang="en" lang="en">EN</a>
@@ -131,10 +139,11 @@
                 Six commodity markets and five independent data layers: positioning, options, sentiment, volume flow, levels. A signal appears where the layers agree.
             </p>
 <div class="cta-buttons">
-<a class="btn" href="#contact">Contacts</a>
-<a class="btn" href="#access">Terminal</a>
-<a class="btn" href="/en/about/">About</a>
+<a class="btn btn-primary" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Open the Terminal</a>
+<a class="btn" href="#matrix"><span class="lbl-l">View the matrix</span><span class="lbl-s">Matrix</span></a>
+<a class="btn" href="#access"><span class="lbl-l">Saturday letter</span><span class="lbl-s">Subscribe</span></a>
 </div>
+<p class="cta-note">The matrix is open, no sign-up. Levels, stops and alerts are in the Terminal.</p>
 </div>
 <div class="hero-widget">
 <div class="ms-widget" id="msWidget">
@@ -177,6 +186,10 @@
 </div>
 <!-- COT_DATA_END -->
 </div>
+</div>
+<div class="today" id="today" hidden>
+<div class="today-head"><span>Today · <b class="today-count" id="todayCount"></b></span><a href="#matrix">full matrix ↓</a></div>
+<div class="today-grid" id="todayGrid"></div>
 </div>
 </section>
 <!-- ── MATRIX ── -->
@@ -513,7 +526,7 @@
 </div>
 </div>
 <script defer src="/js/main.js?v=13"></script>
-<script defer src="/js/matrix.js?v=1"></script>
+<script defer src="/js/matrix.js?v=2"></script>
 
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ad4d6c88ae444d5f838b5c51fad0477c"}'></script><!-- End Cloudflare Web Analytics -->
 </body>

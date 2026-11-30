@@ -85,7 +85,9 @@ def render_english(source, locale, own):
             '<a class="language-link" data-language-link href="/" hreflang="ru" lang="ru">RU</a>\n'
             '<a aria-current="page" class="language-link active" data-language-link href="/en/" hreflang="en" lang="en">EN</a>',
         ),
-        ('<a class="btn" href="/about/">', '<a class="btn" href="/en/about/">'),
+        ('<a class="site-nav-link" href="/about/">', '<a class="site-nav-link" href="/en/about/">'),
+        ('<a class="site-nav-link" href="/methodology/">', '<a class="site-nav-link" href="/en/methodology/">'),
+        ('<a class="site-nav-link" href="/markets/ng/">', '<a class="site-nav-link" href="/en/markets/ng/">'),
         ('<a href="/privacy/">', '<a href="/en/privacy/">'),
         ('<a href="/methodology/">', '<a href="/en/methodology/">'),
     )
