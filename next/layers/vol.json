@@ -25,8 +25,8 @@
       "level": 2,
       "metric": "IV p97",
       "note": {
-        "ru": "ATM IV 28% — 97-й перцентиль за 112 торг. дн. Историческая за 20 дн. — 37%.",
-        "en": "ATM IV 28% is at percentile 97 of 112 sessions. 20-day realised is 37%."
+        "ru": "ATM IV 28% — 97-й перцентиль за 112 торг. дн. Историческая за 20 дн. — 37%. Ближний контракт дороже следующего: рынок платит за риск ближайших дней.",
+        "en": "ATM IV 28% is at percentile 97 of 112 sessions. 20-day realised is 37%. The front contract is priced above the next one: the market pays for near-term risk."
       }
     },
     "SI": {
