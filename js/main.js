@@ -204,6 +204,7 @@ class ParticlesSystem {
         });
         new MutationObserver(() => {
             if (!this.running) this.drawFrame(performance.now(), false);
+            this.start();
         })
             .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
         this.start();
@@ -263,9 +264,18 @@ class ParticlesSystem {
         );
         while (this.stars.length < target) this.stars.push(new Star(this.w, this.h));
         if (this.stars.length > target) this.stars.length = target;
+        if (!this.running) this.drawFrame(performance.now(), false);
+    }
+    /* The light theme keeps a plain background: dark stars on white read as specks on the screen */
+    isDark() {
+        return document.documentElement.getAttribute('data-theme') === 'dark';
     }
     start() {
         if (this.running || !motionAllowed()) return;
+        if (!this.isDark()) {
+            this.drawFrame(performance.now(), false);
+            return;
+        }
         this.running = true;
         this.lastTick = 0;
         this.lastFrame = 0;
@@ -278,6 +288,11 @@ class ParticlesSystem {
     tick(now) {
         if (!motionAllowed()) {
             this.running = false;
+            return;
+        }
+        if (!this.isDark()) {
+            this.running = false;
+            this.drawFrame(now, false);
             return;
         }
         const sinceFrame = now - this.lastFrame;
@@ -473,10 +488,11 @@ class ParticlesSystem {
         this.ctx.fill();
     }
     drawFrame(now, update, frameScale = 1) {
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const isDark = this.isDark();
         const ctx = this.ctx;
         ctx.fillStyle = isDark ? '#080808' : '#ffffff';
         ctx.fillRect(0, 0, this.w, this.h);
+        if (!isDark) return;
         if (update && this.finePointer) this.drawGlow(isDark, frameScale);
         this.drawStars(isDark, now, update, frameScale * getMotionScale());
         if (update) this.drawComet(isDark, now, frameScale / 60);
