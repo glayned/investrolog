@@ -42,6 +42,15 @@
     "Модули терминала": "Terminal modules",
     "Для заказчиков": "For clients",
     "Разработка на заказ": "Custom development",
-    "О проекте": "About"
+    "О проекте": "About",
+    "aria-label=\"Разделы\"": "aria-label=\"Sections\"",
+    ">Матрица<": ">Matrix<",
+    ">Рынки<": ">Markets<",
+    "Открыть Терминал": "Open the Terminal",
+    "Смотреть матрицу": "View the matrix",
+    "Письмо по субботам": "Saturday letter",
+    ">Подписка<": ">Subscribe<",
+    "Матрица открыта без регистрации. Уровни, стопы и алерты — в Терминале.": "The matrix is open, no sign-up. Levels, stops and alerts are in the Terminal.",
+    "вся матрица ↓": "full matrix ↓"
   }
 }

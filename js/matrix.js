@@ -21,6 +21,8 @@
             consensus: 'Согласие',
             wholeMarket: 'рынок целиком',
             aligned: 'слои сошлись',
+            todayAligned: (n, total) => `согласие: ${n} из ${total}`,
+            todayNone: 'согласия нет ни на одном рынке',
             notAligned: 'согласия нет',
             noneAligned: 'Сегодня слои нигде не сошлись — это тоже информация.',
             inTerminal: 'В Терминале',
@@ -79,6 +81,8 @@
             consensus: 'Consensus',
             wholeMarket: 'whole market',
             aligned: 'layers aligned',
+            todayAligned: (n, total) => `consensus: ${n} of ${total}`,
+            todayNone: 'no market has consensus',
             notAligned: 'no consensus',
             noneAligned: 'No market has its layers aligned today — that is information too.',
             inTerminal: 'In the Terminal',
@@ -374,6 +378,33 @@
         });
 
         grid.replaceChildren(horizonRow, headRow, ...rows);
+    }
+
+    /* ── First-screen strip: one tile per market, linking to its page ── */
+    function renderToday() {
+        const strip = document.getElementById('today');
+        const tiles = document.getElementById('todayGrid');
+        const count = document.getElementById('todayCount');
+        if (!strip || !tiles || !count) return;
+        const { instruments } = snapshot;
+        const aligned = instruments.filter(i => i.consensus.aligned).length;
+        count.textContent = aligned ? T.todayAligned(aligned, instruments.length) : T.todayNone;
+        tiles.replaceChildren(...instruments.map(instrument => {
+            const c = instrument.consensus;
+            const bar = el('span', { class: 'cmx-bar', 'aria-hidden': 'true' });
+            for (const state of c.states) bar.append(el('i', { 'data-s': state }));
+            const score = `${scoreText(c)} ${DIRECTION_WORDS[c.dir] || ''}`.trim();
+            return el('a', {
+                class: `today-tile${c.aligned ? ' is-aligned' : ''}`,
+                'aria-label': `${instrument.id} ${instrument.name}, ${T.consensus}: ${score}${c.aligned ? `, ${T.aligned}` : ''}`,
+                href: `${LANG === 'en' ? '/en' : ''}/markets/${instrument.id.toLowerCase()}/`
+            }, el('span', { class: 'today-top' },
+                el('span', { class: 'today-ticker', text: instrument.id }),
+                el('span', { class: 'today-name', text: instrument.name })),
+            bar,
+            el('span', { class: 'today-score', text: score }));
+        }));
+        strip.hidden = false;
     }
 
     function dataRows() { return [...grid.querySelectorAll('.cmx-row[data-r]')]; }
@@ -764,6 +795,7 @@
         renderMeta();
         renderRegime();
         renderMatrix();
+        renderToday();
         const aligned = dataRows().find(row => row.classList.contains('is-aligned'));
         select((aligned || dataRows()[0]).querySelector('.cmx-name'));
         applyFilter();

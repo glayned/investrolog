@@ -1,0 +1,183 @@
+/* First screen of the home page: section menu, Terminal beacon, primary button, "today" strip. */
+
+/* ── Section menu ── */
+header { align-items: flex-start; gap: 24px; }
+.site-nav {
+    display: flex;
+    gap: 26px;
+    margin: 4px auto 0 40px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+}
+.site-nav a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    padding: 6px 0;
+    white-space: nowrap;
+    border-bottom: 1px solid transparent;
+    transition: color .2s, border-color .2s;
+}
+.site-nav a:hover { color: var(--text-primary); border-color: var(--text-primary); }
+.language-link { font-size: 12px; }
+
+/* ── Terminal beacon: a light running along the border ── */
+@property --run { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.nav-cta {
+    position: relative;
+    margin-right: 6px;
+    padding: 7px 16px;
+    border: 1px solid color-mix(in srgb, var(--signal-accent) 38%, transparent);
+    border-radius: 8px;
+    background: var(--bg-secondary);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--signal-accent) 12%, transparent);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: box-shadow .25s, border-color .25s;
+}
+.nav-cta::before,
+.nav-cta::after {
+    content: '';
+    position: absolute;
+    inset: -1.5px;
+    border-radius: inherit;
+    pointer-events: none;
+    animation: navRun 3.6s linear infinite;
+}
+.nav-cta::before {
+    padding: 1.5px;
+    background: conic-gradient(from var(--run), transparent 0 290deg, color-mix(in srgb, var(--signal-accent) 55%, transparent) 318deg, #fff3d6 338deg, color-mix(in srgb, var(--signal-accent) 55%, transparent) 350deg, transparent 360deg);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0);
+}
+.nav-cta::after {
+    background: conic-gradient(from var(--run), transparent 0 300deg, color-mix(in srgb, var(--signal-accent) 50%, transparent) 338deg, transparent 360deg);
+    filter: blur(7px);
+    opacity: .6;
+    z-index: -1;
+}
+.nav-cta:hover {
+    border-color: var(--signal-accent);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--signal-accent) 28%, transparent);
+}
+@keyframes navRun { to { --run: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+    .nav-cta::before, .nav-cta::after { animation: none; }
+}
+
+/* ── Hero ── */
+.hero {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    grid-template-areas: "content widget" "today today";
+    column-gap: 48px;
+    row-gap: 26px;
+    padding-top: 0;
+}
+.hero-content { grid-area: content; }
+.hero-widget { grid-area: widget; padding-top: 0; }
+.hero .description { margin-bottom: 26px; }
+.btn-primary,
+[data-theme="dark"] .btn-primary {
+    background: var(--text-primary);
+    color: var(--bg-primary);
+    border-color: var(--text-primary);
+}
+.btn-primary::before { background: var(--bg-primary); }
+.btn-primary:hover,
+[data-theme="dark"] .btn-primary:hover { color: var(--text-primary); }
+.btn .lbl-s { display: none; }
+.cta-note {
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: .4px;
+    color: var(--text-secondary);
+}
+
+/* ── "Today" strip ── */
+.today { grid-area: today; position: relative; z-index: 5; }
+.today-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+.today-head b { color: var(--text-primary); font-weight: 500; }
+.today-head a { color: var(--text-secondary); text-decoration: none; }
+.today-head a:hover { color: var(--text-primary); }
+.today-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.today-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 11px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-secondary);
+    text-decoration: none;
+    transition: border-color .2s;
+}
+.today-tile:hover { border-color: var(--text-secondary); }
+.today-tile.is-aligned { border-color: var(--signal-accent); }
+.today-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.today-ticker { font-family: var(--font-mono); font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.today-name { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.today-tile .cmx-bar { height: 5px; }
+.today-score { font-family: var(--font-mono); font-size: 12px; color: var(--text-primary); }
+.today-tile.is-aligned .today-score { color: var(--signal-accent); }
+
+@media (min-width: 769px) {
+    .cta-buttons { gap: 12px; }
+    .cta-buttons .btn { flex: none; padding: 12px 22px; white-space: nowrap; }
+}
+
+@media (min-width: 1024px) {
+    .cta-buttons { flex-wrap: nowrap; }
+    .cta-buttons .btn { flex: 0 1 auto; }
+}
+
+/* The menu does not fit beside the logo and the controls: it takes its own row */
+@media (max-width: 1040px) {
+    header { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 12px; }
+    .logo { width: auto; min-width: 0; }
+    .site-nav {
+        grid-column: 1 / -1;
+        order: 3;
+        margin: 0;
+        padding: 4px 0;
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+    }
+}
+
+@media (max-width: 768px) {
+    .site-nav { justify-content: space-between; gap: 0; letter-spacing: 1px; }
+    .nav-cta { display: none; }
+    .hero { display: flex; flex-direction: column; gap: 22px; padding-top: 14px; }
+    .hero-content { order: 1; }
+    .today { order: 2; width: 100%; }
+    .hero-widget { order: 3; }
+    .hero .description { margin-bottom: 18px; }
+    .btn .lbl-s { display: inline; }
+    .btn .lbl-l { display: none; }
+    .cta-buttons .btn { flex: 1 1 calc(50% - 5px); }
+    .cta-buttons .btn:last-child { flex-basis: calc(50% - 5px); }
+    .cta-buttons .btn-primary { flex-basis: 100%; }
+    .today-head { letter-spacing: 1.2px; }
+    .today-head a { display: none; }
+    .today-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .today-tile { padding: 9px; gap: 6px; }
+    .today-name { display: none; }
+}
