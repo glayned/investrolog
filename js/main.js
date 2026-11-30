@@ -856,7 +856,14 @@ window.addEventListener('DOMContentLoaded', () => {
         a.addEventListener('click', e => {
             e.preventDefault();
             const t = document.querySelector(a.getAttribute('href'));
-            if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (!t) return;
+            t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            // Keyboard focus follows the jump, as native fragment navigation would
+            if (!t.hasAttribute('tabindex')) {
+                t.setAttribute('tabindex', '-1');
+                t.style.outline = 'none';
+            }
+            t.focus({ preventScroll: true });
         });
     });
 
