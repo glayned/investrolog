@@ -665,3 +665,97 @@
     .cmx-wrap { scroll-margin-top: 32px; }
     #subscribe { scroll-margin-bottom: 48px; }
 }
+
+/* ── Module window: the project card of a layer, opened by «О модуле» (main.js) ── */
+.module-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+}
+/* Visible at once on opening, so the close button can take focus */
+.module-overlay.open { opacity: 1; visibility: visible; transition-delay: 0s; }
+.module-modal {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: 0 24px 64px var(--shadow);
+    transform: translateY(14px) scale(0.98);
+    transition: transform 0.25s ease;
+}
+.module-overlay.open .module-modal { transform: none; }
+.module-modal .project-visual { border-radius: 21px 21px 0 0; }
+.module-modal .project-visual-label { right: auto; left: 20px; }
+.module-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 2;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.module-body { padding: 26px 30px 28px; }
+.module-kicker {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+.module-body h3 { margin: 10px 0 12px; }
+.module-body p { margin: 0 0 16px; font-size: 14px; line-height: 1.7; color: var(--text-secondary); }
+.module-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.module-links .btn { padding: 11px 18px; font-size: 13px; }
+@media (max-width: 768px) {
+    .module-overlay { align-items: flex-end; padding: 0; }
+    .module-modal {
+        max-width: none;
+        max-height: 82vh;
+        max-height: 82dvh;
+        border-radius: 22px 22px 0 0;
+        border-bottom: 0;
+        transform: translateY(40px);
+    }
+    .module-modal::before {
+        content: '';
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        z-index: 2;
+        width: 40px;
+        height: 4px;
+        margin-left: -20px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.28);
+    }
+    .module-modal .project-visual { height: 120px; }
+    .module-body { padding: 20px 20px 22px; }
+    .module-links .btn { flex: 1 1 100%; justify-content: center; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .module-overlay, .module-modal { transition: none; }
+}

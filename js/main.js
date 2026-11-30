@@ -542,8 +542,26 @@ function initProjectCanvases() {
     }, { rootMargin: '80px' });
 
     canvases.forEach(canvas => {
+        if (setupProjectCanvas(canvas)) io.observe(canvas);
+    });
+
+    document.addEventListener('visibilitychange', () => liveProjectCanvases().forEach(startProjectCanvas));
+    onMediaQueryChange(reducedMotionQuery, () => {
+        liveProjectCanvases().forEach(canvas => {
+            canvas._frameInterval = getProjectFrameInterval();
+            startProjectCanvas(canvas);
+        });
+    });
+}
+
+// Canvases are looked up on each use: the module window adds and removes its own
+function liveProjectCanvases() {
+    return [...document.querySelectorAll('.proj-canvas')].filter(canvas => canvas._tick);
+}
+
+function setupProjectCanvas(canvas) {
         const animate = PROJECT_ANIMATIONS[canvas.dataset.type];
-        if (!animate) return;
+        if (!animate) return false;
         sizeProjectCanvas(canvas);
         const drawFrame = animate(canvas);
         canvas._draw = drawFrame;
@@ -565,16 +583,7 @@ function initProjectCanvases() {
             requestAnimationFrame(canvas._tick);
         };
         drawFrame(0); // static first frame (also covers prefers-reduced-motion)
-        io.observe(canvas);
-    });
-
-    document.addEventListener('visibilitychange', () => canvases.forEach(startProjectCanvas));
-    onMediaQueryChange(reducedMotionQuery, () => {
-        canvases.forEach(canvas => {
-            canvas._frameInterval = getProjectFrameInterval();
-            startProjectCanvas(canvas);
-        });
-    });
+        return true;
 }
 
 function animateCOT(canvas) {
@@ -1612,6 +1621,105 @@ function closeOrderModal() {
     if (orderLastFocus && typeof orderLastFocus.focus === 'function') orderLastFocus.focus();
 }
 
+/* ════════════════════════════════════════
+   MODULE WINDOW
+   «О модуле» in the matrix panel links to a Telegram post (js/matrix.js). When the page
+   has the project card of that post, the card is shown in a window instead.
+════════════════════════════════════════ */
+const MODULE_TEXT = {
+    ru: { kicker: layer => `Модуль Терминала · слой ${layer}`, terminal: 'Открыть Терминал', post: 'Публикация в Telegram ↗', close: 'Закрыть' },
+    en: { kicker: layer => `Terminal module · ${layer} layer`, terminal: 'Open the Terminal', post: 'Telegram post ↗', close: 'Close' }
+};
+const MODULE_TERMINAL_URL = 'https://t.me/DiTradeApp';
+let moduleLastFocus = null;
+
+function closeModuleModal() {
+    const overlay = document.getElementById('moduleOverlay');
+    if (!overlay || !overlay.classList.contains('open')) return;
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('modal-open');
+    const canvas = overlay.querySelector('.proj-canvas');
+    if (canvas) canvas._inView = false;
+    if (moduleLastFocus && moduleLastFocus.isConnected) moduleLastFocus.focus();
+}
+
+function openModuleModal(card, layerLabel, trigger) {
+    const copy = MODULE_TEXT[PAGE_LANGUAGE];
+    let overlay = document.getElementById('moduleOverlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.className = 'module-overlay';
+        overlay.id = 'moduleOverlay';
+        overlay.innerHTML = '<div aria-labelledby="moduleTitle" aria-modal="true" class="module-modal" role="dialog">'
+            + '<button class="module-close" type="button"><svg fill="none" height="14" viewBox="0 0 24 24" width="14">'
+            + '<path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"></path></svg></button>'
+            + '<div class="module-content"></div></div>';
+        overlay.querySelector('.module-close').setAttribute('aria-label', copy.close);
+        overlay.querySelector('.module-close').addEventListener('click', closeModuleModal);
+        overlay.addEventListener('click', e => { if (e.target === overlay) closeModuleModal(); });
+        document.addEventListener('keydown', e => {
+            if (!overlay.classList.contains('open')) return;
+            if (e.key === 'Escape') { closeModuleModal(); return; }
+            if (e.key === 'Tab') {
+                const focusables = overlay.querySelectorAll('button, a');
+                const first = focusables[0], last = focusables[focusables.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+                else if (!overlay.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+            }
+        });
+        document.body.appendChild(overlay);
+    }
+
+    const content = overlay.querySelector('.module-content');
+    const visual = card.querySelector('.project-visual').cloneNode(true);
+    const body = document.createElement('div');
+    body.className = 'module-body';
+    const kicker = document.createElement('span');
+    kicker.className = 'module-kicker';
+    kicker.textContent = copy.kicker(layerLabel);
+    const title = card.querySelector('h3').cloneNode(true);
+    title.id = 'moduleTitle';
+    const links = document.createElement('div');
+    links.className = 'module-links';
+    [[MODULE_TERMINAL_URL, copy.terminal, 'btn btn-primary'], [card.href, copy.post, 'btn']].forEach(([href, label, cls]) => {
+        const a = document.createElement('a');
+        a.className = cls;
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = label;
+        links.appendChild(a);
+    });
+    body.append(kicker, title, card.querySelector('.project-content p').cloneNode(true),
+        card.querySelector('.project-tags').cloneNode(true), links);
+    content.replaceChildren(visual, body);
+
+    moduleLastFocus = trigger;
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
+    overlay.querySelector('.module-modal').scrollTop = 0;
+    const canvas = visual.querySelector('.proj-canvas');
+    if (canvas && setupProjectCanvas(canvas)) {
+        canvas._inView = true;
+        startProjectCanvas(canvas);
+    }
+    overlay.querySelector('.module-close').focus();
+}
+
+function initModuleModal() {
+    document.addEventListener('click', e => {
+        const link = e.target.closest ? e.target.closest('a[data-module]') : null;
+        if (!link) return;
+        const card = [...document.querySelectorAll('a.project-card')].find(c => c.href === link.href);
+        if (!card) return; // no card on this page: the link opens the post as before
+        e.preventDefault();
+        openModuleModal(card, link.dataset.module, link);
+    });
+}
+
 function initOrderModal() {
     const overlay = document.getElementById('orderOverlay');
     const form = document.getElementById('orderForm');
@@ -1714,6 +1822,7 @@ window.addEventListener('DOMContentLoaded', () => {
     initCotStrip();
     initToTop();
     initOrderModal();
+    initModuleModal();
     new ParticlesSystem();
     initProjectCanvases();
     initSessionsClock();
