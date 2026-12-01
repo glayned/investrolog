@@ -39,7 +39,7 @@ import subscribe_function as sub
 SESSION_TTL = dt.timedelta(days=30)
 # Products of the bot that open the private part of the site. A separate
 # "site only" subscription is added here when the bot starts selling one.
-SITE_PRODUCTS = ("terminal",)
+SITE_PRODUCTS = ("ditrade_terminal",)
 
 
 def _sign(secret, payload):

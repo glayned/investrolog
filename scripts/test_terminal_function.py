@@ -11,8 +11,8 @@ from test_subscribe_function import FakeBucket
 SHARED = "shared-secret"
 SESSION = "session-secret"
 NOW = dt.datetime(2026, 12, 1, 12, 0, tzinfo=dt.timezone.utc)
-ACTIVE = [{"product": "terminal", "active": True, "expires_at": "2027-01-14T09:30:00Z"}]
-ENDED = [{"product": "terminal", "active": False, "expires_at": "2026-11-20T09:30:00Z"}]
+ACTIVE = [{"product": "ditrade_terminal", "active": True, "expires_at": "2027-01-14T09:30:00Z"}]
+ENDED = [{"product": "ditrade_terminal", "active": False, "expires_at": "2026-11-20T09:30:00Z"}]
 
 
 def bot_token(user_id=42, now=NOW, nonce="0123456789abcdef", secret=SHARED, minutes=10):
@@ -116,7 +116,7 @@ class Access(unittest.TestCase):
                          {"active": False, "expires_at": None})
 
     def test_latest_active_expiry(self):
-        old = {"product": "terminal", "active": False, "expires_at": "2028-01-01T00:00:00Z"}
+        old = {"product": "ditrade_terminal", "active": False, "expires_at": "2028-01-01T00:00:00Z"}
         self.assertEqual(tf.access([old, *ACTIVE]), {"active": True, "expires_at": "2027-01-14T09:30:00Z"})
 
 
