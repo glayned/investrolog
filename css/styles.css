@@ -932,6 +932,12 @@
 
         }
 
+        /* Between the phone column and the full-width row the contact links stay on one line. */
+        @media (min-width: 769px) and (max-width: 999px) {
+            .contact-info { gap: 12px; }
+            .contact-item { font-size: 14px; gap: 7px; }
+        }
+
         @media (max-width: 768px) {
             .container { padding: 15px; }
             header { padding: 20px 0; }
