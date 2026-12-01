@@ -3,8 +3,8 @@
 (function () {
     'use strict';
 
-    // The address of the `terminal-login` cloud function; empty until it is released.
-    var API = '';
+    // The `matrix-subscribe` cloud function: it passes `login` and `session` to terminal_function.py.
+    var API = 'https://functions.yandexcloud.net/d4e10a35209hoff21u3p';
     var KEY = 'ms-terminal-session';
     var root = document.getElementById('terminal');
     if (!root) return;

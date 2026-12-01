@@ -322,6 +322,11 @@ def handler(event, context):
     origin = _header(event, "origin")
     if method == "OPTIONS":
         return _answer(204, {}, origin)
+    if action in ("login", "session"):
+        # The private section's sign-in shares this function: the cloud's
+        # limit on the number of functions is used up.
+        import terminal_function
+        return terminal_function.handler(event, context)
 
     iam_token = context.token["access_token"]
     bucket = Bucket(os.environ["SUBSCRIBERS_BUCKET"], iam_token)

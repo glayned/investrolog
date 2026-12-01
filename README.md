@@ -82,12 +82,12 @@ weekend (the timer ticks on Saturday and on Sunday) sends the rest.
 
 `scripts/terminal_function.py` signs a DiTrade Terminal subscriber in to the private section `/terminal/`
 (`js/terminal.js`). The site sells nothing: the bot (glayned/termbot) hands a subscriber a one-time link, the page
-posts its token to this function (`terminal-login`, public), and the function asks the bot's
-`/site/subscription` what the subscription covers, on every request. It is released together with
-`subscribe_function.py` (it imports it). Settings: `SUBSCRIBERS_BUCKET` (used one-time links are marked in
-`limits/logins/`), `SITE_SHARED_SECRET` (the same value as in the bot), `SESSION_SECRET` (changing it signs
-everyone out), `BOT_API_URL` (the bot's API Gateway). After the first release put the function address into
-`API` in `js/terminal.js`; until then the page only explains how to sign in.
+posts its token to `matrix-subscribe` (`?action=login`, then `?action=session`), which hands these two actions
+to `terminal_function.handler`: the cloud's limit of 12 functions leaves no room for a separate one. The
+function asks the bot's `/site/subscription` what the subscription covers, on every request. Release
+`matrix-subscribe` with both files. Its extra settings: `SITE_SHARED_SECRET` (the same value as in the bot),
+`SESSION_SECRET` (changing it signs everyone out), `BOT_API_URL` (the bot's API Gateway); used one-time links
+are marked in `limits/logins/` of `SUBSCRIBERS_BUCKET`.
 
 `next/archive/YYYY-MM-DD.json` is the matrix as the page showed it at 22:00 UTC of that trading day:
 the side of every layer per market, the consensus and the VIX regime, without the notes.
