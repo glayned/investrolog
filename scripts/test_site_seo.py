@@ -59,7 +59,9 @@ class IndexedPagesTest(unittest.TestCase):
             self.assertEqual(len(found), 1, key)
             return found[0]
 
-        for ru in INDEXED:
+        days = sorted(path.name for path in (ROOT / "track").iterdir() if path.is_dir())
+        self.assertTrue(days)
+        for ru in (*INDEXED, *(f"/track/{day}/" for day in days)):
             for prefix in ("", "/en"):
                 address = prefix + ru
                 with self.subTest(address=address):
