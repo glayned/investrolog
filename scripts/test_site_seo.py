@@ -53,6 +53,31 @@ class IndexedPagesTest(unittest.TestCase):
                 self.assertIn(marker, html, address)
             self.assertIn("cloudflareinsights", read(address))
 
+    def test_every_page_has_a_link_preview_matching_its_head(self):
+        def meta(html, key):
+            found = re.findall(rf'<meta content="([^"]*)" (?:property|name)="{re.escape(key)}"/>', html)
+            self.assertEqual(len(found), 1, key)
+            return found[0]
+
+        for ru in INDEXED:
+            for prefix in ("", "/en"):
+                address = prefix + ru
+                with self.subTest(address=address):
+                    html = head(address)
+                    title = re.search(r"<title>(.*?)</title>", html).group(1)
+                    image = f'{SITE}/{"og-en" if prefix else "og"}.jpg'
+                    self.assertTrue((ROOT / image.rsplit("/", 1)[1]).is_file())
+                    self.assertEqual(meta(html, "og:url"), SITE + address)
+                    self.assertEqual(meta(html, "og:image"), image)
+                    self.assertEqual(meta(html, "twitter:image"), image)
+                    self.assertEqual(meta(html, "twitter:card"), "summary_large_image")
+                    self.assertEqual(meta(html, "og:locale"), "en_US" if prefix else "ru_RU")
+                    if ru not in ("/", "/about/"):
+                        self.assertEqual(meta(html, "og:title"), title)
+                        self.assertEqual(meta(html, "twitter:title"), title)
+                        self.assertEqual(meta(html, "og:description"), meta(html, "description"))
+                        self.assertEqual(meta(html, "twitter:description"), meta(html, "description"))
+
     def test_home_names_the_project_and_its_author(self):
         for address in ("/", "/en/"):
             person, site = structured(address, "Person"), structured(address, "WebSite")
