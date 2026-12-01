@@ -35,6 +35,9 @@ def make_db(sessions=30, ticker="NG"):
                "max_pain": 4.5, "net_gex": -1234567.891, "expected_move": 0.5, "em_lower": 4.0, "em_upper": 5.0,
                "total_calls_oi": 2000, "total_puts_oi": 2400}
         db.execute(f"INSERT INTO daily_metrics VALUES ({','.join('?' * len(COLUMNS))})", [row[c] for c in COLUMNS])
+        if n == 5:  # the next contract before it became the front one
+            db.execute(f"INSERT INTO daily_metrics VALUES ({','.join('?' * len(COLUMNS))})",
+                       [dict(row, symbol=f"{ticker}G27", dte=55, settle_price=5.25, max_pain=5.0)[c] for c in COLUMNS])
         # A later contract of the same session and one in its expiry week are not the front.
         db.execute(f"INSERT INTO daily_metrics VALUES ({','.join('?' * len(COLUMNS))})",
                    [dict(row, symbol=f"{ticker}H27", dte=90)[c] for c in COLUMNS])
@@ -91,6 +94,18 @@ class Publish(unittest.TestCase):
                          ("PUT", "https://storage.yandexcloud.net/private/terminal/options/NG.json"))
         self.assertEqual(json.loads(request.data)["sym"], "NGG27")
         self.assertNotIn("SECRET", request.get_header("Authorization"))
+
+    def test_marks_of_the_current_contract(self):
+        marks = bto.build(make_db(), "NG")["marks"]
+        self.assertEqual(len(marks), 11)
+        # On a day before the roll the ladder is drawn against this contract, not the front one of that day.
+        self.assertEqual(marks["2026-11-06"], {"px": 5.25, "mp": 5.0, "flip": 4.6, "lo": 4.0, "hi": 5.0})
+
+    def test_unset_secrets_of_a_workflow_are_empty(self):
+        empty = dict.fromkeys(("TERMINAL_S3_BUCKET", "TERMINAL_S3_ACCESS_KEY_ID", "TERMINAL_S3_SECRET_ACCESS_KEY"), "")
+        with mock.patch.dict(os.environ, empty, clear=True), mock.patch("urllib.request.urlopen") as network:
+            self.assertTrue(umo.publish_private(make_db()))
+        network.assert_not_called()
 
     def test_without_keys_nothing_is_sent(self):
         with mock.patch.dict(os.environ, {}, clear=True), mock.patch("urllib.request.urlopen") as network:

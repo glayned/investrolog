@@ -11,6 +11,8 @@ only: nothing here is written to the repository.
     profile  open interest and volume by strike of the current front
              contract for every session it has: [call OI, put OI, call
              volume, put volume]
+    marks    price, Max Pain, gamma flip and expected range of that contract on
+             those sessions, for the strike ladder
 """
 
 import update_matrix_options as layers
@@ -66,4 +68,17 @@ def build(db, ticker):
         side = 0 if row["option_type"].lower().startswith("c") else 1
         strike[side] += row["open_interest"] or 0
         strike[side + 2] += row["volume"] or 0
-    return {"ticker": ticker, "sym": last["sym"], "since": days[0]["d"], "days": days, "profile": profile}
+    # The contract's own levels on each of those days: before it became the
+    # front one, the row in `days` belongs to another contract.
+    marks = {
+        row["date"]: {
+            "px": row["settle_price"] or row["futures_price"],
+            "mp": row["max_pain"],
+            "flip": row["flip_strike"] if row["flip_quality"] in (None, "ok") else None,
+            "lo": _round(row["em_lower"], 4),
+            "hi": _round(row["em_upper"], 4),
+        }
+        for row in db.execute("SELECT * FROM daily_metrics WHERE symbol = ? ORDER BY date", (last["sym"],))
+    }
+    return {"ticker": ticker, "sym": last["sym"], "since": days[0]["d"], "days": days, "profile": profile,
+            "marks": marks}

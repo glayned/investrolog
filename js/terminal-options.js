@@ -215,7 +215,7 @@
         dates.slice().reverse().forEach(function (d) { selA.add(new Option(day(d), d)); selB.add(new Option(day(d), d)); });
         selA.value = dates[dates.length - 1]; selB.value = dates[Math.max(0, dates.length - 6)];
         function ladder() {
-            var a = data.profile[selA.value], b = data.profile[selB.value] || {}, D = days.filter(function (x) { return x.d === selA.value; })[0] || L;
+            var a = data.profile[selA.value], b = data.profile[selB.value] || {}, D = (data.marks || {})[selA.value] || L;
             var ks = Object.keys(a).map(Number).filter(function (k) {
                 return k >= D.lo - 0.2 && k <= D.hi + 0.2 && Math.abs(k * 20 - Math.round(k * 20)) < 1e-6;
             }).sort(function (x, y) { return y - x; });
@@ -236,8 +236,9 @@
             });
             $('od-ladder').innerHTML = h;
             var tot = [0, 0, 0, 0], ch = [];
-            Object.keys(a).forEach(function (k) {
-                var x = a[k], y = b[k] || [0, 0];
+            // A strike that is on one of the two dates only has gone to zero or come from it.
+            Object.keys(a).concat(Object.keys(b).filter(function (k) { return !a[k]; })).forEach(function (k) {
+                var x = a[k] || [0, 0], y = b[k] || [0, 0];
                 tot[0] += x[0]; tot[1] += x[1]; tot[2] += x[0] - y[0]; tot[3] += x[1] - y[1];
                 ch.push([+k, 'Call', x[0] - y[0]], [+k, 'Put', x[1] - y[1]]);
             });
@@ -245,8 +246,8 @@
                 '</b>) · ' + T.puts + ' ' + int(tot[1]) + ' (<b class="' + cls(tot[3]) + '">' + sint(tot[3]) + '</b>) · ' + T.outline + ' ' + day(selB.value);
             ch.sort(function (x, y) { return y[2] - x[2]; });
             var row = function (c) { return '<p><b>' + num(c[0], 2) + ' ' + c[1] + '</b><b class="' + cls(c[2]) + '">' + sint(c[2]) + '</b></p>'; };
-            $('od-moves').innerHTML = '<div><span>' + T.grew + '</span>' + ch.slice(0, 5).map(row).join('') + '</div>' +
-                '<div><span>' + T.fell + '</span>' + ch.slice(-5).reverse().map(row).join('') + '</div>';
+            $('od-moves').innerHTML = '<div><span>' + T.grew + '</span>' + ch.filter(function (c) { return c[2] > 0; }).slice(0, 5).map(row).join('') + '</div>' +
+                '<div><span>' + T.fell + '</span>' + ch.filter(function (c) { return c[2] < 0; }).slice(-5).reverse().map(row).join('') + '</div>';
         }
         selA.onchange = selB.onchange = ladder; ladder();
 
@@ -260,6 +261,9 @@
             }).join('');
         $('od-since').textContent = T.note(data.since || days[0].d);
     }
+
+    // A page restored by Back after signing out still holds the numbers: ask again.
+    window.addEventListener('pageshow', function (event) { if (event.persisted) location.reload(); });
 
     load();
 })();

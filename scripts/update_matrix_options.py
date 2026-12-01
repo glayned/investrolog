@@ -329,6 +329,10 @@ def publish_private(db):
     except KeyError as error:
         print(f"Private options pages are skipped: {error} is missing.")
         return True
+    # A workflow passes a secret that is not set as an empty string.
+    if not (bucket and access_key and secret_key):
+        print("Private options pages are skipped: the bucket or its key is not set.")
+        return True
     done = True
     for ticker in private.TICKERS:
         page = private.build(db, ticker)
