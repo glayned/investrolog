@@ -219,7 +219,7 @@
         });
         // The same reading from the keyboard: arrows walk the sessions, Escape returns to the last one.
         $('od-charts').addEventListener('keydown', function (e) {
-            var step = { ArrowLeft: -1, ArrowRight: 1 }[e.key], n = view.length;
+            var step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key], n = view.length;
             if (e.key === 'Escape') return point(-1);
             if (e.key === 'Home' || e.key === 'End') point(e.key === 'Home' ? 0 : n - 1);
             else if (step) point(Math.max(0, Math.min(n - 1, (at < 0 ? n - 1 : at) + step)));
