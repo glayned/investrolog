@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Offline tests for build_terminal_options.py: python3 scripts/test_build_terminal_options.py"""
+
+import datetime as dt
+import io
+import json
+import os
+import sqlite3
+import unittest
+import urllib.error
+from unittest import mock
+
+import build_terminal_options as bto
+import update_matrix_options as umo
+
+COLUMNS = ("symbol", "date", "dte", "expiration_date", "atm_iv", "rr_25", "futures_price", "settle_price",
+           "flip_strike", "flip_quality", "pc_oi_ratio", "max_pain", "net_gex", "expected_move",
+           "em_lower", "em_upper", "total_calls_oi", "total_puts_oi")
+
+
+def make_db(sessions=30, ticker="NG"):
+    db = sqlite3.connect(":memory:")
+    db.row_factory = sqlite3.Row
+    db.execute(f"CREATE TABLE daily_metrics ({', '.join(COLUMNS)})")
+    db.execute("CREATE TABLE futures_eod (symbol, date, close, volume)")
+    db.execute("CREATE TABLE oi_history (symbol, date, strike, option_type, open_interest, volume)")
+    start = dt.date(2026, 11, 1)
+    for n in range(sessions):
+        date = (start + dt.timedelta(days=n)).isoformat()
+        # The front contract changes for the last ten sessions.
+        symbol, dte = (f"{ticker}F27", 30 - n) if n < 20 else (f"{ticker}G27", 60 - n)
+        row = {"symbol": symbol, "date": date, "dte": dte, "expiration_date": "2026-12-28",
+               "atm_iv": 0.4 + n / 100, "rr_25": n / 1000, "futures_price": 4.0, "settle_price": 4.5 + n / 100,
+               "flip_strike": 4.6, "flip_quality": "ok" if n % 2 else "unstable", "pc_oi_ratio": 1.2,
+               "max_pain": 4.5, "net_gex": -1234567.891, "expected_move": 0.5, "em_lower": 4.0, "em_upper": 5.0,
+               "total_calls_oi": 2000, "total_puts_oi": 2400}
+        db.execute(f"INSERT INTO daily_metrics VALUES ({','.join('?' * len(COLUMNS))})", [row[c] for c in COLUMNS])
+        # A later contract of the same session and one in its expiry week are not the front.
+        db.execute(f"INSERT INTO daily_metrics VALUES ({','.join('?' * len(COLUMNS))})",
+                   [dict(row, symbol=f"{ticker}H27", dte=90)[c] for c in COLUMNS])
+        db.execute(f"INSERT INTO daily_metrics VALUES ({','.join('?' * len(COLUMNS))})",
+                   [dict(row, symbol=f"{ticker}Z26", dte=2)[c] for c in COLUMNS])
+        for symbol in (f"{ticker}F27", f"{ticker}G27"):
+            db.execute("INSERT INTO futures_eod VALUES (?,?,?,?)", (symbol, date, 4 + (n % 2) / 10, 1000))
+            for strike, kind, oi in ((4.5, "Call", 100 + n), (4.5, "Put", 50), (4.75, "C", 10), (4.75, "P", None)):
+                db.execute("INSERT INTO oi_history VALUES (?,?,?,?,?,?)", (symbol, date, strike, kind, oi, 7))
+    return db
+
+
+class Build(unittest.TestCase):
+    def test_front_contract_by_session(self):
+        page = bto.build(make_db(), "NG")
+        self.assertEqual((page["ticker"], page["sym"], page["since"]), ("NG", "NGG27", "2026-11-01"))
+        self.assertEqual(len(page["days"]), 30)
+        self.assertEqual([day["sym"] for day in page["days"][18:22]], ["NGF27", "NGF27", "NGG27", "NGG27"])
+        first, last = page["days"][0], page["days"][-1]
+        self.assertEqual((first["px"], first["mp"], first["gex"], first["pc"]), (4.5, 4.5, -1234568, 1.2))
+        self.assertEqual((first["coi"], first["poi"]), (2000, 2400))
+        self.assertIsNone(first["flip"])  # unreliable flip
+        self.assertEqual(last["flip"], 4.6)
+        self.assertIsNone(first["hv"])  # fewer than 21 closes
+        self.assertIsNotNone(last["hv"])
+        self.assertEqual((last["iv_pct"], last["rr_pct"]), (100, 100))
+        self.assertNotIn("iv_pct", first)
+
+    def test_profile_of_the_current_contract(self):
+        page = bto.build(make_db(), "NG")
+        self.assertEqual(len(page["profile"]), 30)
+        self.assertEqual(page["profile"]["2026-11-30"], {"4.5": [129, 50, 7, 7], "4.75": [10, 0, 7, 7]})
+
+    def test_too_little_or_another_market(self):
+        self.assertIsNone(bto.build(make_db(sessions=1), "NG"))
+        self.assertIsNone(bto.build(make_db(), "CL"))
+
+
+class Publish(unittest.TestCase):
+    KEYS = {"TERMINAL_S3_BUCKET": "private", "TERMINAL_S3_ACCESS_KEY_ID": "KEY",
+            "TERMINAL_S3_SECRET_ACCESS_KEY": "SECRET"}
+
+    def test_upload_goes_to_the_private_bucket(self):
+        sent = []
+
+        def network(request, timeout=None):
+            sent.append(request)
+            return io.BytesIO(b"")
+
+        with mock.patch.dict(os.environ, self.KEYS), mock.patch("urllib.request.urlopen", network):
+            self.assertTrue(umo.publish_private(make_db()))
+        (request,) = sent
+        self.assertEqual((request.get_method(), request.full_url),
+                         ("PUT", "https://storage.yandexcloud.net/private/terminal/options/NG.json"))
+        self.assertEqual(json.loads(request.data)["sym"], "NGG27")
+        self.assertNotIn("SECRET", request.get_header("Authorization"))
+
+    def test_without_keys_nothing_is_sent(self):
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch("urllib.request.urlopen") as network:
+            self.assertTrue(umo.publish_private(make_db()))
+        network.assert_not_called()
+
+    def test_failed_upload_is_reported(self):
+        def network(request, timeout=None):
+            raise urllib.error.HTTPError(request.full_url, 403, "Forbidden", {}, None)
+
+        with mock.patch.dict(os.environ, self.KEYS), mock.patch("urllib.request.urlopen", network):
+            self.assertFalse(umo.publish_private(make_db()))
+
+    def test_signed_get_is_unchanged(self):
+        request = umo.signed_request("bucket", "options_history.db", "KEY", "SECRET",
+                                     dt.datetime(2026, 11, 23, 4, 40, tzinfo=dt.timezone.utc))
+        self.assertEqual((request.get_method(), request.data), ("GET", None))
+
+
+if __name__ == "__main__":
+    unittest.main()

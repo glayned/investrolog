@@ -7,6 +7,11 @@ answers with a session and with what the subscription covers.
 
     POST ?action=login    {"token"}    -> session, access
     POST ?action=session  {"session"}  -> access
+    POST ?action=options  {"session", "market"}  -> access, data
+
+`options` gives a subscriber the options page of a market: the file that
+`build_terminal_options.py` puts into `terminal/options/` of the bucket. The
+site itself is public and static, so this is the only way to the numbers.
 
 A login token is `login.<telegram id>.<expiry>.<nonce>.<signature>`, signed by
 the bot with SITE_SHARED_SECRET and valid for ten minutes. Each nonce is let
@@ -40,6 +45,8 @@ SESSION_TTL = dt.timedelta(days=30)
 # Products of the bot that open the private part of the site. A separate
 # "site only" subscription is added here when the bot starts selling one.
 SITE_PRODUCTS = ("ditrade_terminal",)
+# Markets with an options page; the same list as in build_terminal_options.py.
+OPTIONS_MARKETS = ("NG",)
 
 
 def _sign(secret, payload):
@@ -138,6 +145,17 @@ def resume(token, now, subscriptions, session_secret):
     return {"result": "ok", "access": access(subscriptions(user_id))}
 
 
+def options(token, market, now, bucket, subscriptions, session_secret):
+    """The options page of a market, for a signed-in visitor whose
+    subscription is active. `data` is None until the first upload."""
+    if market not in OPTIONS_MARKETS:
+        return {"result": "unknown"}
+    answer = resume(token, now, subscriptions, session_secret)
+    if answer["result"] == "ok" and answer["access"]["active"]:
+        answer["data"] = bucket.get(f"terminal/options/{market}.json")
+    return answer
+
+
 def handler(event, context):
     now = dt.datetime.now(dt.timezone.utc)
     method = event.get("httpMethod", "GET")
@@ -145,7 +163,7 @@ def handler(event, context):
     origin = sub._header(event, "origin")
     if method == "OPTIONS":
         return sub._answer(204, {}, origin)
-    if method != "POST" or action not in ("login", "session"):
+    if method != "POST" or action not in ("login", "session", "options"):
         return sub._answer(404, {"ok": False, "error": "unknown"}, origin)
     try:
         raw = event.get("body") or ""
@@ -167,6 +185,10 @@ def handler(event, context):
         if action == "login":
             bucket = sub.Bucket(os.environ["SUBSCRIBERS_BUCKET"], context.token["access_token"])
             answer = login(payload.get("token", ""), now, bucket, subscriptions, shared_secret, session_secret)
+        elif action == "options":
+            bucket = sub.Bucket(os.environ["SUBSCRIBERS_BUCKET"], context.token["access_token"])
+            answer = options(payload.get("session", ""), payload.get("market"), now, bucket,
+                             subscriptions, session_secret)
         else:
             answer = resume(payload.get("session", ""), now, subscriptions, session_secret)
     except (OSError, http.client.HTTPException, ValueError, KeyError) as error:

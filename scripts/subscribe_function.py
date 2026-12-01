@@ -322,7 +322,7 @@ def handler(event, context):
     origin = _header(event, "origin")
     if method == "OPTIONS":
         return _answer(204, {}, origin)
-    if action in ("login", "session"):
+    if action in ("login", "session", "options"):
         # The private section's sign-in shares this function: the cloud's
         # limit on the number of functions is used up.
         import terminal_function

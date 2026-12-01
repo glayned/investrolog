@@ -172,6 +172,54 @@ class Handler(unittest.TestCase):
                          body=json.dumps({"session": first["session"]}))
             self.assertEqual(json.loads(sub.handler(again, context)["body"])["access"], first["access"])
 
+    def test_options_over_http(self):
+        """A subscriber's request through the released function: the bot is
+        asked first, then the page is read from the private bucket."""
+        page = {"ticker": "NG", "days": []}
+        ask = []
+
+        def network(request, timeout=None):
+            url = request.full_url
+            ask.append(url)
+            if url == "https://bot.example/site/subscription":
+                return io.BytesIO(json.dumps({"user_id": 42, "subscriptions": subscriptions}).encode())
+            self.assertEqual(url, sub.STORAGE_URL + "/private/terminal/options/NG.json")
+            self.assertEqual(request.get_header("X-yacloud-subjecttoken"), "iam")
+            return io.BytesIO(json.dumps(page).encode())
+
+        def call(payload):
+            event = {"httpMethod": "POST", "queryStringParameters": {"action": "options"},
+                     "headers": {"Origin": "https://investrolog.pro"}, "body": json.dumps(payload)}
+            answer = sub.handler(event, SimpleNamespace(token={"access_token": "iam"}))
+            return answer["statusCode"], json.loads(answer["body"])
+
+        session = tf.make_session(SESSION, 42, dt.datetime.now(dt.timezone.utc))
+        settings = {"SITE_SHARED_SECRET": SHARED, "SESSION_SECRET": SESSION,
+                    "BOT_API_URL": "https://bot.example/", "SUBSCRIBERS_BUCKET": "private"}
+        with mock.patch.dict(os.environ, settings), mock.patch("urllib.request.urlopen", network):
+            subscriptions = ACTIVE
+            status, body = call({"session": session, "market": "NG"})
+            self.assertEqual((status, body["result"], body["data"]), (200, "ok", page))
+            self.assertEqual(len(ask), 2)
+            subscriptions = ENDED
+            status, body = call({"session": session, "market": "NG"})
+            self.assertEqual((body["result"], body["access"]["active"]), ("ok", False))
+            self.assertNotIn("data", body)
+            del ask[:]
+            for payload in ({"session": "session.42.9999999999.forged", "market": "NG"}, {"market": "NG"}):
+                status, body = call(payload)
+                self.assertEqual((body["result"], "data" in body), ("expired", False))
+            # Neither the bot nor the bucket is asked for a visitor without a session.
+            self.assertEqual(ask, [])
+            for market in ("CL", "../subscribers/x", None, ["NG"]):
+                status, body = call({"session": session, "market": market})
+                self.assertEqual((body["result"], "data" in body), ("unknown", False))
+            self.assertEqual(ask, [])
+
+    def test_options_before_the_first_upload(self):
+        got = tf.options(tf.make_session(SESSION, 42, NOW), "NG", NOW, FakeBucket(), lambda user_id: ACTIVE, SESSION)
+        self.assertEqual((got["result"], got["data"]), ("ok", None))
+
     def test_unknown_and_invalid(self):
         self.assertEqual(self.call("login", "{}", method="GET")[0], 404)
         self.assertEqual(self.call("pay", "{}")[0], 404)

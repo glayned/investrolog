@@ -54,23 +54,23 @@ def sign(key, message):
     return hmac.new(key, message.encode("utf-8"), hashlib.sha256).digest()
 
 
-def signed_request(bucket, key, access_key, secret_key, now):
-    """A SigV4-signed GET for one object of a private bucket."""
+def signed_request(bucket, key, access_key, secret_key, now, body=None):
+    """A SigV4-signed request for one object of a private bucket: a GET, or a PUT of `body`."""
     stamp, day = now.strftime("%Y%m%dT%H%M%SZ"), now.strftime("%Y%m%d")
     path = "/" + urllib.parse.quote(f"{bucket}/{key}")
-    empty = hashlib.sha256(b"").hexdigest()
-    headers = f"host:{S3_HOST}\nx-amz-content-sha256:{empty}\nx-amz-date:{stamp}\n"
+    digest = hashlib.sha256(body or b"").hexdigest()
+    headers = f"host:{S3_HOST}\nx-amz-content-sha256:{digest}\nx-amz-date:{stamp}\n"
     signed = "host;x-amz-content-sha256;x-amz-date"
-    canonical = f"GET\n{path}\n\n{headers}\n{signed}\n{empty}"
+    canonical = f"{'GET' if body is None else 'PUT'}\n{path}\n\n{headers}\n{signed}\n{digest}"
     scope = f"{day}/{S3_REGION}/s3/aws4_request"
     to_sign = f"AWS4-HMAC-SHA256\n{stamp}\n{scope}\n{hashlib.sha256(canonical.encode()).hexdigest()}"
     signing_key = b"AWS4" + secret_key.encode("utf-8")
     for part in (day, S3_REGION, "s3", "aws4_request"):
         signing_key = sign(signing_key, part)
     signature = hmac.new(signing_key, to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
-    return urllib.request.Request(f"https://{S3_HOST}{path}", headers={
+    return urllib.request.Request(f"https://{S3_HOST}{path}", data=body, method="GET" if body is None else "PUT", headers={
         "x-amz-date": stamp,
-        "x-amz-content-sha256": empty,
+        "x-amz-content-sha256": digest,
         "Authorization": (f"AWS4-HMAC-SHA256 Credential={access_key}/{scope}, "
                           f"SignedHeaders={signed}, Signature={signature}"),
     })
@@ -319,6 +319,34 @@ def write_layers(layers, layers_dir=LAYERS_DIR):
         print(f"{layer_id}: {len(layers[layer_id]['cells'])} markets, {layers[layer_id]['report_date']}")
 
 
+def publish_private(db):
+    """Send the subscribers' options pages to the private bucket of the site.
+    Their numbers never reach the repository. False when an upload failed."""
+    import build_terminal_options as private
+    try:
+        bucket, access_key, secret_key = (os.environ[name] for name in (
+            "TERMINAL_S3_BUCKET", "TERMINAL_S3_ACCESS_KEY_ID", "TERMINAL_S3_SECRET_ACCESS_KEY"))
+    except KeyError as error:
+        print(f"Private options pages are skipped: {error} is missing.")
+        return True
+    done = True
+    for ticker in private.TICKERS:
+        page = private.build(db, ticker)
+        if page is None:
+            print(f"private options {ticker}: no data")
+            continue
+        body = json.dumps(page, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        try:
+            with urllib.request.urlopen(signed_request(
+                    bucket, private.key(ticker), access_key, secret_key,
+                    dt.datetime.now(dt.timezone.utc), body), timeout=60):
+                print(f"private options {ticker}: {len(page['days'])} sessions, {page['days'][-1]['d']}")
+        except (urllib.error.URLError, TimeoutError) as error:
+            print(f"private options {ticker}: upload failed: {error}")
+            done = False
+    return done
+
+
 def main():
     today = dt.datetime.now(dt.timezone.utc).date()
     prune(today)
@@ -337,6 +365,7 @@ def main():
             try:
                 layers = build_layers(db, today)
                 moves = build_moves(db, read_moves())
+                private = publish_private(db)
             finally:
                 db.close()
         except (urllib.error.URLError, TimeoutError, ValueError, sqlite3.Error) as error:
@@ -345,7 +374,7 @@ def main():
             return 1
     write_layers(layers)
     write_moves(moves)
-    return 0
+    return 0 if private else 1
 
 
 if __name__ == "__main__":

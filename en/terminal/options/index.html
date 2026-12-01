@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="en" translate="no">
+<head>
+<meta charset="utf-8"/>
+<meta content="notranslate" name="google"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="dark light" name="color-scheme"/>
+<meta content="#080808" name="theme-color"/>
+<title>Natural gas (NG): options — private section — InvestroLog × DataMatrix</title>
+<meta content="noindex, nofollow" name="robots"/>
+<meta content="no-referrer" name="referrer"/>
+<link href="/css/fonts.css?v=1" rel="stylesheet"/>
+<link href="/favicon.ico" rel="icon" sizes="48x48"/>
+<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
+<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
+<script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
+<link href="/css/styles.css?v=19" rel="stylesheet"/>
+<link href="/css/matrix.css?v=5" rel="stylesheet"/>
+<link href="/css/terminal-options.css?v=1" rel="stylesheet"/>
+</head>
+<body>
+<div class="container">
+<main class="mh od" data-market="NG" data-state="loading" id="options">
+<nav class="policy-nav">
+<a href="/en/terminal/">← Private section</a>
+<span class="od-access"><i></i>Terminal · access until <span id="od-until"></span></span>
+</nav>
+<span class="cmx-detail-kicker">NG · options · private section</span>
+<h1 class="mh-title"><span>Natural gas: options</span><span class="cmx-state od-on-ok" id="od-regime"></span></h1>
+<p class="od-on-loading" role="status">Loading data…</p>
+<p class="od-on-empty">Data for this market has not been uploaded yet. Check back later.</p>
+<div class="od-on-down">
+<p>Could not get the data. Try again in a minute.</p>
+<button class="btn" data-retry type="button">Retry</button>
+</div>
+<div class="od-on-ok">
+<p class="mh-verdict" id="od-verdict"></p>
+<section class="od-kpis" id="od-kpis"></section>
+<div class="od-head">
+<h2>History</h2>
+<div class="od-tabs" id="od-range"><button data-n="22" type="button">1M</button><button class="on" data-n="66" type="button">3M</button><button data-n="0" type="button">All</button></div>
+</div>
+<div class="od-readout" id="od-readout"></div>
+<section class="od-charts" id="od-charts"></section>
+<div class="od-head">
+<h2>Open interest by strike</h2>
+<div class="od-pick"><label>Date <select id="od-a"></select></label><label>Compare with <select id="od-b"></select></label></div>
+</div>
+<p class="od-sub" id="od-prof-sub"></p>
+<section class="od-ladder" id="od-ladder"></section>
+<div class="od-moves" id="od-moves"></div>
+<div class="od-head"><h2>By day</h2></div>
+<div class="od-table-wrap"><table class="od-table" id="od-table"></table></div>
+<p class="mh-note">Daily data: open interest is for the CME settlement session, metrics are at the close. The Terminal post comes out earlier; here you get history and day-to-day comparison. HV covers 20 sessions. <span id="od-since"></span></p>
+</div>
+</main>
+<footer>
+<span>© 2026 InvestroLog × DataMatrix</span>
+<span class="footer-tagline">Trading as a symphony of numbers.</span>
+</footer>
+</div>
+<script src="/js/terminal-options.js?v=1"></script>
+</body>
+</html>
