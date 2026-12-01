@@ -41,6 +41,11 @@ def sessions(*changes, start=1):
     return {weekday(start + n).isoformat(): change for n, change in enumerate(changes)}
 
 
+def traded(*changes, start=1):
+    """Sessions after a start day on which the market traded too."""
+    return {weekday(start - 1).isoformat(): 0.0, **sessions(*changes, start=start)}
+
+
 class EpisodeTest(unittest.TestCase):
     def test_consecutive_days_are_one_episode_from_the_first_day(self):
         found = episodes(archive(NG=[NONE, BULL, BULL, BULL, NONE]))
@@ -73,23 +78,29 @@ class OutcomeTest(unittest.TestCase):
         self.assertEqual(bt.outcome(self.episode("bear"), moves, 1), ("done", -0.39))
 
     def test_five_days_compound(self):
-        moves = sessions(1.0, 1.0, -2.0, 0.5, 3.0, 50.0)
+        moves = {weekday(0).isoformat(): 0.0, **sessions(1.0, 1.0, -2.0, 0.5, 3.0, 50.0)}
         expected = round((1.01 * 1.01 * 0.98 * 1.005 * 1.03 - 1) * 100, 2)
         self.assertEqual(bt.outcome(self.episode(), moves, 5), ("done", expected))
         self.assertEqual(bt.outcome(self.episode("bear"), moves, 5), ("done", -expected))
 
     def test_waits_until_the_window_is_full(self):
-        self.assertEqual(bt.outcome(self.episode(), sessions(1.0, 1.0, 1.0), 5), ("wait", 3))
+        self.assertEqual(bt.outcome(self.episode(), traded(1.0, 1.0, 1.0), 5), ("wait", 3))
         self.assertEqual(bt.outcome(self.episode(), {}, 1), ("wait", 0))
 
     def test_a_session_without_a_change_voids_the_result(self):
-        self.assertEqual(bt.outcome(self.episode(), sessions(1.0, None, 1.0, 1.0, 1.0), 5), ("void", None))
-        self.assertEqual(bt.outcome(self.episode(), sessions(1.0, None), 1), ("done", 1.0))
+        self.assertEqual(bt.outcome(self.episode(), traded(1.0, None, 1.0, 1.0, 1.0), 5), ("void", None))
+        self.assertEqual(bt.outcome(self.episode(), traded(1.0, None), 1), ("done", 1.0))
 
     def test_sessions_follow_the_market_calendar_not_the_archive(self):
         # A holiday: the market has no session on the next weekday
-        moves = {weekday(2).isoformat(): -0.5}
+        moves = {weekday(0).isoformat(): 0.0, weekday(2).isoformat(): -0.5}
         self.assertEqual(bt.outcome(self.episode(), moves, 1), ("done", -0.5))
+
+    def test_a_signal_on_a_market_holiday_counts_from_the_next_close(self):
+        # No session on the start day: the first later change began before the signal and is skipped
+        moves = sessions(7.0, 0.4)
+        self.assertEqual(bt.outcome(self.episode(), moves, 1), ("done", 0.4))
+        self.assertEqual(bt.outcome(self.episode(), sessions(7.0), 1), ("wait", 0))
 
 
 class SummaryTest(unittest.TestCase):
@@ -114,7 +125,7 @@ class PagesTest(unittest.TestCase):
         return bt.build(SNAPSHOT, days, {"unit": "percent", "cells": moves}, HEAD)
 
     def test_journal_lists_episodes_and_hides_the_rate(self):
-        pages = self.build(archive(NG=[NONE, BULL, BULL, NONE]), {"NG": sessions(0.39, -1.0, start=2)})
+        pages = self.build(archive(NG=[NONE, BULL, BULL, NONE]), {"NG": traded(0.39, -1.0, start=2)})
         ru, en = pages["track/index.html"], pages["en/track/index.html"]
         self.assertIn("+0,39%", ru)
         self.assertIn("+0.39%", en)
@@ -132,7 +143,7 @@ class PagesTest(unittest.TestCase):
     def test_rate_appears_with_thirty_results(self):
         # 30 one-day episodes of one market, every second day; each next session goes with the signal
         signals = [BULL if n % 2 == 0 else NONE for n in range(70)]
-        moves = {"NG": {weekday(n).isoformat(): 1.0 for n in range(1, 80)}}
+        moves = {"NG": {weekday(n).isoformat(): 1.0 for n in range(80)}}
         ru = self.build(archive(NG=signals), moves)["track/index.html"]
         self.assertIn('100% <small>± 0</small>', ru)
         self.assertNotIn('class="tk-wait"', ru)

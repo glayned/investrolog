@@ -203,10 +203,16 @@ def outcome(episode, sessions, horizon):
     """Result of an episode over `horizon` sessions of its market after the start day.
 
     ("done", change in percent with the signal), ("wait", sessions passed) or ("void", None)
-    when a session inside the window has no measurable change.
+    when a session inside the window has no measurable change. The change is counted from the
+    first close of the market at or after the signal.
     """
     start = episode["start"].isoformat()
-    after = [sessions[date] for date in sorted(sessions) if DAY_RE.fullmatch(date) and date > start][:horizon]
+    later = [date for date in sorted(sessions) if DAY_RE.fullmatch(date) and date > start]
+    if start not in sessions:
+        # The market did not trade on the start day: the change of its next session began at a
+        # close before the signal, so the count starts from the close of that session instead.
+        later = later[1:]
+    after = [sessions[date] for date in later[:horizon]]
     if any(type(change) not in (int, float) or not math.isfinite(change) for change in after):
         return "void", None
     if len(after) < horizon:
