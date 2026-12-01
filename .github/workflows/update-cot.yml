@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "17 10 * * 6"
     - cron: "17 10 * * 0"
+    # A US holiday moves the CFTC release from Friday to Monday or Tuesday, 15:30 ET
+    - cron: "17 22 * * 1"
+    - cron: "17 22 * * 2"
   workflow_dispatch:
 
 permissions:
@@ -22,11 +25,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Update COT data
-        if: github.event.schedule != '17 10 * * 0'
+        if: github.event_name != 'schedule' || github.event.schedule == '17 10 * * 6'
         run: python3 scripts/update_cot.py
 
       - name: Recover missed COT update
-        if: github.event.schedule == '17 10 * * 0'
+        if: github.event_name == 'schedule' && github.event.schedule != '17 10 * * 6'
         run: python3 scripts/update_cot.py --skip-if-current
 
       - name: Update COT layer of the consensus matrix
