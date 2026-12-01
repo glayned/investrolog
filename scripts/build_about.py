@@ -34,7 +34,7 @@ STRUCTURAL_REPLACEMENTS = (
      '<meta content="https://investrolog.pro/og-en.jpg" property="og:image"/>'),
     ('<meta content="https://investrolog.pro/og.jpg" name="twitter:image"/>',
      '<meta content="https://investrolog.pro/og-en.jpg" name="twitter:image"/>'),
-    ('"url": "https://investrolog.pro/"', '"url": "https://investrolog.pro/en/"'),
+    ('"url": "https://investrolog.pro/",\n      "sameAs"', '"url": "https://investrolog.pro/en/",\n      "sameAs"'),
     ('"name": "Дмитрий Мальцев"', '"name": "Dmitry Maltsev"'),
     ('"alternateName": [\n        "Dmitry Maltsev",', '"alternateName": [\n        "Дмитрий Мальцев",'),
     (
@@ -45,6 +45,8 @@ STRUCTURAL_REPLACEMENTS = (
     ),
     ('<p class="hero-eyebrow"><a href="/">', '<p class="hero-eyebrow"><a href="/en/">'),
     ("<h1>О проекте</h1>", "<h1>About</h1>"),
+    ('<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "InvestroLog × DataMatrix", "item": "https://investrolog.pro/"}, {"@type": "ListItem", "position": 2, "name": "О проекте", "item": "https://investrolog.pro/about/"}]}</script>',
+     '<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "InvestroLog × DataMatrix", "item": "https://investrolog.pro/en/"}, {"@type": "ListItem", "position": 2, "name": "About", "item": "https://investrolog.pro/en/about/"}]}</script>'),
     ('<a class="btn" href="#projects">Проекты</a>', '<a class="btn" href="#projects">Projects</a>'),
     ('target="_blank">Терминал</a>\n<button class="btn" onclick="openOrderModal()"',
      'target="_blank">Terminal</a>\n<button class="btn" onclick="openOrderModal()"'),

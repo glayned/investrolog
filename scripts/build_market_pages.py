@@ -360,8 +360,24 @@ def render_page(instrument, instruments, layers, days, lang, head_links):
     ))
 
 
-def document(lang, title, description, path, head_links, body, robots=None):
-    """A page in the shell of the market pages; `path` is the Russian address, the English one adds /en."""
+def breadcrumbs(lang, trail):
+    """BreadcrumbList markup for crawlers: the home page, then `trail` of (name, Russian address)."""
+    prefix = "" if lang == "ru" else "/en"
+    items = [
+        {"@type": "ListItem", "position": position, "name": name, "item": f"{SITE}{prefix}{address}"}
+        for position, (name, address) in enumerate((("InvestroLog × DataMatrix", "/"), *trail), 1)
+    ]
+    markup = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": items}
+    # "</" must not close the script early
+    return json.dumps(markup, ensure_ascii=False).replace("</", "<\\/")
+
+
+def document(lang, title, description, path, head_links, body, robots=None, trail=None):
+    """A page in the shell of the market pages; `path` is the Russian address, the English one adds /en.
+
+    `trail` is the breadcrumb path below the home page; by default the page itself under its title.
+    """
+    trail = trail or ((title.split(" — ")[0], path),)
     t = LANGS[lang]
     other_lang, _, other_label = t["other"]
     own, other = (path, "/en" + path) if lang == "ru" else ("/en" + path, path)
@@ -382,6 +398,7 @@ def document(lang, title, description, path, head_links, body, robots=None):
         f'<link href="{SITE}{path}" hreflang="ru" rel="alternate"/>',
         f'<link href="{SITE}/en{path}" hreflang="en" rel="alternate"/>',
         f'<link href="{SITE}{path}" hreflang="x-default" rel="alternate"/>',
+        f'<script type="application/ld+json">{breadcrumbs(lang, trail)}</script>',
         *head_links,
         '<link href="/favicon.ico" rel="icon" sizes="48x48"/>',
         '<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>',

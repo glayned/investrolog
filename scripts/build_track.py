@@ -364,7 +364,7 @@ def render_journal(days, episodes, names, moves, lang, head_links):
         f'<nav aria-label="{bmp.esc(t["dates"])}" class="mh-markets tk-days">{day_links(recent, lang)}</nav>',
         f'<p class="mh-note">{bmp.esc(t["dates_note"])}</p>',
     ]
-    return bmp.document(lang, t["title"], t["description"], "/track/", head_links, body)
+    return bmp.document(lang, t["title"], t["description"], "/track/", head_links, body, trail=((t["h1"], "/track/"),))
 
 
 def render_day(position, days, layers, instruments, lang, head_links):
@@ -420,7 +420,7 @@ def render_day(position, days, layers, instruments, lang, head_links):
     ]
     return bmp.document(
         lang, t["day_title"](date), t["day_description"](date), f"/track/{day.isoformat()}/", head_links, body,
-        robots="noindex, follow",
+        robots="noindex, follow", trail=((t["h1"], "/track/"), (date, f"/track/{day.isoformat()}/")),
     )
 
 
