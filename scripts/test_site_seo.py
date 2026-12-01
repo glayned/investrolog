@@ -75,6 +75,23 @@ class IndexedPagesTest(unittest.TestCase):
                     if prefix:
                         self.assertNotRegex(" ".join(item["name"] for item in items), "[а-яё]")
 
+    def test_dated_journal_breadcrumbs_pass_through_the_journal(self):
+        days = sorted(path.name for path in (ROOT / "track").iterdir() if path.is_dir())
+        self.assertTrue(days)
+        for prefix in ("", "/en"):
+            for day in days:
+                address = f"{prefix}/track/{day}/"
+                with self.subTest(address=address):
+                    items = structured(address, "BreadcrumbList")["itemListElement"]
+                    self.assertEqual([item["position"] for item in items], [1, 2, 3])
+                    self.assertEqual([item["item"] for item in items],
+                                     [f"{SITE}{prefix}/", f"{SITE}{prefix}/track/", SITE + address])
+                    journal = structured(f"{prefix}/track/", "BreadcrumbList")["itemListElement"][-1]
+                    self.assertEqual(items[1]["name"], journal["name"])
+                    self.assertTrue(items[2]["name"].strip())
+                    if prefix:
+                        self.assertNotRegex(" ".join(item["name"] for item in items), "[а-яё]")
+
     def test_no_page_links_to_the_old_addresses(self):
         for path in ROOT.rglob("*.html"):
             relative = path.relative_to(ROOT).as_posix()
