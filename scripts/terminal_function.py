@@ -31,6 +31,7 @@ import http.client
 import json
 import os
 import re
+import urllib.error
 import urllib.request
 
 import subscribe_function as sub
@@ -96,7 +97,23 @@ def ask_bot(base_url, secret, user_id):
         return json.loads(response.read())["subscriptions"]
 
 
-def login(token, now, bucket, subscriptions, shared_secret, session_secret):
+def claim(bucket, key, value):
+    """Create the object unless it exists: True for the one caller that made
+    it. The check and the write are one request, so two visitors who open
+    the same link at the same moment cannot both pass."""
+    request = urllib.request.Request(
+        bucket.base + key, method="PUT", data=json.dumps(value).encode("utf-8"),
+        headers={**bucket.headers, "Content-Type": "application/json", "If-None-Match": "*"})
+    try:
+        with urllib.request.urlopen(request, timeout=sub.TIMEOUT_SEC):
+            return True
+    except urllib.error.HTTPError as error:
+        if error.code in (409, 412):
+            return False
+        raise
+
+
+def login(token, now, bucket, subscriptions, shared_secret, session_secret, claim=claim):
     """Exchange a link from the bot for a session. `subscriptions(user_id)`
     asks the bot. A link that is forged, expired or already used is "expired"."""
     found = read_login(shared_secret, token, now)
@@ -109,7 +126,8 @@ def login(token, now, bucket, subscriptions, shared_secret, session_secret):
     # Asked before the nonce is spent: if the bot does not answer, the same
     # link works on a retry.
     granted = access(subscriptions(user_id))
-    bucket.put(key, {"used_at": sub._stamp(now)})
+    if not claim(bucket, key, {"used_at": sub._stamp(now)}):
+        return {"result": "expired"}
     return {"result": "ok", "session": make_session(session_secret, user_id, now), "access": granted}
 
 

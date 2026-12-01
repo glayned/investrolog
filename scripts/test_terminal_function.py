@@ -34,8 +34,21 @@ class Login(unittest.TestCase):
             raise self.answer
         return self.answer
 
-    def login(self, token, now=NOW):
-        return tf.login(token, now, self.bucket, self.bot, SHARED, SESSION)
+    @staticmethod
+    def claim(bucket, key, value):
+        if bucket.get(key):
+            return False
+        bucket.put(key, value)
+        return True
+
+    def login(self, token, now=NOW, claim=None):
+        return tf.login(token, now, self.bucket, self.bot, SHARED, SESSION, claim or self.claim)
+
+    def test_two_visitors_at_the_same_moment(self):
+        # Both passed the first look at the bucket; only one claim succeeds.
+        token = bot_token()
+        self.assertEqual(self.login(token, claim=lambda *a: False), {"result": "expired"})
+        self.assertEqual(self.login(token)["result"], "ok")
 
     def test_subscriber_gets_session(self):
         got = self.login(bot_token())
