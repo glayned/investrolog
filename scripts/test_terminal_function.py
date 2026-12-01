@@ -1,8 +1,13 @@
 import datetime as dt
 import hashlib
 import hmac
+import io
 import json
+import os
 import unittest
+import urllib.error
+from types import SimpleNamespace
+from unittest import mock
 
 import subscribe_function as sub
 import terminal_function as tf
@@ -126,6 +131,43 @@ class Handler(unittest.TestCase):
                  "headers": {"Origin": "https://investrolog.pro"}, "body": body}
         answer = tf.handler(event, None)
         return answer["statusCode"], json.loads(answer["body"]), answer["headers"]
+
+    def test_sign_in_over_http(self):
+        """The whole request, with only the network replaced: the bucket
+        refuses a second conditional write, the bot answers at its address."""
+        stored, seen = {}, []
+
+        def network(request, timeout=None):
+            url, method = request.full_url, request.get_method()
+            seen.append((method, url, dict(request.header_items())))
+            if url == "https://bot.example/site/subscription":
+                self.assertEqual(request.get_header("X-site-secret"), SHARED)
+                self.assertEqual(json.loads(request.data), {"user_id": 42})
+                return io.BytesIO(json.dumps({"user_id": 42, "subscriptions": ACTIVE}).encode())
+            self.assertTrue(url.startswith(sub.STORAGE_URL + "/private/limits/logins/"))
+            self.assertEqual(request.get_header("X-yacloud-subjecttoken"), "iam")
+            if method == "GET" and url in stored:
+                return io.BytesIO(stored[url])
+            if method == "PUT" and request.get_header("If-none-match") == "*" and url not in stored:
+                stored[url] = request.data
+                return io.BytesIO(b"")
+            raise urllib.error.HTTPError(url, 404 if method == "GET" else 412, "", {}, None)
+
+        token = bot_token(now=dt.datetime.now(dt.timezone.utc))
+        event = {"httpMethod": "POST", "queryStringParameters": {"action": "login"},
+                 "headers": {"Origin": "https://investrolog.pro"}, "body": json.dumps({"token": token})}
+        context = SimpleNamespace(token={"access_token": "iam"})
+        settings = {"SITE_SHARED_SECRET": SHARED, "SESSION_SECRET": SESSION,
+                    "BOT_API_URL": "https://bot.example/", "SUBSCRIBERS_BUCKET": "private"}
+        with mock.patch.dict(os.environ, settings), mock.patch("urllib.request.urlopen", network):
+            first = json.loads(tf.handler(event, context)["body"])
+            self.assertEqual((first["result"], first["access"]["active"]), ("ok", True))
+            self.assertEqual(json.loads(tf.handler(event, context)["body"])["result"], "expired")
+            # Two visitors past the first look at the bucket: the write itself refuses the second.
+            self.assertFalse(tf.claim(sub.Bucket("private", "iam"), next(iter(stored)).rsplit("/private/")[1], {}))
+            again = dict(event, queryStringParameters={"action": "session"},
+                         body=json.dumps({"session": first["session"]}))
+            self.assertEqual(json.loads(tf.handler(again, context)["body"])["access"], first["access"])
 
     def test_unknown_and_invalid(self):
         self.assertEqual(self.call("login", "{}", method="GET")[0], 404)

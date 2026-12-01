@@ -28,7 +28,6 @@
     }
 
     function ask(action, payload) {
-        if (!API) return Promise.reject(new Error('not released'));
         return fetch(API + '?action=' + action, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -52,9 +51,11 @@
     function start() {
         show('loading');
         var match = /^#login=([\w.-]+)$/.exec(location.hash);
+        // The token leaves the address bar at once: it must not stay in history or be copied with the link.
+        if (match) history.replaceState(null, '', location.pathname);
+        // Before the function is released there is nothing to ask: the page explains how sign-in works.
+        if (!API) return show('guest');
         if (match) {
-            // The token leaves the address bar at once: it must not stay in history or be copied with the link.
-            history.replaceState(null, '', location.pathname);
             return ask('login', { token: match[1] }).then(function (answer) {
                 // A link opened twice by someone already signed in falls back to their session.
                 if (answer.result !== 'ok' && stored()) return resume();
