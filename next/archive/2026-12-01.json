@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-01",
-  "captured_at": "2026-12-01T03:26:01Z",
+  "captured_at": "2026-12-01T04:06:19Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -113,8 +113,8 @@
         "moex": {
           "level": 0,
           "metric": {
-            "ru": "ЮЛ p53",
-            "en": "INST p53"
+            "ru": "ЮЛ p58",
+            "en": "INST p58"
           }
         },
         "vol": {
@@ -203,10 +203,10 @@
           "metric": "> VWAP"
         },
         "moex": {
-          "level": 2,
+          "level": 1,
           "metric": {
-            "ru": "ЮЛ p9",
-            "en": "INST p9"
+            "ru": "ЮЛ p13",
+            "en": "INST p13"
           }
         },
         "vol": {
@@ -245,10 +245,10 @@
           "metric": "< VWAP"
         },
         "moex": {
-          "level": 0,
+          "level": 1,
           "metric": {
-            "ru": "ЮЛ p52",
-            "en": "INST p52"
+            "ru": "ЮЛ p15",
+            "en": "INST p15"
           }
         },
         "vol": {
