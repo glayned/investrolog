@@ -107,6 +107,13 @@ class Publish(unittest.TestCase):
             self.assertTrue(umo.publish_private(make_db()))
         network.assert_not_called()
 
+    def test_broken_private_build_does_not_stop_the_run(self):
+        db = make_db()
+        db.execute("DROP TABLE oi_history")
+        with mock.patch.dict(os.environ, self.KEYS, clear=True), mock.patch("urllib.request.urlopen") as network:
+            self.assertFalse(umo.publish_private(db))
+        network.assert_not_called()
+
     def test_without_keys_nothing_is_sent(self):
         with mock.patch.dict(os.environ, {}, clear=True), mock.patch("urllib.request.urlopen") as network:
             self.assertTrue(umo.publish_private(make_db()))

@@ -128,7 +128,13 @@
             { title: T.chVol, h: 190, d: 0, k: 100, lines: [['iv', 'c-iv', 'ATM IV'], ['hv', 'c-hv', T.hv, 1]] },
             { title: 'Risk Reversal 25Δ, ' + T.pp, h: 190, d: 0, k: 100, zero: 1, lines: [['rr', 'c-rr', 'RR 25Δ']] }
         ];
-        var range = 66, view = days, cursors = [];
+        var range = 66, view = days, cursors = [], at = -1;
+        // One session under the cursor of every chart; -1 puts the last one back.
+        function point(i) {
+            at = i;
+            cursors.forEach(function (q) { if (i >= 0) { q.cur.setAttribute('x1', q.X(i)); q.cur.setAttribute('x2', q.X(i)); } q.cur.style.opacity = i < 0 ? 0 : 1; });
+            readout(i < 0 ? L : view[i]);
+        }
         function readout(x) {
             $('od-readout').innerHTML = '<b>' + day(x.d) + '</b> · ' + x.sym + ' · ' + T.price.toLowerCase() + ' <b>' + num(x.px, 3) + '</b> · Max Pain <b>' + num(x.mp, 2) +
                 '</b> · γ-flip <b>' + num(x.flip, 2) + '</b> · Net GEX <b>' + num(m(x.gex), 1) + '</b> · IV <b>' + num(p(x.iv), 1) +
@@ -136,7 +142,7 @@
         }
         function draw() {
             view = range ? days.slice(-range) : days;
-            var box = $('od-charts'); box.innerHTML = ''; cursors = [];
+            var box = $('od-charts'); box.innerHTML = ''; cursors = []; at = -1;
             CH.forEach(function (c) {
                 var el = document.createElement('div');
                 el.className = 'od-chart' + (c.wide ? ' wide' : '');
@@ -193,11 +199,10 @@
                 function move(e) {
                     var r = svg.getBoundingClientRect(), px = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
                     var i = Math.max(0, Math.min(n - 1, Math.round((px - mL) / (W - mL - mR) * (n - 1))));
-                    cursors.forEach(function (q) { q.cur.setAttribute('x1', q.X(i)); q.cur.setAttribute('x2', q.X(i)); q.cur.style.opacity = 1; });
-                    readout(view[i]);
+                    point(i);
                 }
                 svg.addEventListener('mousemove', move); svg.addEventListener('touchmove', move, { passive: true });
-                svg.addEventListener('mouseleave', function () { cursors.forEach(function (q) { q.cur.style.opacity = 0; }); readout(L); });
+                svg.addEventListener('mouseleave', function () { point(-1); });
             });
             readout(L);
         }
@@ -207,6 +212,16 @@
             [].forEach.call(this.children, function (b) { b.classList.toggle('on', b === e.target); });
             draw();
         });
+        // The same reading from the keyboard: arrows walk the sessions, Escape returns to the last one.
+        $('od-charts').addEventListener('keydown', function (e) {
+            var step = { ArrowLeft: -1, ArrowRight: 1 }[e.key], n = view.length;
+            if (e.key === 'Escape') return point(-1);
+            if (e.key === 'Home' || e.key === 'End') point(e.key === 'Home' ? 0 : n - 1);
+            else if (step) point(Math.max(0, Math.min(n - 1, (at < 0 ? n - 1 : at) + step)));
+            else return;
+            e.preventDefault();
+        });
+        $('od-charts').addEventListener('blur', function () { point(-1); });
         redraw = draw;
         draw();
 

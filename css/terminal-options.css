@@ -76,3 +76,4 @@
 .od:not([data-state="down"]) > .od-on-down { display: none; }
 .od-on-loading, .od-on-empty, .od-on-down { margin-top: 20px; color: var(--text-secondary); }
 .od-on-down .btn { margin-top: 16px; }
+.od-charts:focus-visible { outline: 1px solid var(--text-secondary); outline-offset: 4px; }

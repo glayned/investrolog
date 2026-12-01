@@ -45,7 +45,7 @@ def build(db, ticker):
             "px": row["settle_price"] or row["futures_price"],
             "mp": row["max_pain"],
             # An unreliable flip is not shown, as in the public layer.
-            "flip": row["flip_strike"] if row["flip_quality"] in (None, "ok") else None,
+            "flip": row["flip_strike"] if row["flip_quality"] == "ok" else None,
             "gex": _round(row["net_gex"], 0),
             "iv": _round(row["atm_iv"]),
             "hv": _round(layers.realised_vol(db, row["symbol"], date)),
@@ -74,7 +74,7 @@ def build(db, ticker):
         row["date"]: {
             "px": row["settle_price"] or row["futures_price"],
             "mp": row["max_pain"],
-            "flip": row["flip_strike"] if row["flip_quality"] in (None, "ok") else None,
+            "flip": row["flip_strike"] if row["flip_quality"] == "ok" else None,
             "lo": _round(row["em_lower"], 4),
             "hi": _round(row["em_upper"], 4),
         }

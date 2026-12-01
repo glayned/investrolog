@@ -335,7 +335,13 @@ def publish_private(db):
         return True
     done = True
     for ticker in private.TICKERS:
-        page = private.build(db, ticker)
+        try:
+            page = private.build(db, ticker)
+        except (sqlite3.Error, LookupError) as error:
+            # The public layers of this run do not depend on the private page.
+            print(f"private options {ticker}: build failed: {error}")
+            done = False
+            continue
         if page is None:
             print(f"private options {ticker}: no data")
             continue
