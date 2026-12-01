@@ -61,5 +61,5 @@ jobs:
           exit 1
 
       - name: Report a failed snapshot or page build
-        if: steps.archive.outcome == 'failure' || steps.pages.outcome == 'failure'
+        if: steps.archive.outcome == 'failure' || steps.pages.outcome == 'failure' || steps.track.outcome == 'failure'
         run: exit 1

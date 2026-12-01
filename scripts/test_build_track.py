@@ -110,14 +110,18 @@ class SummaryTest(unittest.TestCase):
 
     def test_rate_margin_and_mean_from_the_threshold(self):
         stats = bt.summary([("done", 2.0)] * 18 + [("done", -1.0)] * 12)
-        self.assertEqual((stats["rate"], stats["margin"], stats["mean"]), (60, 18, 0.8))
+        self.assertEqual((stats["rate"], stats["margin"], stats["mean"]), (60, 17, 0.8))
 
     def test_a_flat_result_is_not_a_hit(self):
         self.assertEqual(bt.summary([("done", 0.0)])["hits"], 0)
 
+    def test_margin_is_never_zero(self):
+        for value in (1.0, -1.0):
+            self.assertEqual(bt.summary([("done", value)] * 30)["margin"], 6)
+
     def test_margin_narrows_with_more_episodes(self):
         margins = [bt.summary([("done", 1.0), ("done", -1.0)] * n)["margin"] for n in (15, 25, 50)]
-        self.assertEqual(margins, [18, 14, 10])
+        self.assertEqual(margins, [17, 14, 10])
 
 
 class PagesTest(unittest.TestCase):
@@ -145,7 +149,7 @@ class PagesTest(unittest.TestCase):
         signals = [BULL if n % 2 == 0 else NONE for n in range(70)]
         moves = {"NG": {weekday(n).isoformat(): 1.0 for n in range(80)}}
         ru = self.build(archive(NG=signals), moves)["track/index.html"]
-        self.assertIn('100% <small>± 0</small>', ru)
+        self.assertIn('100% <small>± 6</small>', ru)
         self.assertNotIn('class="tk-wait"', ru)
         self.assertIn("средний ход в сторону сигнала", ru)
 

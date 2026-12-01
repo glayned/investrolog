@@ -232,7 +232,9 @@ def summary(results):
     if len(done) >= MIN_EPISODES:
         share = hits / len(done)
         stats["rate"] = round(share * 100)
-        stats["margin"] = math.ceil(1.96 * math.sqrt(share * (1 - share) / len(done)) * 100)
+        # Half-width of the Wilson interval: unlike the plain approximation it is not zero at 0% and 100%
+        n, z = len(done), 1.96
+        stats["margin"] = math.ceil(z * math.sqrt(share * (1 - share) / n + z * z / (4 * n * n)) / (1 + z * z / n) * 100)
         stats["mean"] = round(sum(done) / len(done), 2)
     return stats
 
