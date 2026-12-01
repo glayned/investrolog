@@ -106,7 +106,7 @@ def render_english(source, locale, own):
         '<meta content="Открытая матрица согласия по шести рынкам: газ, нефть, золото, серебро, какао, кофе. Семь слоёв данных — COT, опционы, сентимент, поток объёма, уровни. Проект Дмитрия Мальцева." property="og:description"/>':
             f'<meta content="{locale["og_description"]}" property="og:description"/>',
         '<meta content="InvestroLog × DataMatrix — Дмитрий Мальцев" property="og:image:alt"/>':
-            f'<meta content="{locale["og_title"]}" property="og:image:alt"/>',
+            f'<meta content="{locale["og_image_alt"]}" property="og:image:alt"/>',
         '<meta content="InvestroLog × DataMatrix — матрица согласия по сырьевым рынкам" name="twitter:title"/>':
             f'<meta content="{locale["og_title"]}" name="twitter:title"/>',
         '<meta content="Открытая матрица согласия по шести рынкам: газ, нефть, золото, серебро, какао, кофе. Семь слоёв данных — COT, опционы, сентимент, поток объёма, уровни. Проект Дмитрия Мальцева." name="twitter:description"/>':
