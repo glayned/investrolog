@@ -22,6 +22,11 @@ header { align-items: flex-start; gap: 24px; }
 .site-nav a:hover { color: var(--text-primary); border-color: var(--text-primary); }
 .language-link { font-size: 12px; }
 
+/* The typed logo code lies over the header instead of widening the logo, so the menu stays in place */
+@media (min-width: 1041px) {
+    .code-text { position: absolute; top: 0; left: 0; }
+}
+
 /* ── Terminal beacon: a light running along the border ── */
 @property --run { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .nav-cta {
@@ -181,3 +186,6 @@ header { align-items: flex-start; gap: 24px; }
     .today-tile { padding: 9px; gap: 6px; }
     .today-name { display: none; }
 }
+
+/* Matrix legend: the two links stay on one line */
+.cmx-legend-links { white-space: nowrap; }
