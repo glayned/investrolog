@@ -46,7 +46,7 @@ SESSION_TTL = dt.timedelta(days=30)
 # "site only" subscription is added here when the bot starts selling one.
 SITE_PRODUCTS = ("ditrade_terminal",)
 # Markets with an options page; the same list as in build_terminal_options.py.
-OPTIONS_MARKETS = ("NG",)
+OPTIONS_MARKETS = ("NG", "CL", "GC", "SI", "CC", "KC")
 
 
 def _sign(secret, payload):

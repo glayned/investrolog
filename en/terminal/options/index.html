@@ -7,7 +7,7 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <meta content="dark light" name="color-scheme"/>
 <meta content="#080808" name="theme-color"/>
-<title>Natural gas (NG): options — private section — InvestroLog × DataMatrix</title>
+<title>Options — private section — InvestroLog × DataMatrix</title>
 <meta content="noindex, nofollow" name="robots"/>
 <meta content="no-referrer" name="referrer"/>
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
@@ -17,17 +17,18 @@
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
 <link href="/css/matrix.css?v=5" rel="stylesheet"/>
-<link href="/css/terminal-options.css?v=2" rel="stylesheet"/>
+<link href="/css/terminal-options.css?v=3" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
-<main class="mh od" data-market="NG" data-state="loading" id="options">
+<main class="mh od" data-state="loading" id="options">
 <nav class="policy-nav">
 <a href="/en/terminal/">← Private section</a>
 <span class="od-access"><i></i>Terminal · access until <span id="od-until"></span></span>
 </nav>
-<span class="cmx-detail-kicker">NG · options · private section</span>
-<h1 class="mh-title"><span>Natural gas: options</span><span class="cmx-state od-on-ok" id="od-regime"></span></h1>
+<nav aria-label="Market" class="od-markets" id="od-markets"></nav>
+<span class="cmx-detail-kicker" id="od-kicker">options · private section</span>
+<h1 class="mh-title"><span id="od-name">Options</span><span class="cmx-state od-on-ok" id="od-regime"></span></h1>
 <p class="od-on-loading" role="status">Loading data…</p>
 <p class="od-on-empty">Data for this market has not been uploaded yet. Check back later.</p>
 <div class="od-on-down">
@@ -52,7 +53,7 @@
 <div class="od-moves" id="od-moves"></div>
 <div class="od-head"><h2>By day</h2></div>
 <div class="od-table-wrap"><table class="od-table" id="od-table"></table></div>
-<p class="mh-note">Daily data: open interest is for the CME settlement session, metrics are at the close. The Terminal post comes out earlier; here you get history and day-to-day comparison. HV covers 20 sessions. <span id="od-since"></span></p>
+<p class="mh-note">Daily data: open interest is for the <span id="od-venue">CME</span> settlement session, metrics are at the close. The Terminal post comes out earlier; here you get history and day-to-day comparison. HV covers 20 sessions. <span id="od-since"></span></p>
 </div>
 </main>
 <footer>
@@ -60,6 +61,6 @@
 <span class="footer-tagline">Trading as a symphony of numbers.</span>
 </footer>
 </div>
-<script src="/js/terminal-options.js?v=4"></script>
+<script src="/js/terminal-options.js?v=6"></script>
 </body>
 </html>

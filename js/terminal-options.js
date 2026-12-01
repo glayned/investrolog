@@ -11,7 +11,21 @@
     if (!root) return;
     var EN = document.documentElement.lang === 'en';
     var HOME = EN ? '/en/terminal/' : '/terminal/';
-    var MARKET = root.getAttribute('data-market');
+    // Price and level decimals, and the strike step of the ladder, differ by market.
+    // name: [RU, EN]; pd: price decimals; kd: decimals of strikes and levels; step: ladder step.
+    var MARKETS = {
+        NG: { name: ['Нат газ', 'Natural gas'], pd: 3, kd: 2, step: 0.05 },
+        CL: { name: ['Нефть', 'Crude oil'], pd: 2, kd: 2, step: 0.5 },
+        GC: { name: ['Золото', 'Gold'], pd: 1, kd: 0, step: 5 },
+        SI: { name: ['Серебро', 'Silver'], pd: 3, kd: 2, step: 0.25 },
+        CC: { name: ['Какао', 'Cocoa'], venue: 'ICE', pd: 0, kd: 0, step: 50 },
+        KC: { name: ['Кофе', 'Coffee'], venue: 'ICE', pd: 2, kd: 1, step: 2.5 }
+    };
+    // The market is in the address, ?m=CL; an unknown or missing code opens the first one.
+    var MARKET = (/[?&]m=([A-Z]{2})(&|$)/.exec(location.search) || [])[1];
+    if (!MARKETS[MARKET]) MARKET = 'NG';
+    var M = MARKETS[MARKET], PD = M.pd, KD = M.kd;
+    var LADDER_ROWS = 34;
 
     var MON = EN ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] :
         ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -29,6 +43,9 @@
     function dayFull(d, year) { var q = d.split('-'); return +q[2] + ' ' + MONF[q[1] - 1] + (year ? ' ' + q[0] : ''); }
     function cls(x) { return x > 0 ? 'up' : x < 0 ? 'dn' : ''; }
 
+    // Open interest of a thin market is shown in contracts, not in rounded thousands.
+    function oi(x, thin) { return thin ? int(x) : int(x / 1e3) + ' ' + T.k; }
+
     var T = EN ? {
         negGamma: 'negative gamma', posGamma: 'positive gamma', price: 'Price', perSession: 'on the session',
         toPrice: 'to price', prev: 'prev.', mln: 'mln', pct: 'percentile', hv: 'HV 20d', pp: 'pts',
@@ -38,9 +55,9 @@
         flipSide: function (below, by) { return 'price ' + (below ? 'below' : 'above') + ' by ' + by + '%'; },
         verdict: function (L, below) {
             return 'Session of ' + dayFull(L.d, 1) + ', contract ' + L.sym + (L.exp ? ', expiry ' + dayFull(L.exp) : '') + ' (' + L.dte + ' d). ' +
-                (L.flip == null ? 'Price ' + num(L.px, 3) : 'Price ' + num(L.px, 3) + (below ? ' is below' : ' is above') + ' the γ-flip ' + num(L.flip, 2)) +
+                (L.flip == null ? 'Price ' + num(L.px, PD) : 'Price ' + num(L.px, PD) + (below ? ' is below' : ' is above') + ' the γ-flip ' + num(L.flip, KD)) +
                 ', Net GEX is ' + (L.gex < 0 ? 'negative' : 'positive') + '.' +
-                (L.em == null ? '' : ' Expected move to expiry ±' + num(L.em, 2) + ' (' + num(L.lo, 2) + '–' + num(L.hi, 2) + ').');
+                (L.em == null ? '' : ' Expected move to expiry ±' + num(L.em, KD) + ' (' + num(L.lo, KD) + '–' + num(L.hi, KD) + ').');
         },
         note: function (since) { return 'Percentiles use the front contract history since ' + dayFull(since, 1) + '.'; }
     } : {
@@ -52,12 +69,22 @@
         flipSide: function (below, by) { return 'цена ' + (below ? 'ниже' : 'выше') + ' на ' + by + '%'; },
         verdict: function (L, below) {
             return 'Сессия ' + dayFull(L.d, 1) + ', контракт ' + L.sym + (L.exp ? ', экспирация ' + dayFull(L.exp) : '') + ' (' + L.dte + ' дн.). ' +
-                (L.flip == null ? 'Цена ' + num(L.px, 3) : 'Цена ' + num(L.px, 3) + (below ? ' ниже' : ' выше') + ' γ-flip ' + num(L.flip, 2)) +
+                (L.flip == null ? 'Цена ' + num(L.px, PD) : 'Цена ' + num(L.px, PD) + (below ? ' ниже' : ' выше') + ' γ-flip ' + num(L.flip, KD)) +
                 ', Net GEX ' + (L.gex < 0 ? 'отрицательный' : 'положительный') + '.' +
-                (L.em == null ? '' : ' Ожидаемый ход до экспирации ±' + num(L.em, 2) + ' (' + num(L.lo, 2) + '–' + num(L.hi, 2) + ').');
+                (L.em == null ? '' : ' Ожидаемый ход до экспирации ±' + num(L.em, KD) + ' (' + num(L.lo, KD) + '–' + num(L.hi, KD) + ').');
         },
         note: function (since) { return 'Перцентили — по истории ближнего контракта с ' + dayFull(since, 1) + '.'; }
     };
+
+    var NAME = M.name[EN ? 1 : 0];
+    document.title = NAME + ' (' + MARKET + '): ' + document.title.charAt(0).toLowerCase() + document.title.slice(1);
+    $('od-kicker').textContent = MARKET + ' · ' + $('od-kicker').textContent;
+    $('od-name').textContent = NAME + ': ' + $('od-name').textContent.toLowerCase();
+    $('od-venue').textContent = M.venue || 'CME';
+    $('od-markets').innerHTML = Object.keys(MARKETS).map(function (code) {
+        return '<a' + (code === MARKET ? ' class="on" aria-current="page"' : '') + ' href="?m=' + code + '" title="' +
+            MARKETS[code].name[EN ? 1 : 0] + '">' + code + '</a>';
+    }).join('');
 
     function session(clear) {
         try {
@@ -80,6 +107,8 @@
             if (!response.ok) throw new Error('unavailable');
             return response.json();
         }).then(function (answer) {
+            // A market the function does not serve yet: the page is ahead of the function.
+            if (answer.result === 'unknown') return root.setAttribute('data-state', 'empty');
             if (answer.result === 'expired') session(true);
             // An ended subscription or session: the sign-in page says what happened.
             if (answer.result !== 'ok' || !answer.access.active) return location.replace(HOME);
@@ -102,20 +131,20 @@
 
     function render(data) {
         var days = data.days, L = days[days.length - 1], P = days[days.length - 2];
-        var below = L.flip != null && L.px < L.flip;
+        var below = L.flip != null && L.px < L.flip, thin = Math.max(L.poi, L.coi) < 1e5;
 
         $('od-regime').textContent = L.gex < 0 ? T.negGamma : T.posGamma;
         $('od-verdict').textContent = T.verdict(L, below);
 
         var kpis = [
-            [T.price, num(L.px, 3), (L.sym === P.sym ? '<b class="' + cls(L.px - P.px) + '">' + sgn((L.px / P.px - 1) * 100, 1) + '%</b> ' + T.perSession : L.sym)],
-            ['Max Pain', num(L.mp, 2), sgn((L.mp / L.px - 1) * 100, 1) + '% ' + T.toPrice + ' · ' + T.prev + ' ' + num(P.mp, 2)],
-            [G + '-flip', num(L.flip, 2), L.flip == null ? T.noFlip : T.flipSide(below, num(Math.abs(L.px / L.flip - 1) * 100, 1))],
+            [T.price, num(L.px, PD), (L.sym === P.sym ? '<b class="' + cls(L.px - P.px) + '">' + sgn((L.px / P.px - 1) * 100, 1) + '%</b> ' + T.perSession : L.sym)],
+            ['Max Pain', num(L.mp, KD), sgn((L.mp / L.px - 1) * 100, 1) + '% ' + T.toPrice + ' · ' + T.prev + ' ' + num(P.mp, KD)],
+            [G + '-flip', num(L.flip, KD), L.flip == null ? T.noFlip : T.flipSide(below, num(Math.abs(L.px / L.flip - 1) * 100, 1))],
             ['Net GEX', '<b class="' + cls(L.gex) + '">' + num(m(L.gex), 1) + '</b> ' + T.mln, T.prev + ' ' + num(m(P.gex), 1) + ' ' + T.mln],
             ['ATM IV', num(p(L.iv), 1) + '%', T.pct + ' ' + L.iv_pct + ' · ' + T.prev + ' ' + num(p(P.iv), 1) + '%'],
             [T.hv, L.hv == null ? '—' : num(p(L.hv), 1) + '%', L.hv == null ? '' : 'IV − HV ' + sgn(p(L.iv - L.hv), 1) + ' ' + T.pp],
             ['RR 25Δ', sgn(p(L.rr), 1), T.pct + ' ' + (L.rr_pct == null ? '—' : L.rr_pct) + ' · ' + T.prev + ' ' + sgn(p(P.rr), 1)],
-            ['Put/Call OI', num(L.pc, 2), T.puts + ' ' + int(L.poi / 1e3) + ' ' + T.k + ' · ' + T.calls + ' ' + int(L.coi / 1e3) + ' ' + T.k]
+            ['Put/Call OI', num(L.pc, 2), T.puts + ' ' + oi(L.poi, thin) + ' · ' + T.calls + ' ' + oi(L.coi, thin)]
         ];
         $('od-kpis').innerHTML = kpis.map(function (k) {
             return '<div class="od-kpi"><span>' + k[0] + '</span><strong>' + k[1] + '</strong><em>' + k[2] + '</em></div>';
@@ -123,7 +152,7 @@
 
         /* ── Charts ── */
         var CH = [
-            { wide: 1, title: T.chPrice, h: 250, d: 2, lines: [['px', 'c-px', T.price], ['mp', 'c-mp', 'Max Pain'], ['flip', 'c-flip', 'γ-flip', 1]] },
+            { wide: 1, title: T.chPrice, h: 250, d: KD, lines: [['px', 'c-px', T.price], ['mp', 'c-mp', 'Max Pain'], ['flip', 'c-flip', 'γ-flip', 1]] },
             { wide: 1, title: 'Net GEX, ' + T.mln, h: 150, d: 0, bars: 'gex', k: 1e-6, zero: 1 },
             { title: T.chVol, h: 190, d: 0, k: 100, lines: [['iv', 'c-iv', 'ATM IV'], ['hv', 'c-hv', T.hv, 1]] },
             { title: 'Risk Reversal 25Δ, ' + T.pp, h: 190, d: 0, k: 100, zero: 1, lines: [['rr', 'c-rr', 'RR 25Δ']] }
@@ -141,8 +170,8 @@
             box.setAttribute('aria-valuetext', $('od-readout').textContent);
         }
         function readout(x) {
-            $('od-readout').innerHTML = '<b>' + day(x.d) + '</b> · ' + x.sym + ' · ' + T.price.toLowerCase() + ' <b>' + num(x.px, 3) + '</b> · Max Pain <b>' + num(x.mp, 2) +
-                '</b> · γ-flip <b>' + num(x.flip, 2) + '</b> · Net GEX <b>' + num(m(x.gex), 1) + '</b> · IV <b>' + num(p(x.iv), 1) +
+            $('od-readout').innerHTML = '<b>' + day(x.d) + '</b> · ' + x.sym + ' · ' + T.price.toLowerCase() + ' <b>' + num(x.px, PD) + '</b> · Max Pain <b>' + num(x.mp, KD) +
+                '</b> · γ-flip <b>' + num(x.flip, KD) + '</b> · Net GEX <b>' + num(m(x.gex), 1) + '</b> · IV <b>' + num(p(x.iv), 1) +
                 '%</b> · HV <b>' + (x.hv == null ? '—' : num(p(x.hv), 1) + '%') + '</b> · RR <b>' + sgn(p(x.rr), 1) + '</b>';
         }
         function draw() {
@@ -236,13 +265,25 @@
         selA.value = dates[dates.length - 1]; selB.value = dates[Math.max(0, dates.length - 6)];
         function ladder() {
             var a = data.profile[selA.value], b = data.profile[selB.value] || {}, D = (data.marks || {})[selA.value] || L;
-            var ks = Object.keys(a).map(Number).filter(function (k) {
-                return k >= D.lo - 0.2 && k <= D.hi + 0.2 && Math.abs(k * 20 - Math.round(k * 20)) < 1e-6;
-            }).sort(function (x, y) { return y - x; });
-            if (ks.length > 34) ks = ks.filter(function (k) { return Math.abs(k * 10 - Math.round(k * 10)) < 1e-6 || Math.abs(k - D.px) < 0.45; });
+            // The expected range and a margin of a seventh of it on each side.
+            var pad = (D.hi - D.lo) / 7, on = function (k, step) { return Math.abs(k / step - Math.round(k / step)) < 1e-6; };
+            var all = Object.keys(a).map(Number).filter(function (k) {
+                return k >= D.lo - pad && k <= D.hi + pad && on(k, M.step);
+            }).sort(function (x, y) { return y - x; }), ks = all;
+            // A long ladder is thinned to a round step (1, 2 or 5 of a decimal order); around the
+            // price it stays on the previous, finer step that the new one is a multiple of.
+            var fine = [M.step];
+            [2, 4, 5, 8, 10, 20, 40, 50, 100].some(function (mult) {
+                if (ks.length <= LADDER_ROWS) return true;
+                var step = M.step * mult, lead = step / Math.pow(10, Math.floor(Math.log(step) / Math.LN10 + 1e-9));
+                if ([1, 2, 5].every(function (x) { return Math.abs(lead - x) > 1e-6; })) return false;
+                var inner = fine.filter(function (x) { return on(step, x); }).pop();
+                fine.push(step);
+                ks = all.filter(function (k) { return on(k, step) || on(k, inner) && Math.abs(k - D.px) < inner * 9; });
+            });
             var get = function (o, k) { return o[String(k)] || o[k.toString()] || [0, 0, 0, 0]; };
             var max = 1; ks.forEach(function (k) { var x = get(a, k), y = get(b, k); max = Math.max(max, x[0], x[1], y[0], y[1]); });
-            var tags = [[D.mp, 'Max Pain ' + num(D.mp, 2), ''], [D.flip, G + '-flip ' + num(D.flip, 2), ''], [D.px, T.price + ' ' + num(D.px, 3), ' px']]
+            var tags = [[D.mp, 'Max Pain ' + num(D.mp, KD), ''], [D.flip, G + '-flip ' + num(D.flip, KD), ''], [D.px, T.price + ' ' + num(D.px, PD), ' px']]
                 .filter(function (t) { return t[0] != null; }).sort(function (x, y) { return y[0] - x[0]; });
             var h = '<div class="od-lrow hd"><span class="d l">Δ</span><span style="text-align:right">' + T.putsH + '</span><span class="k">' + T.strike + '</span><span>' + T.callsH + '</span><span class="d">Δ</span></div>';
             ks.forEach(function (k) {
@@ -250,7 +291,7 @@
                 var x = get(a, k), y = get(b, k), dc = x[0] - y[0], dp = x[1] - y[1];
                 h += '<div class="od-lrow"><span class="d l ' + cls(dp) + '">' + (dp ? sint(dp) : '') + '</span>' +
                     '<span class="od-bar p"><b style="width:' + (x[1] / max * 100) + '%"></b><b class="was" style="width:' + (y[1] / max * 100) + '%"></b></span>' +
-                    '<span class="k">' + num(k, 2) + '</span>' +
+                    '<span class="k">' + num(k, KD) + '</span>' +
                     '<span class="od-bar c"><b style="width:' + (x[0] / max * 100) + '%"></b><b class="was" style="width:' + (y[0] / max * 100) + '%"></b></span>' +
                     '<span class="d ' + cls(dc) + '">' + (dc ? sint(dc) : '') + '</span></div>';
             });
@@ -265,7 +306,7 @@
             $('od-prof-sub').innerHTML = data.sym + ' · ' + day(selA.value) + ' ' + T.vs + ' ' + day(selB.value) + ' · ' + T.calls + ' ' + int(tot[0]) + ' (<b class="' + cls(tot[2]) + '">' + sint(tot[2]) +
                 '</b>) · ' + T.puts + ' ' + int(tot[1]) + ' (<b class="' + cls(tot[3]) + '">' + sint(tot[3]) + '</b>) · ' + T.outline + ' ' + day(selB.value);
             ch.sort(function (x, y) { return y[2] - x[2]; });
-            var row = function (c) { return '<p><b>' + num(c[0], 2) + ' ' + c[1] + '</b><b class="' + cls(c[2]) + '">' + sint(c[2]) + '</b></p>'; };
+            var row = function (c) { return '<p><b>' + num(c[0], KD) + ' ' + c[1] + '</b><b class="' + cls(c[2]) + '">' + sint(c[2]) + '</b></p>'; };
             $('od-moves').innerHTML = '<div><span>' + T.grew + '</span>' + ch.filter(function (c) { return c[2] > 0; }).slice(0, 5).map(row).join('') + '</div>' +
                 '<div><span>' + T.fell + '</span>' + ch.filter(function (c) { return c[2] < 0; }).slice(-5).reverse().map(row).join('') + '</div>';
         }
@@ -275,7 +316,7 @@
         var head = [T.date, T.price, 'Max Pain', G + '-flip', 'Net GEX, ' + T.mln, 'ATM IV', 'HV', 'RR 25Δ', 'P/C OI'];
         $('od-table').innerHTML = '<tr>' + head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr>' +
             days.slice(-10).reverse().map(function (x) {
-                return '<tr><td>' + day(x.d) + '<small>' + x.sym + '</small></td><td>' + num(x.px, 3) + '</td><td>' + num(x.mp, 2) + '</td><td>' + num(x.flip, 2) +
+                return '<tr><td>' + day(x.d) + '<small>' + x.sym + '</small></td><td>' + num(x.px, PD) + '</td><td>' + num(x.mp, KD) + '</td><td>' + num(x.flip, KD) +
                     '</td><td class="' + cls(x.gex) + '">' + num(m(x.gex), 1) + '</td><td>' + num(p(x.iv), 1) + '%</td><td>' + (x.hv == null ? '—' : num(p(x.hv), 1) + '%') +
                     '</td><td>' + sgn(p(x.rr), 1) + '</td><td>' + num(x.pc, 2) + '</td></tr>';
             }).join('');

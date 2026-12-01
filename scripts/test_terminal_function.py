@@ -211,10 +211,14 @@ class Handler(unittest.TestCase):
                 self.assertEqual((body["result"], "data" in body), ("expired", False))
             # Neither the bot nor the bucket is asked for a visitor without a session.
             self.assertEqual(ask, [])
-            for market in ("CL", "../subscribers/x", None, ["NG"]):
+            for market in ("BT", "../subscribers/x", None, ["NG"]):
                 status, body = call({"session": session, "market": market})
                 self.assertEqual((body["result"], "data" in body), ("unknown", False))
             self.assertEqual(ask, [])
+
+    def test_markets_are_the_ones_that_are_built(self):
+        import build_terminal_options
+        self.assertEqual(tf.OPTIONS_MARKETS, build_terminal_options.TICKERS)
 
     def test_options_before_the_first_upload(self):
         got = tf.options(tf.make_session(SESSION, 42, NOW), "NG", NOW, FakeBucket(), lambda user_id: ACTIVE, SESSION)
