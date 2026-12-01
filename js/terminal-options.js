@@ -18,8 +18,8 @@
         CL: { name: ['Нефть', 'Crude oil'], pd: 2, kd: 2, step: 0.5 },
         GC: { name: ['Золото', 'Gold'], pd: 1, kd: 0, step: 5 },
         SI: { name: ['Серебро', 'Silver'], pd: 3, kd: 2, step: 0.25 },
-        CC: { name: ['Какао', 'Cocoa'], pd: 0, kd: 0, step: 50 },
-        KC: { name: ['Кофе', 'Coffee'], pd: 2, kd: 1, step: 2.5 }
+        CC: { name: ['Какао', 'Cocoa'], venue: 'ICE', pd: 0, kd: 0, step: 50 },
+        KC: { name: ['Кофе', 'Coffee'], venue: 'ICE', pd: 2, kd: 1, step: 2.5 }
     };
     // The market is in the address, ?m=CL; an unknown or missing code opens the first one.
     var MARKET = (/[?&]m=([A-Z]{2})(&|$)/.exec(location.search) || [])[1];
@@ -80,6 +80,7 @@
     document.title = NAME + ' (' + MARKET + '): ' + document.title.charAt(0).toLowerCase() + document.title.slice(1);
     $('od-kicker').textContent = MARKET + ' · ' + $('od-kicker').textContent;
     $('od-name').textContent = NAME + ': ' + $('od-name').textContent.toLowerCase();
+    $('od-venue').textContent = M.venue || 'CME';
     $('od-markets').innerHTML = Object.keys(MARKETS).map(function (code) {
         return '<a' + (code === MARKET ? ' class="on" aria-current="page"' : '') + ' href="?m=' + code + '" title="' +
             MARKETS[code].name[EN ? 1 : 0] + '">' + code + '</a>';
@@ -106,6 +107,8 @@
             if (!response.ok) throw new Error('unavailable');
             return response.json();
         }).then(function (answer) {
+            // A market the function does not serve yet: the page is ahead of the function.
+            if (answer.result === 'unknown') return root.setAttribute('data-state', 'empty');
             if (answer.result === 'expired') session(true);
             // An ended subscription or session: the sign-in page says what happened.
             if (answer.result !== 'ok' || !answer.access.active) return location.replace(HOME);
