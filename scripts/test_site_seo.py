@@ -1,5 +1,6 @@
 """Checks of what search engines and AI crawlers read: head tags, sitemap.xml and the /next/ redirects."""
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -18,6 +19,15 @@ def read(address):
 
 def head(address):
     return read(address).split("</head>", 1)[0]
+
+
+def structured(address, kind):
+    """The only JSON-LD block of the given type in the head of a page."""
+    blocks = [json.loads(block) for block in
+              re.findall(r'<script type="application/ld\+json">(.*?)</script>', head(address), re.S)]
+    found = [block for block in blocks if block["@type"] == kind]
+    assert len(found) == 1, (address, kind, len(found))
+    return found[0]
 
 
 class IndexedPagesTest(unittest.TestCase):
@@ -42,6 +52,28 @@ class IndexedPagesTest(unittest.TestCase):
                            'name="twitter:card"', 'application/ld+json', '"@type": "Person"'):
                 self.assertIn(marker, html, address)
             self.assertIn("cloudflareinsights", read(address))
+
+    def test_home_names_the_project_and_its_author(self):
+        for address in ("/", "/en/"):
+            person, site = structured(address, "Person"), structured(address, "WebSite")
+            self.assertEqual(site["url"], SITE + "/")
+            self.assertEqual(site["name"], "InvestroLog × DataMatrix")
+            self.assertEqual(site["author"], {"@id": person["@id"]})
+            self.assertGreater(len(site["description"]), 50)
+        self.assertNotRegex(structured("/en/", "WebSite")["description"], "[а-яё]")
+
+    def test_breadcrumbs_lead_from_the_home_page_to_the_page(self):
+        for ru in INDEXED[1:]:
+            for prefix in ("", "/en"):
+                address = prefix + ru
+                with self.subTest(address=address):
+                    items = structured(address, "BreadcrumbList")["itemListElement"]
+                    self.assertEqual([item["position"] for item in items], list(range(1, len(items) + 1)))
+                    self.assertEqual(items[0]["item"], f"{SITE}{prefix}/")
+                    self.assertEqual(items[-1]["item"], SITE + address)
+                    self.assertTrue(all(item["name"].strip() for item in items))
+                    if prefix:
+                        self.assertNotRegex(" ".join(item["name"] for item in items), "[а-яё]")
 
     def test_no_page_links_to_the_old_addresses(self):
         for path in ROOT.rglob("*.html"):

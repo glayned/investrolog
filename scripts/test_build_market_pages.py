@@ -97,7 +97,9 @@ class BuildTest(unittest.TestCase):
             address = "/" + path[: -len("index.html")]
             self.assertTrue(f'<link href="https://investrolog.pro{address}" rel="canonical"/>' in page, path)
             # the only script is the inline theme switch of the head
-            self.assertTrue(page.count("<script") == 1 and "<script src" not in page, path)
+            # The theme script and the breadcrumb markup, which is data and not code
+            self.assertTrue(page.count("<script") == 2 and "<script src" not in page, path)
+            self.assertEqual(page.count('<script type="application/ld+json">'), 1, path)
 
     def test_languages(self):
         pages = self.build((1, 1, 1, 1, 0))

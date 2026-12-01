@@ -73,7 +73,7 @@ def render_english(source, locale, own):
             '<meta content="https://investrolog.pro/og.jpg" name="twitter:image"/>',
             '<meta content="https://investrolog.pro/og-en.jpg" name="twitter:image"/>',
         ),
-        ('"url": "https://investrolog.pro/"', '"url": "https://investrolog.pro/en/"'),
+        ('"url": "https://investrolog.pro/",\n      "sameAs"', '"url": "https://investrolog.pro/en/",\n      "sameAs"'),
         ('"name": "Дмитрий Мальцев"', '"name": "Dmitry Maltsev"'),
         (
             '"alternateName": [\n        "Dmitry Maltsev",',
@@ -113,6 +113,8 @@ def render_english(source, locale, own):
             f'<meta content="{locale["og_description"]}" name="twitter:description"/>',
         '"description": "Дмитрий Мальцев — трейдер-исследователь, Python-разработчик и автор проекта InvestroLog × DataMatrix."':
             f'"description": "{locale["person_description"]}"',
+        '"description": "Открытая матрица согласия по шести сырьевым рынкам: пять независимых слоёв данных — позиционирование COT, опционы, сентимент, поток объёма и уровни. Исследовательский проект Дмитрия Мальцева."':
+            '"description": "An open consensus matrix for six commodity markets: five independent data layers — COT positioning, options, sentiment, volume flow and levels. A research project by Dmitry Maltsev."',
         '"jobTitle": "Трейдер-исследователь, Python-разработчик, AI Automation Specialist"':
             f'"jobTitle": "{locale["job_title"]}"',
     }
