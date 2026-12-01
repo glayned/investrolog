@@ -114,6 +114,21 @@ class Publish(unittest.TestCase):
             self.assertFalse(umo.publish_private(db))
         network.assert_not_called()
 
+    def test_public_layers_are_written_when_the_private_build_fails(self):
+        db = make_db()
+        db.execute("DROP TABLE oi_history")
+        source = dict.fromkeys(
+            ("OPTIONS_DB_S3_BUCKET", "OPTIONS_DB_S3_ACCESS_KEY_ID", "OPTIONS_DB_S3_SECRET_ACCESS_KEY"), "x")
+        with mock.patch.dict(os.environ, {**self.KEYS, **source}, clear=True), \
+                mock.patch.multiple(umo, prune=mock.DEFAULT, download=mock.DEFAULT, read_moves=mock.DEFAULT,
+                                    build_layers=mock.DEFAULT, build_moves=mock.DEFAULT,
+                                    write_layers=mock.DEFAULT, write_moves=mock.DEFAULT) as parts, \
+                mock.patch("sqlite3.connect", return_value=db), mock.patch("urllib.request.urlopen") as network:
+            self.assertEqual(umo.main(), 1)
+        parts["write_layers"].assert_called_once_with(parts["build_layers"].return_value)
+        parts["write_moves"].assert_called_once_with(parts["build_moves"].return_value)
+        network.assert_not_called()
+
     def test_without_keys_nothing_is_sent(self):
         with mock.patch.dict(os.environ, {}, clear=True), mock.patch("urllib.request.urlopen") as network:
             self.assertTrue(umo.publish_private(make_db()))

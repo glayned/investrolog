@@ -134,6 +134,11 @@
             at = i;
             cursors.forEach(function (q) { if (i >= 0) { q.cur.setAttribute('x1', q.X(i)); q.cur.setAttribute('x2', q.X(i)); } q.cur.style.opacity = i < 0 ? 0 : 1; });
             readout(i < 0 ? L : view[i]);
+            // For a screen reader the charts are one slider over the sessions.
+            var box = $('od-charts');
+            box.setAttribute('aria-valuemax', view.length - 1);
+            box.setAttribute('aria-valuenow', i < 0 ? view.length - 1 : i);
+            box.setAttribute('aria-valuetext', $('od-readout').textContent);
         }
         function readout(x) {
             $('od-readout').innerHTML = '<b>' + day(x.d) + '</b> · ' + x.sym + ' · ' + T.price.toLowerCase() + ' <b>' + num(x.px, 3) + '</b> · Max Pain <b>' + num(x.mp, 2) +
@@ -204,7 +209,7 @@
                 svg.addEventListener('mousemove', move); svg.addEventListener('touchmove', move, { passive: true });
                 svg.addEventListener('mouseleave', function () { point(-1); });
             });
-            readout(L);
+            point(-1);
         }
         $('od-range').addEventListener('click', function (e) {
             if (!e.target.dataset.n) return;
