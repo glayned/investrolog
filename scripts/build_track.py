@@ -50,7 +50,7 @@ TEXT = {
         "title": "Журнал согласия: что рынок делал после сигнала — InvestroLog × DataMatrix",
         "description": (
             "Каждый эпизод согласия слоёв матрицы и изменение рынка после него через 1 и 5 торговых дней. "
-            "Доля попаданий публикуется с 30 эпизодов, с погрешностью."
+            "Доля попаданий публикуется с 30 эпизодов, с доверительным диапазоном."
         ),
         "kicker": "Журнал · проверка согласия",
         "h1": "Журнал согласия",
@@ -68,10 +68,10 @@ TEXT = {
         "mean": "средний ход в сторону сигнала",
         "progress": lambda n: f"До расчёта доли попаданий: {n} из {MIN_EPISODES} эпизодов с итогом за 5 дней",
         "threshold": (
-            f"Доля появится с {MIN_EPISODES} эпизодов и будет показана с погрешностью: на нескольких эпизодах процент "
+            f"Доля появится с {MIN_EPISODES} эпизодов и будет показана с доверительным диапазоном: на нескольких эпизодах процент "
             "ничего не значит. Главный срок — 5 дней: в согласии всегда участвуют слои, рассчитанные на дни и недели."
         ),
-        "margin": "± — погрешность доли в процентных пунктах при доверии 95%; она сужается по мере накопления эпизодов.",
+        "margin": "Рядом с долей — диапазон, в котором она лежит с доверием 95%; он сужается по мере накопления эпизодов.",
         "table_kicker": "Эпизоды согласия",
         "table": "Эпизоды согласия и изменение рынка после них",
         "cols": ("Начало", "Рынок", "Сигнал", "Слои", "Держалось"),
@@ -106,7 +106,7 @@ TEXT = {
         "title": "Consensus journal: what the market did after the signal — InvestroLog × DataMatrix",
         "description": (
             "Every consensus episode of the matrix layers and the market change after it over 1 and 5 trading days. "
-            "The hit rate is published from 30 episodes, with its margin of error."
+            "The hit rate is published from 30 episodes, with its confidence range."
         ),
         "kicker": "Journal · consensus check",
         "h1": "Consensus journal",
@@ -124,11 +124,11 @@ TEXT = {
         "mean": "average move with the signal",
         "progress": lambda n: f"Until the hit rate: {n} of {MIN_EPISODES} episodes with a 5-day result",
         "threshold": (
-            f"The rate appears from {MIN_EPISODES} episodes and comes with its margin of error: over a few episodes a "
+            f"The rate appears from {MIN_EPISODES} episodes and comes with its confidence range: over a few episodes a "
             "percentage means nothing. The main horizon is 5 days: consensus always includes layers built for days "
             "and weeks."
         ),
-        "margin": "± is the margin of error of the rate in percentage points at 95% confidence; it narrows as episodes accumulate.",
+        "margin": "Next to the rate is the range it lies in at 95% confidence; it narrows as episodes accumulate.",
         "table_kicker": "Consensus episodes",
         "table": "Consensus episodes and the market change after them",
         "cols": ("Start", "Market", "Signal", "Layers", "Held"),
@@ -225,16 +225,19 @@ def outcome(episode, sessions, horizon):
 
 
 def summary(results):
-    """Counts of one horizon; the rate and its 95% margin only from MIN_EPISODES finished outcomes."""
+    """Counts of one horizon; the rate and its 95% interval only from MIN_EPISODES finished outcomes."""
     done = [value for status, value in results if status == "done"]
     hits = sum(value > 0 for value in done)
     stats = {"done": len(done), "hits": hits, "wait": sum(status == "wait" for status, _ in results)}
     if len(done) >= MIN_EPISODES:
         share = hits / len(done)
         stats["rate"] = round(share * 100)
-        # Half-width of the Wilson interval: unlike the plain approximation it is not zero at 0% and 100%
+        # Wilson interval: unlike the plain approximation it has a width at 0% and 100% and stays inside 0–100
         n, z = len(done), 1.96
-        stats["margin"] = math.ceil(z * math.sqrt(share * (1 - share) / n + z * z / (4 * n * n)) / (1 + z * z / n) * 100)
+        centre = (share + z * z / (2 * n)) / (1 + z * z / n)
+        half = z * math.sqrt(share * (1 - share) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+        stats["low"] = max(0, round((centre - half) * 100))
+        stats["high"] = min(100, round((centre + half) * 100))
         stats["mean"] = round(sum(done) / len(done), 2)
     return stats
 
@@ -261,7 +264,7 @@ def horizon_stat(stats, horizon, lang):
     main = horizon == HORIZONS[-1]
     if "rate" in stats:
         label += f" · {t['of'](stats['hits'], stats['done'])}"
-        number = f'{stats["rate"]}% <small>± {stats["margin"]}</small>'
+        number = f'{stats["rate"]}% <small>{stats["low"]}–{stats["high"]}%</small>'
         return stat(number, label, f"{t['mean']} {percent(stats['mean'], lang)}", main)
     if stats["wait"]:
         label += f" · {t['pending'](stats['wait'])}"

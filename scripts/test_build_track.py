@@ -108,20 +108,25 @@ class SummaryTest(unittest.TestCase):
         stats = bt.summary([("done", 1.0)] * 20 + [("done", -1.0)] * 9 + [("wait", 2), ("void", None)])
         self.assertEqual(stats, {"done": 29, "hits": 20, "wait": 1})
 
-    def test_rate_margin_and_mean_from_the_threshold(self):
+    def test_rate_interval_and_mean_from_the_threshold(self):
         stats = bt.summary([("done", 2.0)] * 18 + [("done", -1.0)] * 12)
-        self.assertEqual((stats["rate"], stats["margin"], stats["mean"]), (60, 17, 0.8))
+        self.assertEqual((stats["rate"], stats["low"], stats["high"], stats["mean"]), (60, 42, 75, 0.8))
 
     def test_a_flat_result_is_not_a_hit(self):
         self.assertEqual(bt.summary([("done", 0.0)])["hits"], 0)
 
-    def test_margin_is_never_zero(self):
-        for value in (1.0, -1.0):
-            self.assertEqual(bt.summary([("done", value)] * 30)["margin"], 6)
+    def test_interval_has_a_width_at_the_extremes_and_stays_in_range(self):
+        hit, miss = bt.summary([("done", 1.0)] * 30), bt.summary([("done", -1.0)] * 30)
+        self.assertEqual((hit["low"], hit["high"]), (89, 100))
+        self.assertEqual((miss["low"], miss["high"]), (0, 11))
 
-    def test_margin_narrows_with_more_episodes(self):
-        margins = [bt.summary([("done", 1.0), ("done", -1.0)] * n)["margin"] for n in (15, 25, 50)]
-        self.assertEqual(margins, [17, 14, 10])
+    def test_interval_narrows_with_more_episodes(self):
+        widths = []
+        for n in (15, 25, 50):
+            stats = bt.summary([("done", 1.0), ("done", -1.0)] * n)
+            widths.append(stats["high"] - stats["low"])
+        self.assertEqual(widths, sorted(widths, reverse=True))
+        self.assertEqual(widths[-1], 20)
 
 
 class PagesTest(unittest.TestCase):
@@ -149,7 +154,7 @@ class PagesTest(unittest.TestCase):
         signals = [BULL if n % 2 == 0 else NONE for n in range(70)]
         moves = {"NG": {weekday(n).isoformat(): 1.0 for n in range(80)}}
         ru = self.build(archive(NG=signals), moves)["track/index.html"]
-        self.assertIn('100% <small>± 5</small>', ru)
+        self.assertIn('100% <small>90–100%</small>', ru)
         self.assertNotIn('class="tk-wait"', ru)
         self.assertIn("средний ход в сторону сигнала", ru)
 
