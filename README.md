@@ -80,6 +80,15 @@ One run sends at most 100 letters (it draws from the daily counter of the signup
 confirmations keep a share of the Postbox day) and stops before the function timeout; a second run on the same
 weekend (the timer ticks on Saturday and on Sunday) sends the rest.
 
+`scripts/terminal_function.py` signs a DiTrade Terminal subscriber in to the private section `/terminal/`
+(`js/terminal.js`). The site sells nothing: the bot (glayned/termbot) hands a subscriber a one-time link, the page
+posts its token to this function (`terminal-login`, public), and the function asks the bot's
+`/site/subscription` what the subscription covers, on every request. It is released together with
+`subscribe_function.py` (it imports it). Settings: `SUBSCRIBERS_BUCKET` (used one-time links are marked in
+`limits/logins/`), `SITE_SHARED_SECRET` (the same value as in the bot), `SESSION_SECRET` (changing it signs
+everyone out), `BOT_API_URL` (the bot's API Gateway). After the first release put the function address into
+`API` in `js/terminal.js`; until then the page only explains how to sign in.
+
 `next/archive/YYYY-MM-DD.json` is the matrix as the page showed it at 22:00 UTC of that trading day:
 the side of every layer per market, the consensus and the VIX regime, without the notes.
 `sync-layers.yml` rewrites the file of the current day on every run; after the cut-off it is final.

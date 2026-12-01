@@ -1,0 +1,87 @@
+/* Private section: sign-in with a one-time link from the Telegram bot.
+   The function behind API is scripts/terminal_function.py. */
+(function () {
+    'use strict';
+
+    // The address of the `terminal-login` cloud function; empty until it is released.
+    var API = '';
+    var KEY = 'ms-terminal-session';
+    var root = document.getElementById('terminal');
+    if (!root) return;
+
+    function show(state, access) {
+        var until = access && access.expires_at ? new Date(access.expires_at) : null;
+        var text = until && !isNaN(until) ?
+            (document.documentElement.lang === 'en' ?
+                until.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) :
+                until.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })) : '';
+        root.querySelectorAll('[data-until]').forEach(function (el) { el.textContent = text; });
+        root.setAttribute('data-state', state);
+    }
+
+    function stored(value) {
+        try {
+            if (value === undefined) return localStorage.getItem(KEY);
+            if (value) localStorage.setItem(KEY, value); else localStorage.removeItem(KEY);
+        } catch (e) { /* private mode: the session lasts for this page only */ }
+        return null;
+    }
+
+    function ask(action, payload) {
+        if (!API) return Promise.reject(new Error('not released'));
+        return fetch(API + '?action=' + action, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            referrerPolicy: 'no-referrer'
+        }).then(function (response) {
+            if (!response.ok) throw new Error('unavailable');
+            return response.json();
+        });
+    }
+
+    function settle(answer, missing) {
+        if (answer.result !== 'ok') {
+            stored('');
+            return show(missing);
+        }
+        if (answer.session) stored(answer.session);
+        show(answer.access.active ? 'ok' : 'ended', answer.access);
+    }
+
+    function start() {
+        show('loading');
+        var match = /^#login=([\w.-]+)$/.exec(location.hash);
+        if (match) {
+            // The token leaves the address bar at once: it must not stay in history or be copied with the link.
+            history.replaceState(null, '', location.pathname);
+            return ask('login', { token: match[1] }).then(function (answer) {
+                // A link opened twice by someone already signed in falls back to their session.
+                if (answer.result !== 'ok' && stored()) return resume();
+                settle(answer, 'expired');
+            }).catch(function () { pending = match[1]; show('down'); });
+        }
+        return resume();
+    }
+
+    function resume() {
+        var session = stored();
+        if (!session) return show('guest');
+        return ask('session', { session: session })
+            .then(function (answer) { settle(answer, 'guest'); })
+            .catch(function () { show('down'); });
+    }
+
+    var pending = null;
+    root.addEventListener('click', function (event) {
+        if (event.target.closest('[data-logout]')) {
+            stored('');
+            show('guest');
+        } else if (event.target.closest('[data-retry]')) {
+            if (pending) { location.hash = 'login=' + pending; pending = null; }
+            start();
+        }
+    });
+
+    start();
+})();
