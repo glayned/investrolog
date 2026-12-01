@@ -372,6 +372,30 @@ def breadcrumbs(lang, trail):
     return json.dumps(markup, ensure_ascii=False).replace("</", "<\\/")
 
 
+def preview(lang, title, description, address):
+    """Link preview tags (Open Graph, Twitter) with the picture of the home page in the page's language."""
+    locale, other = ("ru_RU", "en_US") if lang == "ru" else ("en_US", "ru_RU")
+    image = f'{SITE}/{"og" if lang == "ru" else "og-en"}.jpg'
+    alt = f'InvestroLog × DataMatrix — {"Дмитрий Мальцев" if lang == "ru" else "Dmitry Maltsev"}'
+    return (
+        f'<meta content="{esc(title)}" property="og:title"/>',
+        f'<meta content="{esc(description)}" property="og:description"/>',
+        '<meta content="website" property="og:type"/>',
+        f'<meta content="{SITE}{address}" property="og:url"/>',
+        f'<meta content="{locale}" property="og:locale"/>',
+        f'<meta content="{other}" property="og:locale:alternate"/>',
+        '<meta content="InvestroLog × DataMatrix" property="og:site_name"/>',
+        f'<meta content="{image}" property="og:image"/>',
+        '<meta content="1200" property="og:image:width"/>',
+        '<meta content="630" property="og:image:height"/>',
+        f'<meta content="{alt}" property="og:image:alt"/>',
+        '<meta content="summary_large_image" name="twitter:card"/>',
+        f'<meta content="{esc(title)}" name="twitter:title"/>',
+        f'<meta content="{esc(description)}" name="twitter:description"/>',
+        f'<meta content="{image}" name="twitter:image"/>',
+    )
+
+
 def document(lang, title, description, path, head_links, body, robots=None, trail=None):
     """A page in the shell of the market pages; `path` is the Russian address, the English one adds /en.
 
@@ -398,6 +422,7 @@ def document(lang, title, description, path, head_links, body, robots=None, trai
         f'<link href="{SITE}{path}" hreflang="ru" rel="alternate"/>',
         f'<link href="{SITE}/en{path}" hreflang="en" rel="alternate"/>',
         f'<link href="{SITE}{path}" hreflang="x-default" rel="alternate"/>',
+        *preview(lang, title, description, own),
         f'<script type="application/ld+json">{breadcrumbs(lang, trail)}</script>',
         *head_links,
         '<link href="/favicon.ico" rel="icon" sizes="48x48"/>',
