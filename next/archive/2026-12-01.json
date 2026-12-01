@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "date": "2026-12-01",
-  "captured_at": "2026-12-01T08:06:14Z",
+  "captured_at": "2026-12-01T08:25:52Z",
   "layers": {
     "cot": {
       "votes": true,
-      "report_date": "2026-11-17"
+      "report_date": "2026-11-24"
     },
     "options": {
       "votes": true,
@@ -43,7 +43,7 @@
       "cells": {
         "cot": {
           "signal": 1,
-          "metric": "p1"
+          "metric": "p0"
         },
         "options": {
           "signal": 1,
@@ -52,8 +52,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "быки 64%",
-            "en": "bulls 64%"
+            "ru": "медведи 54%",
+            "en": "bears 54%"
           }
         },
         "flow": {
@@ -89,7 +89,7 @@
       "cells": {
         "cot": {
           "signal": 1,
-          "metric": "p6"
+          "metric": "p5"
         },
         "options": {
           "signal": -1,
@@ -98,8 +98,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "медведи 57%",
-            "en": "bears 57%"
+            "ru": "быки 54%",
+            "en": "bulls 54%"
           }
         },
         "flow": {
@@ -135,7 +135,7 @@
       "cells": {
         "cot": {
           "signal": 0,
-          "metric": "p47"
+          "metric": "p44"
         },
         "options": {
           "signal": -1,
@@ -144,8 +144,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "быки 55%",
-            "en": "bulls 55%"
+            "ru": "быки 56%",
+            "en": "bulls 56%"
           }
         },
         "flow": {
@@ -181,7 +181,7 @@
       "cells": {
         "cot": {
           "signal": 1,
-          "metric": "p13"
+          "metric": "p11"
         },
         "options": {
           "signal": -1,
@@ -190,8 +190,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "медведи 87%",
-            "en": "bears 87%"
+            "ru": "медведи 70%",
+            "en": "bears 70%"
           }
         },
         "flow": {
@@ -227,7 +227,7 @@
       "cells": {
         "cot": {
           "signal": 1,
-          "metric": "p9"
+          "metric": "p12"
         },
         "options": {
           "signal": 0,
@@ -269,7 +269,7 @@
       "cells": {
         "cot": {
           "signal": 1,
-          "metric": "p14"
+          "metric": "p13"
         },
         "options": {
           "signal": 0,
