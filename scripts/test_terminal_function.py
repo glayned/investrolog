@@ -170,7 +170,7 @@ class Handler(unittest.TestCase):
             self.assertEqual(json.loads(sub.handler(late, context)["body"])["result"], "ok")
             again = dict(event, queryStringParameters={"action": "session"},
                          body=json.dumps({"session": first["session"]}))
-            self.assertEqual(json.loads(tf.handler(again, context)["body"])["access"], first["access"])
+            self.assertEqual(json.loads(sub.handler(again, context)["body"])["access"], first["access"])
 
     def test_unknown_and_invalid(self):
         self.assertEqual(self.call("login", "{}", method="GET")[0], 404)
