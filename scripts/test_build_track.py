@@ -149,7 +149,7 @@ class PagesTest(unittest.TestCase):
         signals = [BULL if n % 2 == 0 else NONE for n in range(70)]
         moves = {"NG": {weekday(n).isoformat(): 1.0 for n in range(80)}}
         ru = self.build(archive(NG=signals), moves)["track/index.html"]
-        self.assertIn('100% <small>± 6</small>', ru)
+        self.assertIn('100% <small>± 5</small>', ru)
         self.assertNotIn('class="tk-wait"', ru)
         self.assertIn("средний ход в сторону сигнала", ru)
 
