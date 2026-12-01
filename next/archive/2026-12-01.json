@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-01",
-  "captured_at": "2026-12-01T04:25:54Z",
+  "captured_at": "2026-12-01T04:54:23Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -9,7 +9,7 @@
     },
     "options": {
       "votes": true,
-      "report_date": "2026-11-27"
+      "report_date": "2026-11-30"
     },
     "sentiment": {
       "votes": true,
@@ -29,7 +29,7 @@
     },
     "vol": {
       "votes": false,
-      "report_date": "2026-11-27"
+      "report_date": "2026-11-30"
     }
   },
   "regime": {
@@ -47,7 +47,7 @@
         },
         "options": {
           "signal": 1,
-          "metric": "RR p96"
+          "metric": "RR p98"
         },
         "sentiment": {
           "signal": 0,
@@ -73,7 +73,7 @@
         },
         "vol": {
           "level": 2,
-          "metric": "IV p89"
+          "metric": "IV p88"
         }
       },
       "consensus": {
@@ -119,7 +119,7 @@
         },
         "vol": {
           "level": 0,
-          "metric": "IV p13"
+          "metric": "IV p9"
         }
       },
       "consensus": {
@@ -139,7 +139,7 @@
         },
         "options": {
           "signal": -1,
-          "metric": "RR p4"
+          "metric": "RR p11"
         },
         "sentiment": {
           "signal": 0,
@@ -168,7 +168,7 @@
         },
         "vol": {
           "level": 2,
-          "metric": "IV p97"
+          "metric": "IV p96"
         }
       },
       "consensus": {
@@ -188,7 +188,7 @@
         },
         "options": {
           "signal": -1,
-          "metric": "RR p11"
+          "metric": "RR p12"
         },
         "sentiment": {
           "signal": 0,
@@ -217,7 +217,7 @@
         },
         "vol": {
           "level": 2,
-          "metric": "IV p98"
+          "metric": "IV p95"
         }
       },
       "consensus": {
@@ -237,7 +237,7 @@
         },
         "options": {
           "signal": 0,
-          "metric": "RR p68"
+          "metric": "RR p54"
         },
         "sentiment": {
           "signal": -1
@@ -259,7 +259,7 @@
         },
         "vol": {
           "level": 0,
-          "metric": "IV p14"
+          "metric": "IV p23"
         }
       },
       "consensus": {
@@ -279,7 +279,7 @@
         },
         "options": {
           "signal": 0,
-          "metric": "RR p43"
+          "metric": "RR p49"
         },
         "sentiment": null,
         "flow": {
@@ -296,7 +296,7 @@
         },
         "vol": {
           "level": 0,
-          "metric": "IV p13"
+          "metric": "IV p21"
         }
       },
       "consensus": {
