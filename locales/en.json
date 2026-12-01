@@ -1,8 +1,9 @@
 {
-  "title": "InvestroLog × DataMatrix — Trading Research & Market Analytics",
-  "description": "InvestroLog × DataMatrix by Dmitry Maltsev: COT positioning, options, volatility, natural gas, sentiment, market alerts and AI-assisted trading analytics.",
-  "og_title": "InvestroLog × DataMatrix — Trading Research & Market Analytics",
-  "og_description": "A modular trading research system for COT positioning, options, volatility, market alerts, sentiment and AI-assisted analysis.",
+  "title": "InvestroLog × DataMatrix — consensus matrix for commodity markets",
+  "description": "An open consensus matrix for six markets: natural gas, crude oil, gold, silver, cocoa, coffee. Seven data layers — COT, options, sentiment, volume flow, levels. By Dmitry Maltsev.",
+  "og_title": "InvestroLog × DataMatrix — consensus matrix for commodity markets",
+  "og_description": "An open consensus matrix for six markets: natural gas, crude oil, gold, silver, cocoa, coffee. Seven data layers — COT, options, sentiment, volume flow, levels. By Dmitry Maltsev.",
+  "og_image_alt": "InvestroLog × DataMatrix — Dmitry Maltsev",
   "person_description": "Dmitry Maltsev is a trader-researcher, Python developer and creator of InvestroLog × DataMatrix.",
   "job_title": "Trader-Researcher, Python Developer, AI Automation Specialist",
   "replacements": {

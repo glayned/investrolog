@@ -97,19 +97,19 @@ def render_english(source, locale, own):
         html = replace_once(html, source_text, target_text)
 
     metadata_replacements = {
-        '<title>InvestroLog × DataMatrix — Dmitry Maltsev</title>':
+        '<title>InvestroLog × DataMatrix — матрица согласия по сырьевым рынкам</title>':
             f'<title>{locale["title"]}</title>',
-        '<meta content="InvestroLog × DataMatrix — исследовательский проект Дмитрия Мальцева: торговая система из модулей — COT, опционы и волатильность, алерты, Market Desk, сентимент, AI-ассистент. Python-разработка и AI-автоматизация рыночного анализа." name="description"/>':
+        '<meta content="Открытая матрица согласия по шести рынкам: газ, нефть, золото, серебро, какао, кофе. Семь слоёв данных — COT, опционы, сентимент, поток объёма, уровни. Проект Дмитрия Мальцева." name="description"/>':
             f'<meta content="{locale["description"]}" name="description"/>',
-        '<meta content="InvestroLog × DataMatrix — Дмитрий Мальцев" property="og:title"/>':
+        '<meta content="InvestroLog × DataMatrix — матрица согласия по сырьевым рынкам" property="og:title"/>':
             f'<meta content="{locale["og_title"]}" property="og:title"/>',
-        '<meta content="Торговая система из модулей: COT, опционы, волатильность, алерты, сентимент. Python и AI-автоматизация рыночного анализа." property="og:description"/>':
+        '<meta content="Открытая матрица согласия по шести рынкам: газ, нефть, золото, серебро, какао, кофе. Семь слоёв данных — COT, опционы, сентимент, поток объёма, уровни. Проект Дмитрия Мальцева." property="og:description"/>':
             f'<meta content="{locale["og_description"]}" property="og:description"/>',
         '<meta content="InvestroLog × DataMatrix — Дмитрий Мальцев" property="og:image:alt"/>':
-            f'<meta content="{locale["og_title"]}" property="og:image:alt"/>',
-        '<meta content="InvestroLog × DataMatrix — Дмитрий Мальцев" name="twitter:title"/>':
+            f'<meta content="{locale["og_image_alt"]}" property="og:image:alt"/>',
+        '<meta content="InvestroLog × DataMatrix — матрица согласия по сырьевым рынкам" name="twitter:title"/>':
             f'<meta content="{locale["og_title"]}" name="twitter:title"/>',
-        '<meta content="Торговая система из модулей: COT, опционы, волатильность, алерты, сентимент. Python и AI-автоматизация рыночного анализа." name="twitter:description"/>':
+        '<meta content="Открытая матрица согласия по шести рынкам: газ, нефть, золото, серебро, какао, кофе. Семь слоёв данных — COT, опционы, сентимент, поток объёма, уровни. Проект Дмитрия Мальцева." name="twitter:description"/>':
             f'<meta content="{locale["og_description"]}" name="twitter:description"/>',
         '"description": "Дмитрий Мальцев — трейдер-исследователь, Python-разработчик и автор проекта InvestroLog × DataMatrix."':
             f'"description": "{locale["person_description"]}"',
