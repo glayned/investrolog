@@ -7,7 +7,7 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <meta content="dark light" name="color-scheme"/>
 <meta content="#080808" name="theme-color"/>
-<title>Нат газ (NG): опционы — закрытый раздел — InvestroLog × DataMatrix</title>
+<title>Опционы — закрытый раздел — InvestroLog × DataMatrix</title>
 <meta content="noindex, nofollow" name="robots"/>
 <meta content="no-referrer" name="referrer"/>
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
@@ -17,17 +17,18 @@
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
 <link href="/css/matrix.css?v=5" rel="stylesheet"/>
-<link href="/css/terminal-options.css?v=2" rel="stylesheet"/>
+<link href="/css/terminal-options.css?v=3" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
-<main class="mh od" data-market="NG" data-state="loading" id="options">
+<main class="mh od" data-state="loading" id="options">
 <nav class="policy-nav">
 <a href="/terminal/">← Закрытый раздел</a>
 <span class="od-access"><i></i>Терминал · доступ до <span id="od-until"></span></span>
 </nav>
-<span class="cmx-detail-kicker">NG · опционы · закрытый раздел</span>
-<h1 class="mh-title"><span>Нат газ: опционы</span><span class="cmx-state od-on-ok" id="od-regime"></span></h1>
+<nav aria-label="Рынок" class="od-markets" id="od-markets"></nav>
+<span class="cmx-detail-kicker" id="od-kicker">опционы · закрытый раздел</span>
+<h1 class="mh-title"><span id="od-name">Опционы</span><span class="cmx-state od-on-ok" id="od-regime"></span></h1>
 <p class="od-on-loading" role="status">Загружаем данные…</p>
 <p class="od-on-empty">Данные по этому рынку ещё не выгружены. Загляните позже.</p>
 <div class="od-on-down">
@@ -60,6 +61,6 @@
 <span class="footer-tagline">Трейдинг, словно симфония чисел.</span>
 </footer>
 </div>
-<script src="/js/terminal-options.js?v=4"></script>
+<script src="/js/terminal-options.js?v=5"></script>
 </body>
 </html>

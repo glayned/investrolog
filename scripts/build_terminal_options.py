@@ -18,7 +18,7 @@ only: nothing here is written to the repository.
 import update_matrix_options as layers
 
 # Markets with a page. The function refuses any other code.
-TICKERS = ("NG",)
+TICKERS = ("NG", "CL", "GC", "SI", "CC", "KC")
 
 
 def key(ticker):
