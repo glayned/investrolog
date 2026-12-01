@@ -24,7 +24,7 @@ header { align-items: flex-start; gap: 24px; }
 
 /* The typed logo code lies over the header instead of widening the logo, so the menu stays in place */
 @media (min-width: 1041px) {
-    .code-text { position: absolute; top: 0; left: 0; }
+    .code-text { position: absolute; top: 0; left: 0; pointer-events: none; }
 }
 
 /* ── Terminal beacon: a light running along the border ── */
@@ -187,5 +187,7 @@ header { align-items: flex-start; gap: 24px; }
     .today-name { display: none; }
 }
 
-/* Matrix legend: the two links stay on one line */
-.cmx-legend-links { white-space: nowrap; }
+/* Matrix legend: the two links stay on one line where the legend is wide enough for them */
+@media (min-width: 769px) {
+    .cmx-legend-links { white-space: nowrap; }
+}
