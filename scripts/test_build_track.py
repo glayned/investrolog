@@ -149,6 +149,13 @@ class PagesTest(unittest.TestCase):
         self.assertNotIn('class="tk-wait"', ru)
         self.assertIn("средний ход в сторону сигнала", ru)
 
+    def test_history_is_never_cut_off(self):
+        length = bmp.MAX_DAYS + 40
+        pages = self.build(archive(NG=[BULL] * 3 + [NONE] * (length - 3)), {})
+        self.assertIn(f"track/{weekday(0).isoformat()}/index.html", pages)
+        self.assertIn(f'href="/track/{weekday(0).isoformat()}/"', pages["track/index.html"])
+        self.assertIn(f'<span class="tk-num">{length}</span>', pages["track/index.html"])
+
     def test_day_page_shows_the_matrix_of_that_day_and_is_not_indexed(self):
         pages = self.build(archive(NG=[BULL, NONE], CL=[NONE, BEAR]), {})
         page = pages[f"track/{weekday(0).isoformat()}/index.html"]

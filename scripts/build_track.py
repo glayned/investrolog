@@ -424,7 +424,8 @@ def build(snapshot, days, moves, head_source):
     head_links = bmp.HEAD_LINKS_RE.findall(head_source)
     if len(head_links) != 2:
         raise ValueError("index.html no longer carries the font and stylesheet links")
-    days = finished(days)[-bmp.MAX_DAYS:]
+    # Every finished day stays: a cut-off would move the start of old episodes and drop their pages
+    days = finished(days)
     if not days:
         raise ValueError("the archive has no finished day")
     cells = moves.get("cells") if isinstance(moves, dict) and moves.get("unit") == "percent" else None
