@@ -89,6 +89,13 @@ function asks the bot's `/site/subscription` what the subscription covers, on ev
 `SESSION_SECRET` (changing it signs everyone out), `BOT_API_URL` (the bot's API Gateway); used one-time links
 are marked in `limits/logins/` of `SUBSCRIBERS_BUCKET`.
 
+`/terminal/options/` (`js/terminal-options.js`) is the subscribers' options page of a market. Its numbers are
+never in the repository or on the site: `update-options.yml` builds them with `scripts/build_terminal_options.py`
+and uploads `terminal/options/<TICKER>.json` to `SUBSCRIBERS_BUCKET` (repository secrets `TERMINAL_S3_BUCKET`,
+`TERMINAL_S3_ACCESS_KEY_ID`, `TERMINAL_S3_SECRET_ACCESS_KEY`: a static key that may write to that bucket; without
+them the upload is skipped). `matrix-subscribe` gives the file out on `?action=options` to a signed-in visitor
+whose subscription is active. A new market is added to `TICKERS` in the builder and `OPTIONS_MARKETS` in the function.
+
 `next/archive/YYYY-MM-DD.json` is the matrix as the page showed it at 22:00 UTC of that trading day:
 the side of every layer per market, the consensus and the VIX regime, without the notes.
 `sync-layers.yml` rewrites the file of the current day on every run; after the cut-off it is final.

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="ru" translate="no">
+<head>
+<meta charset="utf-8"/>
+<meta content="notranslate" name="google"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="dark light" name="color-scheme"/>
+<meta content="#080808" name="theme-color"/>
+<title>Нат газ (NG): опционы — закрытый раздел — InvestroLog × DataMatrix</title>
+<meta content="noindex, nofollow" name="robots"/>
+<meta content="no-referrer" name="referrer"/>
+<link href="/css/fonts.css?v=1" rel="stylesheet"/>
+<link href="/favicon.ico" rel="icon" sizes="48x48"/>
+<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
+<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
+<script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
+<link href="/css/styles.css?v=19" rel="stylesheet"/>
+<link href="/css/matrix.css?v=5" rel="stylesheet"/>
+<link href="/css/terminal-options.css?v=2" rel="stylesheet"/>
+</head>
+<body>
+<div class="container">
+<main class="mh od" data-market="NG" data-state="loading" id="options">
+<nav class="policy-nav">
+<a href="/terminal/">← Закрытый раздел</a>
+<span class="od-access"><i></i>Терминал · доступ до <span id="od-until"></span></span>
+</nav>
+<span class="cmx-detail-kicker">NG · опционы · закрытый раздел</span>
+<h1 class="mh-title"><span>Нат газ: опционы</span><span class="cmx-state od-on-ok" id="od-regime"></span></h1>
+<p class="od-on-loading" role="status">Загружаем данные…</p>
+<p class="od-on-empty">Данные по этому рынку ещё не выгружены. Загляните позже.</p>
+<div class="od-on-down">
+<p>Не удалось получить данные. Попробуйте ещё раз через минуту.</p>
+<button class="btn" data-retry type="button">Повторить</button>
+</div>
+<div class="od-on-ok">
+<p class="mh-verdict" id="od-verdict"></p>
+<section class="od-kpis" id="od-kpis"></section>
+<div class="od-head">
+<h2>История</h2>
+<div class="od-tabs" id="od-range"><button data-n="22" type="button">1М</button><button class="on" data-n="66" type="button">3М</button><button data-n="0" type="button">Всё</button></div>
+</div>
+<div class="od-readout" id="od-readout"></div>
+<section aria-label="История по сессиям: стрелки выбирают день" aria-valuemin="0" class="od-charts" id="od-charts" role="slider" tabindex="0"></section>
+<div class="od-head">
+<h2>Открытый интерес по страйкам</h2>
+<div class="od-pick"><label>Дата <select id="od-a"></select></label><label>Сравнить с <select id="od-b"></select></label></div>
+</div>
+<p class="od-sub" id="od-prof-sub"></p>
+<section class="od-ladder" id="od-ladder"></section>
+<div class="od-moves" id="od-moves"></div>
+<div class="od-head"><h2>По дням</h2></div>
+<div class="od-table-wrap"><table class="od-table" id="od-table"></table></div>
+<p class="mh-note">Данные суточные: открытый интерес — за сессию расчёта CME, показатели — на цене закрытия. В Терминале пост выходит раньше, здесь — история и сравнение дней. HV — 20 сессий. <span id="od-since"></span></p>
+</div>
+</main>
+<footer>
+<span>© 2026 InvestroLog × DataMatrix</span>
+<span class="footer-tagline">Трейдинг, словно симфония чисел.</span>
+</footer>
+</div>
+<script src="/js/terminal-options.js?v=4"></script>
+</body>
+</html>

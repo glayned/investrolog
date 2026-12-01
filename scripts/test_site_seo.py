@@ -132,7 +132,7 @@ class IndexedPagesTest(unittest.TestCase):
 
 
     def test_private_section_is_hidden_from_search_and_sends_no_referrer(self):
-        for address in ("/terminal/", "/en/terminal/"):
+        for address in ("/terminal/", "/en/terminal/", "/terminal/options/", "/en/terminal/options/"):
             self.assertIn('<meta content="noindex, nofollow" name="robots"/>', head(address))
             self.assertIn('<meta content="no-referrer" name="referrer"/>', head(address))
 
