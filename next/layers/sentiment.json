@@ -8,26 +8,15 @@
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 55%",
-        "en": "bears 55%"
-      },
-      "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
-        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
-      }
-    },
-    "CL": {
-      "signal": 0,
-      "metric": {
-        "ru": "быки 56%",
-        "en": "bulls 56%"
+        "ru": "быки 53%",
+        "en": "bulls 53%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
         "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
       }
     },
-    "GC": {
+    "CL": {
       "signal": 0,
       "metric": {
         "ru": "быки 52%",
@@ -38,11 +27,18 @@
         "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
       }
     },
+    "GC": {
+      "signal": 0,
+      "note": {
+        "ru": "Контрарного сигнала за последние сутки нет. Медведи и быки в комментариях уравновешены.",
+        "en": "No contrarian signal in the last 24 hours. Bears and bulls in the comments are balanced."
+      }
+    },
     "SI": {
       "signal": 0,
       "metric": {
-        "ru": "быки 56%",
-        "en": "bulls 56%"
+        "ru": "быки 52%",
+        "en": "bulls 52%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
@@ -51,9 +47,13 @@
     },
     "CC": {
       "signal": 0,
+      "metric": {
+        "ru": "медведи 80%",
+        "en": "bears 80%"
+      },
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Комментариев слишком мало, чтобы оценить перекос толпы.",
-        "en": "No contrarian signal in the last 24 hours. Too few comments to measure the crowd skew."
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
+        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
       }
     }
   }
