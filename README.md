@@ -52,6 +52,8 @@ python3 scripts/update_matrix_options.py       # Options and Vol layers, plus ne
 python3 scripts/archive_matrix.py              # write today's snapshot of the matrix into next/archive/
 python3 scripts/build_market_pages.py          # rebuild /markets/ and /en/markets/ from next/archive/
 python3 scripts/build_market_pages.py --check  # verify they are current
+python3 scripts/build_track.py                 # rebuild the consensus journal /track/ and /en/track/ from next/archive/ and moves.json
+python3 scripts/build_track.py --check         # verify it is current
 ```
 
 `scripts/sync_trigger.py` is not run from this repository: it is a Yandex Cloud Function

@@ -36,6 +36,22 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://investrolog.pro/track/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/track/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/track/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/track/"/>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/en/track/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/track/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/track/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/track/"/>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://investrolog.pro/markets/ng/</loc>
     <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/markets/ng/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/markets/ng/"/>
