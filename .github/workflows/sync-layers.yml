@@ -36,9 +36,15 @@ jobs:
         continue-on-error: true
         run: python3 scripts/build_market_pages.py
 
+      - name: Rebuild the consensus journal
+        id: track
+        # Same as the market pages: a stale journal must not hold back the layer files.
+        continue-on-error: true
+        run: python3 scripts/build_track.py
+
       - name: Commit changed layer files
         run: |
-          git add -A next/layers next/archive markets en/markets
+          git add -A next/layers next/archive markets en/markets track en/track
           if git diff --cached --quiet; then
             echo "Layers are unchanged."
             exit 0

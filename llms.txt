@@ -14,6 +14,7 @@ Consensus matrix (home page, updated daily): seven data layers across six market
 
 Key pages:
 - Methodology (how to read the matrix): https://investrolog.pro/methodology/ (English: https://investrolog.pro/en/methodology/)
+- Consensus journal (every consensus episode and the market change 1 and 5 trading days later): https://investrolog.pro/track/ (English: https://investrolog.pro/en/track/)
 - Day-by-day matrix history per market: https://investrolog.pro/markets/ng/, /markets/cl/, /markets/gc/, /markets/si/, /markets/cc/, /markets/kc/ (English under /en/markets/)
 - About the project and its author: https://investrolog.pro/about/ (English: https://investrolog.pro/en/about/)
 

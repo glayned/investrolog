@@ -230,7 +230,17 @@ def mark(state, level):
     return GLYPH
 
 
-def render_row(day, market, layers, lang, votes=None):
+def day_head(day, t):
+    return (
+        f'<time class="cmx-ticker" datetime="{day.isoformat()}">'
+        f'<span class="mh-date-long">{day.day} {t["months"][day.month - 1]}</span>'
+        f'<span class="mh-date-short">{day.day:02d}.{day.month:02d}</span></time>'
+        f'<span class="cmx-fullname">{t["weekdays"][day.weekday()]}</span>'
+    )
+
+
+def render_row(day, market, layers, lang, votes=None, head=None, spoken_head=None):
+    """One matrix row; `head` replaces the date in the first cell (the day pages of the journal put a market there)."""
     t = LANGS[lang]
     cells, states, values = [], [], []
     for layer in layers:
@@ -256,11 +266,7 @@ def render_row(day, market, layers, lang, votes=None):
     bar = "".join(f'<i data-s="{s}"></i>' for s in states)
     row = (
         f'<div class="cmx-row{" is-aligned" if c["aligned"] else ""}" role="row">'
-        f'<span class="cmx-static cmx-name" role="rowheader">'
-        f'<time class="cmx-ticker" datetime="{day.isoformat()}">'
-        f'<span class="mh-date-long">{day.day} {t["months"][day.month - 1]}</span>'
-        f'<span class="mh-date-short">{day.day:02d}.{day.month:02d}</span></time>'
-        f'<span class="cmx-fullname">{t["weekdays"][day.weekday()]}</span></span>'
+        f'<span class="cmx-static cmx-name" role="rowheader">{head or day_head(day, t)}</span>'
         + "".join(cells)
         + f'<span aria-label="{esc(spoken)}" class="cmx-static cmx-sum" role="cell">'
         f'<span aria-hidden="true" class="cmx-bar">{bar}</span>'
@@ -269,7 +275,7 @@ def render_row(day, market, layers, lang, votes=None):
         "</div>"
     )
     if values:
-        date = t["full_date"](day, t["months_full"])
+        date = spoken_head or t["full_date"](day, t["months_full"])
         # Phones show the side of a cell only; its value opens here without a script
         row += f'<details class="mh-values"><summary>{esc(t["values"])}<span class="mh-sr">, {esc(date)}</span></summary><p>{"".join(values)}</p></details>'
     return row, c
@@ -326,6 +332,39 @@ def render_page(instrument, instruments, layers, days, lang, head_links):
         for state in ("bull", "bear", "flat", "na")
     )
     slug = instrument["id"].lower()
+    return document(lang, t["title"](name, ticker), t["description"](name, ticker), f"/markets/{slug}/", head_links, (
+        f'<span class="cmx-detail-kicker">{esc(ticker)} · {esc(t["kicker"])}</span>',
+            f'<h1 class="mh-title"><span>{esc(name)}</span>{chip}</h1>',
+            f'<p class="mh-verdict">{esc(t["on"](t["full_date"](latest_day, t["months_full"])))}: '
+            f"{esc(verdict(latest_c, t))}</p>",
+            f'<nav aria-label="{esc(t["markets"])}" class="mh-markets">{switch}</nav>',
+            '<div class="cmx-wrap">',
+            '<span class="cmx-bracket tl"></span>',
+            '<span class="cmx-bracket tr"></span>',
+            '<span class="cmx-bracket bl"></span>',
+            '<span class="cmx-bracket br"></span>',
+            f'<div aria-label="{esc(t["table"](name))}" class="cmx" role="table">',
+            render_head_rows(layers, lang),
+            *rows,
+            "</div>",
+            f'<div class="cmx-legend">{legend}<span class="cmx-legend-rule">{esc(t["legend_rule"])}</span></div>',
+            "</div>",
+            f'<p class="mh-note">{esc(t["since"](t["full_date"](first_day, t["months_full"])))}</p>',
+            '<div class="mh-closed">',
+            "<div>",
+            f'<span class="cmx-detail-kicker">{esc(t["in_terminal"])}</span>',
+            f"<p>{esc(t['closed'])}</p>",
+            "</div>",
+            f'<a class="btn" href="{t["home"]}#access">{esc(t["access"])}</a>',
+            "</div>",
+    ))
+
+
+def document(lang, title, description, path, head_links, body, robots=None):
+    """A page in the shell of the market pages; `path` is the Russian address, the English one adds /en."""
+    t = LANGS[lang]
+    other_lang, _, other_label = t["other"]
+    own, other = (path, "/en" + path) if lang == "ru" else ("/en" + path, path)
     return "\n".join((
         "<!DOCTYPE html>",
         "",
@@ -336,51 +375,29 @@ def render_page(instrument, instruments, layers, days, lang, head_links):
         '<meta content="width=device-width, initial-scale=1.0" name="viewport"/>',
         '<meta content="dark light" name="color-scheme"/>',
         '<meta content="#080808" name="theme-color"/>',
-        f"<title>{esc(t['title'](name, ticker))}</title>",
-        f'<meta content="{esc(t["description"](name, ticker))}" name="description"/>',
-        f'<link href="{SITE}{t["base"]}/{slug}/" rel="canonical"/>',
-        f'<link href="{SITE}/markets/{slug}/" hreflang="ru" rel="alternate"/>',
-        f'<link href="{SITE}/en/markets/{slug}/" hreflang="en" rel="alternate"/>',
-        f'<link href="{SITE}/markets/{slug}/" hreflang="x-default" rel="alternate"/>',
+        f"<title>{esc(title)}</title>",
+        f'<meta content="{esc(description)}" name="description"/>',
+        *([f'<meta content="{robots}" name="robots"/>'] if robots else []),
+        f'<link href="{SITE}{own}" rel="canonical"/>',
+        f'<link href="{SITE}{path}" hreflang="ru" rel="alternate"/>',
+        f'<link href="{SITE}/en{path}" hreflang="en" rel="alternate"/>',
+        f'<link href="{SITE}{path}" hreflang="x-default" rel="alternate"/>',
         *head_links,
         '<link href="/favicon.ico" rel="icon" sizes="48x48"/>',
         '<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>',
         '<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>',
         "<script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');"
         "document.querySelector('meta[name=\"theme-color\"]').setAttribute('content','#ffffff')}}catch(e){}</script>",
-        '<link href="/css/matrix.css?v=3" rel="stylesheet"/>',
+        '<link href="/css/matrix.css?v=4" rel="stylesheet"/>',
         "</head>",
         "<body>",
         '<div class="container">',
         '<main class="mh">',
         '<nav class="policy-nav">',
         f'<a href="{t["home"]}">{t["back"]}</a>',
-        f'<a href="{other_base}/{slug}/" hreflang="{other_lang}" lang="{other_lang}">{other_label}</a>',
+        f'<a href="{other}" hreflang="{other_lang}" lang="{other_lang}">{other_label}</a>',
         "</nav>",
-        f'<span class="cmx-detail-kicker">{esc(ticker)} · {esc(t["kicker"])}</span>',
-        f'<h1 class="mh-title"><span>{esc(name)}</span>{chip}</h1>',
-        f'<p class="mh-verdict">{esc(t["on"](t["full_date"](latest_day, t["months_full"])))}: '
-        f"{esc(verdict(latest_c, t))}</p>",
-        f'<nav aria-label="{esc(t["markets"])}" class="mh-markets">{switch}</nav>',
-        '<div class="cmx-wrap">',
-        '<span class="cmx-bracket tl"></span>',
-        '<span class="cmx-bracket tr"></span>',
-        '<span class="cmx-bracket bl"></span>',
-        '<span class="cmx-bracket br"></span>',
-        f'<div aria-label="{esc(t["table"](name))}" class="cmx" role="table">',
-        render_head_rows(layers, lang),
-        *rows,
-        "</div>",
-        f'<div class="cmx-legend">{legend}<span class="cmx-legend-rule">{esc(t["legend_rule"])}</span></div>',
-        "</div>",
-        f'<p class="mh-note">{esc(t["since"](t["full_date"](first_day, t["months_full"])))}</p>',
-        '<div class="mh-closed">',
-        "<div>",
-        f'<span class="cmx-detail-kicker">{esc(t["in_terminal"])}</span>',
-        f"<p>{esc(t['closed'])}</p>",
-        "</div>",
-        f'<a class="btn" href="{t["home"]}#access">{esc(t["access"])}</a>',
-        "</div>",
+        *body,
         "</main>",
         "<footer>",
         "<span>© 2026 InvestroLog × DataMatrix</span>",

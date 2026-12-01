@@ -90,6 +90,8 @@ def render_english(source, locale, own):
         ('<a class="site-nav-link" href="/markets/ng/">', '<a class="site-nav-link" href="/en/markets/ng/">'),
         ('<a href="/privacy/">', '<a href="/en/privacy/">'),
         ('<a href="/methodology/">', '<a href="/en/methodology/">'),
+        ('<a class="site-nav-link" href="/track/">', '<a class="site-nav-link" href="/en/track/">'),
+        ('<a href="/track/">', '<a href="/en/track/">'),
     )
     for source_text, target_text in structural_replacements:
         html = replace_once(html, source_text, target_text)
