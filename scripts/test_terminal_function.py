@@ -165,6 +165,9 @@ class Handler(unittest.TestCase):
             self.assertEqual(json.loads(tf.handler(event, context)["body"])["result"], "expired")
             # Two visitors past the first look at the bucket: the write itself refuses the second.
             self.assertFalse(tf.claim(sub.Bucket("private", "iam"), next(iter(stored)).rsplit("/private/")[1], {}))
+            # The released function is matrix-subscribe; it passes sign-in on.
+            late = dict(event, body=json.dumps({"token": bot_token(nonce="f" * 16, now=dt.datetime.now(dt.timezone.utc))}))
+            self.assertEqual(json.loads(sub.handler(late, context)["body"])["result"], "ok")
             again = dict(event, queryStringParameters={"action": "session"},
                          body=json.dumps({"session": first["session"]}))
             self.assertEqual(json.loads(tf.handler(again, context)["body"])["access"], first["access"])
