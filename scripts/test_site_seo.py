@@ -131,6 +131,12 @@ class IndexedPagesTest(unittest.TestCase):
             self.assertIn('<meta content="noindex, follow" name="robots"/>', head(address))
 
 
+    def test_private_section_is_hidden_from_search_and_sends_no_referrer(self):
+        for address in ("/terminal/", "/en/terminal/"):
+            self.assertIn('<meta content="noindex, nofollow" name="robots"/>', head(address))
+            self.assertIn('<meta content="no-referrer" name="referrer"/>', head(address))
+
+
 class SitemapTest(unittest.TestCase):
     def test_lists_exactly_the_indexed_pages(self):
         xml = (ROOT / "sitemap.xml").read_text(encoding="utf-8")

@@ -813,3 +813,29 @@
 @media (prefers-reduced-motion: reduce) {
     .module-overlay, .module-modal { transition: none; }
 }
+
+/* ── Private section sign-in (/terminal/, js/terminal.js) ── */
+.tm > .cmx-detail-kicker { display: block; margin-top: 28px; }
+.tm h1 { margin-top: 8px; }
+.tm > p, .tm > div { margin-top: 20px; }
+.tm > div { display: none; }
+.tm[data-state="ok"] > .tm-on-ok,
+.tm[data-state="ended"] > .tm-on-ended,
+.tm[data-state="guest"] > .tm-on-guest,
+.tm[data-state="expired"] > .tm-on-expired,
+.tm[data-state="down"] > .tm-on-down { display: block; }
+.tm:not([data-state="loading"]) > .tm-on-loading { display: none; }
+.tm-on-loading { color: var(--text-secondary); }
+.tm .btn { vertical-align: middle; margin: 20px 10px 0 0; padding: 11px 20px; font-size: 13px; cursor: pointer; }
+.tm .tm-quiet { border-color: transparent; background: none; color: var(--text-secondary); }
+.tm p.tm-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.6px;
+    color: var(--text-secondary);
+}
+.tm-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--bull); }

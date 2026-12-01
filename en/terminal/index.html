@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="en" translate="no">
+<head>
+<meta charset="utf-8"/>
+<meta content="notranslate" name="google"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="dark light" name="color-scheme"/>
+<meta content="#080808" name="theme-color"/>
+<title>Terminal — private section — InvestroLog × DataMatrix</title>
+<meta content="noindex, nofollow" name="robots"/>
+<meta content="no-referrer" name="referrer"/>
+<link href="/css/fonts.css?v=1" rel="stylesheet"/>
+<link href="/favicon.ico" rel="icon" sizes="48x48"/>
+<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
+<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
+<script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
+<link href="/css/styles.css?v=19" rel="stylesheet"/>
+<link href="/css/matrix.css?v=5" rel="stylesheet"/>
+</head>
+<body>
+<div class="container">
+<main class="policy tm" data-state="loading" id="terminal">
+<nav class="policy-nav">
+<a href="/en/">← Matrix</a>
+<a href="/terminal/" hreflang="ru" lang="ru">RU</a>
+</nav>
+<span class="cmx-detail-kicker">DiTrade Terminal · private section</span>
+<h1>Private section</h1>
+<p class="tm-on-loading" role="status">Checking access…</p>
+<div class="tm-on-ok">
+<p class="tm-status"><span class="tm-dot"></span>Terminal · access until <span data-until></span></p>
+<p>You are signed in as a Terminal subscriber. Private sections will appear here: options with history and day-to-day comparison come first.</p>
+<button class="btn" data-logout type="button">Sign out</button>
+</div>
+<div class="tm-on-ended">
+<p>Your Terminal subscription ended <span data-until></span>. Renew it in the bot and open the site again from “My access”.</p>
+<a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Renew in the bot</a>
+<button class="btn tm-quiet" data-logout type="button">Sign out</button>
+</div>
+<div class="tm-on-guest">
+<p>This section is for DiTrade Terminal subscribers. The site has no sign-up or payment of its own: you sign in with a one-time link from the bot.</p>
+<p>In the bot, open “My access” and press “Open site”.</p>
+<a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Open the bot</a>
+</div>
+<div class="tm-on-expired">
+<p>This sign-in link has already been used or has expired. It works once and lasts 10 minutes.</p>
+<p>Ask for a new one in the bot: “My access” → “Open site”.</p>
+<a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Open the bot</a>
+</div>
+<div class="tm-on-down">
+<p>Could not check the subscription. Try again in a minute.</p>
+<button class="btn" data-retry type="button">Retry</button>
+</div>
+</main>
+<footer>
+<span>© 2026 InvestroLog × DataMatrix</span>
+<span class="footer-tagline">Trading as a symphony of numbers.</span>
+</footer>
+</div>
+<script src="/js/terminal.js?v=1"></script>
+</body>
+</html>
