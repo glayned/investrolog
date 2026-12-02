@@ -152,6 +152,28 @@ class Build(unittest.TestCase):
         self.assertIsNone(bto.build(make_db(), "CL"))
 
 
+class Overview(unittest.TestCase):
+    def test_row_is_the_last_session_of_the_market(self):
+        page = bto.build(make_db(), "NG")
+        last, before = page["days"][-1], page["days"][-2]
+        (row,) = bto.overview([page])["markets"]
+        self.assertEqual((row["t"], row["d"], row["sym"], row["n"]), ("NG", last["d"], last["sym"], len(page["days"])))
+        for name in ("px", "mp", "flip", "gex", "iv", "hv", "rr", "lo", "hi", "iv_pct", "rr_pct", "dte"):
+            self.assertEqual(row[name], last[name])
+        self.assertEqual(before["sym"], last["sym"])
+        self.assertEqual(row["dcoi"], last["coi"] - before["coi"])
+        self.assertEqual(row["dpoi"], last["poi"] - before["poi"])
+        self.assertAlmostEqual(row["chg"], last["px"] / before["px"] - 1, places=6)
+        # Nothing by strike and no history: the file stays small.
+        self.assertFalse({"days", "profile", "marks", "next"} & set(row))
+
+    def test_sessions_of_two_contracts_are_not_compared(self):
+        page = bto.build(make_db(), "NG")
+        page["days"][-2] = dict(page["days"][-2], sym="NGF27")
+        (row,) = bto.overview([page])["markets"]
+        self.assertEqual((row["chg"], row["dcoi"], row["dpoi"]), (None, None, None))
+
+
 class Publish(unittest.TestCase):
     KEYS = {"TERMINAL_S3_BUCKET": "private", "TERMINAL_S3_ACCESS_KEY_ID": "KEY",
             "TERMINAL_S3_SECRET_ACCESS_KEY": "SECRET"}
@@ -165,9 +187,12 @@ class Publish(unittest.TestCase):
 
         with mock.patch.dict(os.environ, self.KEYS), mock.patch("urllib.request.urlopen", network):
             self.assertTrue(umo.publish_private(make_db()))
-        (request,) = sent
+        request, summary = sent
         self.assertEqual((request.get_method(), request.full_url),
                          ("PUT", "https://storage.yandexcloud.net/private/terminal/options/NG.json"))
+        self.assertEqual((summary.get_method(), summary.full_url),
+                         ("PUT", "https://storage.yandexcloud.net/private/terminal/options/ALL.json"))
+        self.assertEqual([row["t"] for row in json.loads(summary.data)["markets"]], ["NG"])
         self.assertEqual(json.loads(request.data)["sym"], "NGG27")
         self.assertNotIn("SECRET", request.get_header("Authorization"))
 

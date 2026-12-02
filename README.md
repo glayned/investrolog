@@ -98,7 +98,9 @@ never in the repository or on the site: `update-options.yml` builds them with `s
 and uploads `terminal/options/<TICKER>.json` to `SUBSCRIBERS_BUCKET` (repository secrets `TERMINAL_S3_BUCKET`,
 `TERMINAL_S3_ACCESS_KEY_ID`, `TERMINAL_S3_SECRET_ACCESS_KEY`: a static key that may write to that bucket; without
 them the upload is skipped). `matrix-subscribe` gives the file out on `?action=options` to a signed-in visitor
-whose subscription is active. A new market is added to `TICKERS` in the builder and `OPTIONS_MARKETS` in the function.
+whose subscription is active. Without `?m=` the page is the overview of all markets, one row each, from
+`terminal/options/ALL.json` of the same run (`build_terminal_options.overview`); until the function is released
+with `OPTIONS_OVERVIEW`, the page opens the first market instead. A new market is added to `TICKERS` in the builder and `OPTIONS_MARKETS` in the function.
 
 `next/archive/YYYY-MM-DD.json` is the matrix as the page showed it at 22:00 UTC of that trading day:
 the side of every layer per market, the consensus and the VIX regime, without the notes.

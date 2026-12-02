@@ -220,6 +220,21 @@ class Handler(unittest.TestCase):
         import build_terminal_options
         self.assertEqual(tf.OPTIONS_MARKETS, build_terminal_options.TICKERS)
 
+    def test_overview_is_given_to_an_active_subscriber_only(self):
+        import build_terminal_options
+        self.assertEqual(tf.OPTIONS_OVERVIEW, build_terminal_options.OVERVIEW)
+
+        class Bucket:
+            def get(self, key):
+                return {"key": key}
+
+        session = tf.make_session(SESSION, 42, NOW)
+        got = tf.options(session, "ALL", NOW, Bucket(), lambda user_id: ACTIVE, SESSION)
+        self.assertEqual((got["result"], got["data"]), ("ok", {"key": "terminal/options/ALL.json"}))
+        got = tf.options(session, "ALL", NOW, Bucket(), lambda user_id: ENDED, SESSION)
+        self.assertNotIn("data", got)
+        self.assertNotIn("data", tf.options("forged", "ALL", NOW, Bucket(), lambda user_id: ACTIVE, SESSION))
+
     def test_options_before_the_first_upload(self):
         got = tf.options(tf.make_session(SESSION, 42, NOW), "NG", NOW, FakeBucket(), lambda user_id: ACTIVE, SESSION)
         self.assertEqual((got["result"], got["data"]), ("ok", None))

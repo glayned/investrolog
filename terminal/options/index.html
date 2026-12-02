@@ -17,7 +17,7 @@
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
 <link href="/css/matrix.css?v=5" rel="stylesheet"/>
-<link href="/css/terminal-options.css?v=7" rel="stylesheet"/>
+<link href="/css/terminal-options.css?v=8" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
@@ -34,6 +34,12 @@
 <div class="od-on-down">
 <p>Не удалось получить данные. Попробуйте ещё раз через минуту.</p>
 <button class="btn" data-retry type="button">Повторить</button>
+</div>
+<div class="od-on-ov">
+<p class="mh-verdict" id="ov-verdict"></p>
+<section class="ov" id="ov-table"></section>
+<section class="ov-cards" id="ov-cards"></section>
+<p class="ov-key">Шкала: полоса — ожидаемый диапазон до экспирации, <i class="px"></i>цена, <i class="mp"></i>Max Pain, <i class="fl"></i><span class="lc">γ</span>-flip. Расстояния до γ-flip и Max Pain — от цены, изменения — к предыдущей сессии того же контракта. Выделенная дата — биржа ещё не подтвердила открытый интерес за последнюю сессию. <span id="ov-n"></span></p>
 </div>
 <div class="od-on-ok">
 <p class="mh-verdict" id="od-verdict"></p>
@@ -65,6 +71,6 @@
 <span class="footer-tagline">Трейдинг, словно симфония чисел.</span>
 </footer>
 </div>
-<script src="/js/terminal-options.js?v=10"></script>
+<script src="/js/terminal-options.js?v=12"></script>
 </body>
 </html>

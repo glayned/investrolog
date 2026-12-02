@@ -21,10 +21,11 @@
         CC: { name: ['Какао', 'Cocoa'], venue: 'ICE', pd: 0, kd: 0, step: 50 },
         KC: { name: ['Кофе', 'Coffee'], venue: 'ICE', pd: 2, kd: 1, step: 2.5 }
     };
-    // The market is in the address, ?m=CL; an unknown or missing code opens the first one.
+    // The market is in the address, ?m=CL; without a known code the page is the overview of all of them.
     var MARKET = (/[?&]m=([A-Z]{2})(&|$)/.exec(location.search) || [])[1];
-    if (!MARKETS[MARKET]) MARKET = 'NG';
-    var M = MARKETS[MARKET], PD = M.pd, KD = M.kd;
+    var ALL = !MARKETS[MARKET];
+    if (ALL) MARKET = 'ALL';
+    var M = MARKETS[MARKET] || { name: ['Обзор', 'Overview'] }, PD = M.pd, KD = M.kd;
     var LADDER_ROWS = 34;
 
     var MON = EN ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] :
@@ -52,6 +53,13 @@
         puts: 'puts', calls: 'calls', k: 'k', putsH: 'Puts', callsH: 'Calls', strike: 'Strike', vs: 'vs',
         emLo: 'Range low', emHi: 'Range high', cw: 'Call wall', pw: 'Put wall', lvNote: 'distance from the price', volIn: 'thin strip — volume of', outline: 'bright end — added, outline — as of', grew: 'Largest OI increase', fell: 'Largest OI decrease', date: 'Date',
         chPrice: 'Price, Max Pain and γ-flip', chVol: 'ATM IV and HV, %', next: 'next contract', modes: ['OI', 'GEX', 'Volume'], dte: 'd', gexH: 'mln', was: 'was', walls: 'walls', vol: 'session volume', contract: 'Contract: the share is of the open interest of the two contracts', view: 'What the ladder shows', term: function (x) { return ' Front-contract IV is ' + num(Math.abs(x), 1) + ' pts ' + (x > 0 ? 'above' : 'below') + ' the next one.'; }, noFlip: 'not determined',
+        ov: {
+            short: 'short', long: 'long', asOf: 'as of', market: 'Market', gamma: 'Gamma', scaleH: 'Price in the range', scaleC: 'Range', flipC: G + '-flip', flipH: 'to ' + G + '-flip', mpH: 'to Max Pain',
+            oiH: 'ΔOI calls / puts', pc: 'pct', shortS: 'Short gamma', hotS: 'IV near the highs of its history (percentile)',
+            skewS: 'RR at the edge of its history', calm: 'No market stands out by gamma, IV or skew.',
+            session: function (d) { return 'Session of ' + d + '.'; },
+            sessions: function (a, b) { return 'Percentiles use ' + (a === b ? a : a + '–' + b) + ' sessions of history.'; }
+        },
         flipSide: function (below, by) { return 'price ' + (below ? 'below' : 'above') + ' by ' + by + '%'; },
         verdict: function (L, below) {
             return 'Session of ' + dayFull(L.d, 1) + ', contract ' + L.sym + (L.exp ? ', expiry ' + dayFull(L.exp) : '') + ' (' + L.dte + ' d). ' +
@@ -66,6 +74,13 @@
         puts: 'путы', calls: 'коллы', k: 'тыс.', putsH: 'Путы', callsH: 'Коллы', strike: 'Страйк', vs: 'против',
         emLo: 'Низ диапазона', emHi: 'Верх диапазона', cw: 'Стена коллов', pw: 'Стена путов', lvNote: 'расстояние от цены', volIn: 'тонкая полоска — объём за', outline: 'яркий край — прирост, контур — было', grew: 'Наибольший прирост OI', fell: 'Наибольшее снижение OI', date: 'Дата',
         chPrice: 'Цена, Max Pain и γ-flip', chVol: 'ATM IV и HV, %', next: 'след. контракт', modes: ['Интерес', 'GEX', 'Объём'], dte: 'дн.', gexH: 'млн', was: 'было', walls: 'стены', vol: 'объём за сессию', contract: 'Контракт: доля — от открытого интереса двух контрактов', view: 'Что показывает лестница', term: function (x) { return ' Ближний контракт по IV ' + (x > 0 ? 'дороже' : 'дешевле') + ' следующего на ' + num(Math.abs(x), 1) + ' п.п.'; }, noFlip: 'не определён',
+        ov: {
+            short: 'короткая', long: 'длинная', asOf: 'на', market: 'Рынок', gamma: 'Гамма', scaleH: 'Цена в диапазоне', scaleC: 'Диапазон', flipC: G + '-flip', flipH: 'до ' + G + '-flip', mpH: 'до Max Pain',
+            oiH: 'ΔOI коллы / путы', pc: 'перц.', shortS: 'Короткая гамма', hotS: 'IV у максимумов истории (перцентиль)',
+            skewS: 'Перекос RR у края истории', calm: 'Ни один рынок не выделяется по гамме, IV или перекосу.',
+            session: function (d) { return 'Сессия ' + d + '.'; },
+            sessions: function (a, b) { return 'Перцентили — по ' + (a === b ? a : a + '–' + b) + ' сессиям истории.'; }
+        },
         flipSide: function (below, by) { return 'цена ' + (below ? 'ниже' : 'выше') + ' на ' + by + '%'; },
         verdict: function (L, below) {
             return 'Сессия ' + dayFull(L.d, 1) + ', контракт ' + L.sym + (L.exp ? ', экспирация ' + dayFull(L.exp) : '') + ' (' + L.dte + ' дн.). ' +
@@ -76,12 +91,12 @@
         note: function (since) { return 'Перцентили — по истории ближнего контракта с ' + dayFull(since, 1) + '.'; }
     };
 
-    var NAME = M.name[EN ? 1 : 0];
-    document.title = NAME + ' (' + MARKET + '): ' + document.title.charAt(0).toLowerCase() + document.title.slice(1);
-    $('od-kicker').textContent = MARKET + ' · ' + $('od-kicker').textContent;
-    $('od-name').textContent = NAME + ': ' + $('od-name').textContent.toLowerCase();
+    var NAME = M.name[EN ? 1 : 0], NAME0 = EN ? 'Overview' : 'Обзор';
+    document.title = NAME + (ALL ? ': ' : ' (' + MARKET + '): ') + document.title.charAt(0).toLowerCase() + document.title.slice(1);
+    if (!ALL) $('od-kicker').textContent = MARKET + ' · ' + $('od-kicker').textContent;
+    $('od-name').textContent = ALL ? $('od-name').textContent + ': ' + NAME.toLowerCase() : NAME + ': ' + $('od-name').textContent.toLowerCase();
     $('od-venue').textContent = M.venue || 'CME';
-    $('od-markets').innerHTML = Object.keys(MARKETS).map(function (code) {
+    $('od-markets').innerHTML = '<a' + (ALL ? ' class="on" aria-current="page"' : '') + ' href="' + location.pathname + '">' + NAME0 + '</a>' + Object.keys(MARKETS).map(function (code) {
         return '<a' + (code === MARKET ? ' class="on" aria-current="page"' : '') + ' href="?m=' + code + '" title="' +
             MARKETS[code].name[EN ? 1 : 0] + '">' + code + '</a>';
     }).join('');
@@ -108,7 +123,8 @@
             return response.json();
         }).then(function (answer) {
             // A market the function does not serve yet: the page is ahead of the function.
-            if (answer.result === 'unknown') return root.setAttribute('data-state', 'empty');
+            // For the overview that means the first market, as before the overview existed.
+            if (answer.result === 'unknown') return ALL ? location.replace('?m=NG') : root.setAttribute('data-state', 'empty');
             if (answer.result === 'expired') session(true);
             // An ended subscription or session: the sign-in page says what happened.
             if (answer.result !== 'ok' || !answer.access.active) return location.replace(HOME);
@@ -116,6 +132,12 @@
             $('od-until').textContent = isNaN(until) ? '' : EN ?
                 until.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) :
                 until.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            if (ALL) {
+                var rows = ((answer.data || {}).markets || []).filter(function (r) { return MARKETS[r.t] && r.px; });
+                if (!rows.length) return root.setAttribute('data-state', 'empty');
+                root.setAttribute('data-state', 'ov');
+                return overview(rows);
+            }
             if (!answer.data || !answer.data.days || answer.data.days.length < 2) return root.setAttribute('data-state', 'empty');
             root.setAttribute('data-state', 'ok');
             render(answer.data);
@@ -128,6 +150,63 @@
 
     var redraw = null, timer;
     window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(function () { if (redraw) redraw(); }, 150); });
+
+    // The overview: a row per market on wide screens, a card on narrow ones.
+    function overview(rows) {
+        var O = T.ov, short = [], hot = [], skew = [], latest = '', ns = [];
+        rows.forEach(function (r) { if (r.d > latest) latest = r.d; });
+        var pct = function (v) { return v == null ? '' : '<span class="ov-pct"><i style="width:' + v + '%"></i></span>' + v; };
+        var table = '', cards = '';
+        rows.forEach(function (r) {
+            var K = MARKETS[r.t], name = K.name[EN ? 1 : 0], neg = r.gex < 0;
+            var pts = [r.px, r.mp, r.flip, r.lo, r.hi].filter(function (v) { return v != null; });
+            var lo = Math.min.apply(null, pts), hi = Math.max.apply(null, pts), pad = (hi - lo) * 0.06 || 1;
+            var X = function (v) { return ((v - lo + pad) / (hi - lo + 2 * pad) * 100).toFixed(1); };
+            var scale = '<span class="ov-sc" role="img" aria-label="' + O.scaleH + '">' +
+                (r.lo == null || r.hi == null ? '' : '<i class="band" style="left:' + X(r.lo) + '%;width:' + (X(r.hi) - X(r.lo)) + '%"></i>') +
+                (r.flip == null ? '' : '<i class="fl" style="left:' + X(r.flip) + '%"></i>') +
+                (r.mp == null ? '' : '<i class="mp" style="left:' + X(r.mp) + '%"></i>') +
+                '<i class="px" style="left:' + X(r.px) + '%"></i></span>';
+            var to = function (v) { return v == null ? '—' : sgn((v / r.px - 1) * 100, 1) + '%'; };
+            // A session held back by the exchange is older than the others: its date is marked.
+            var sub = r.sym + ' · ' + r.dte + ' ' + T.dte + ' · <span' + (r.d < latest ? ' class="old"' : '') + '>' + day(r.d) + '</span>';
+            var chip = r.gex == null ? '' : '<span class="ov-chip ' + (neg ? 'dn' : 'up') + '">' + (neg ? O.short : O.long) + '</span>';
+            var gex = r.gex == null ? '' : '<b class="' + cls(r.gex) + '">' + sgn(m(r.gex), 1) + '</b> ' + T.mln;
+            var chg = r.chg == null ? '' : '<b class="' + cls(r.chg) + '">' + sgn(p(r.chg), 1) + '%</b>';
+            var iv = num(p(r.iv), 1) + '%', ivhv = r.hv == null ? '—' : sgn(p(r.iv - r.hv), 1), rr = sgn(p(r.rr), 1);
+            var d1 = function (v) { return v == null ? '—' : '<b class="' + cls(v) + '">' + sint(v) + '</b>'; };
+            var doi = d1(r.dcoi) + ' / ' + d1(r.dpoi);
+            // The verdict is dated by the latest session: a market behind it is named with its own date.
+            var said = name + (r.d < latest ? ' ' + O.asOf + ' ' + day(r.d) : '');
+            if (neg) short.push(said);
+            if (r.iv_pct >= 85) hot.push(said + ' (' + r.iv_pct + ')');
+            if (r.rr_pct != null && (r.rr_pct >= 90 || r.rr_pct <= 10)) skew.push(said + ' (' + (r.rr_pct >= 90 ? T.calls : T.puts) + ')');
+            if (r.n) ns.push(r.n);
+            var href = ' href="?m=' + r.t + '"';
+            table += '<a class="ov-row"' + href + '><span class="nm"><b>' + name + '</b><small>' + sub + '</small></span>' +
+                '<span>' + num(r.px, K.pd) + '<small>' + chg + '</small></span><span>' + chip + '<small>' + gex + '</small></span>' +
+                '<span class="sc">' + scale + '</span><span>' + to(r.flip) + '<small>' + (r.flip == null ? '' : num(r.flip, K.kd)) + '</small></span>' +
+                '<span>' + to(r.mp) + '<small>' + (r.mp == null ? '' : num(r.mp, K.kd)) + '</small></span>' +
+                '<span>' + iv + '<small>' + pct(r.iv_pct) + '</small></span><span>' + ivhv + '</span>' +
+                '<span>' + rr + '<small>' + pct(r.rr_pct) + '</small></span><span>' + doi + '</span></a>';
+            var cell = function (label, value) { return '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>'; };
+            var perc = function (v) { return v == null ? '' : ' <small>' + O.pc + ' ' + v + '</small>'; };
+            cards += '<a class="ov-card"' + href + '><div class="h"><span class="nm"><b>' + name + '</b><small>' + sub + '</small></span>' +
+                '<span class="r">' + num(r.px, K.pd) + ' ' + chg + '</span></div><div class="g">' + chip + '<small>Net GEX ' + gex + '</small></div>' + scale +
+                '<dl>' + cell(O.flipH, to(r.flip)) + cell(O.mpH, to(r.mp)) + cell('ATM IV', iv + perc(r.iv_pct)) +
+                cell('IV − HV', ivhv) + cell('RR 25Δ', rr + perc(r.rr_pct)) + cell(O.oiH, doi) + '</dl></a>';
+        });
+        var lines = [];
+        if (short.length) lines.push(O.shortS + ': ' + short.join(', ') + '.');
+        if (hot.length) lines.push(O.hotS + ': ' + hot.join(', ') + '.');
+        if (skew.length) lines.push(O.skewS + ': ' + skew.join(', ') + '.');
+        $('ov-verdict').innerHTML = O.session(dayFull(latest, 1)) + ' ' + (lines.join(' ') || O.calm);
+        $('ov-table').innerHTML = '<div class="ov-row hd"><span class="nm">' + O.market + '</span><span>' + T.price + '</span><span>' + O.gamma +
+            '</span><span class="sc">' + O.scaleC + '</span><span>' + O.flipC + '</span><span>Max Pain</span><span>ATM IV</span><span>IV − HV</span>' +
+            '<span>RR 25Δ</span><span>' + O.oiH + '</span></div>' + table;
+        $('ov-cards').innerHTML = cards;
+        $('ov-n').textContent = ns.length ? O.sessions(Math.min.apply(null, ns), Math.max.apply(null, ns)) : '';
+    }
 
     function render(data) {
         var days = data.days, L = days[days.length - 1], P = days[days.length - 2];

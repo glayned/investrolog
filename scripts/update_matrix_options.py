@@ -333,7 +333,21 @@ def publish_private(db):
     if not (bucket and access_key and secret_key):
         print("Private options pages are skipped: the bucket or its key is not set.")
         return True
+
+    def send(name, content, note):
+        body = json.dumps(content, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        try:
+            with urllib.request.urlopen(signed_request(
+                    bucket, private.key(name), access_key, secret_key,
+                    dt.datetime.now(dt.timezone.utc), body), timeout=60):
+                print(f"private options {name}: {note}")
+            return True
+        except (urllib.error.URLError, TimeoutError) as error:
+            print(f"private options {name}: upload failed: {error}")
+            return False
+
     done = True
+    pages = []
     for ticker in private.TICKERS:
         try:
             page = private.build(db, ticker)
@@ -345,15 +359,12 @@ def publish_private(db):
         if page is None:
             print(f"private options {ticker}: no data")
             continue
-        body = json.dumps(page, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        try:
-            with urllib.request.urlopen(signed_request(
-                    bucket, private.key(ticker), access_key, secret_key,
-                    dt.datetime.now(dt.timezone.utc), body), timeout=60):
-                print(f"private options {ticker}: {len(page['days'])} sessions, {page['days'][-1]['d']}")
-        except (urllib.error.URLError, TimeoutError) as error:
-            print(f"private options {ticker}: upload failed: {error}")
-            done = False
+        pages.append(page)
+        done = send(ticker, page, f"{len(page['days'])} sessions, {page['days'][-1]['d']}") and done
+    if pages:
+        # A market that failed above keeps its row out of the overview until the next run.
+        summary = private.overview(pages)
+        done = send(private.OVERVIEW, summary, f"{len(summary['markets'])} markets") and done
     return done
 
 
