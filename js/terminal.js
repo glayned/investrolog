@@ -46,7 +46,9 @@
     /* How each agent program takes the address: [where, what to paste, a tip], in Russian and English. */
     var APPS = {
         claudeai: [['Customize → Connectors → Add → Custom → Web', 'Customize → Connectors → Add → Custom → Web'],
-            function (u) { return u; }, ['Вход — No sign-in.', 'Authentication: No sign-in.']],
+            function (u) { return u; },
+            ['Вход — No sign-in. Только в личном аккаунте: в организации ключом пользовались бы все её участники.',
+             'Authentication: No sign-in. Personal account only: in an organization, every member would use the key.']],
         chatgpt: [['chatgpt.com/plugins → + → Add custom MCP server', 'chatgpt.com/plugins → + → Add custom MCP server'],
             function (u) { return u; },
             ['Вход — No authentication. Доступно не на всех тарифах ChatGPT.', 'Authentication: No authentication. Not available on every ChatGPT plan.']],
