@@ -17,7 +17,7 @@
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
 <link href="/css/matrix.css?v=5" rel="stylesheet"/>
-<link href="/css/terminal-options.css?v=13" rel="stylesheet"/>
+<link href="/css/terminal-options.css?v=14" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
@@ -31,6 +31,7 @@
 <h1 class="mh-title"><span id="od-name">Options</span><span class="cmx-state od-on-ok" id="od-regime"></span></h1>
 <p class="od-on-loading" role="status">Loading data…</p>
 <p class="od-on-empty">Data for this market has not been uploaded yet. Check back later.</p>
+<p class="od-on-limit">Today's data requests are used up: the limit is 200 a day. The data opens again tomorrow, and you stay signed in.</p>
 <div class="od-on-down">
 <p>Could not get the data. Try again in a minute.</p>
 <button class="btn" data-retry type="button">Retry</button>
@@ -73,6 +74,6 @@
 <span class="footer-tagline">Trading as a symphony of numbers.</span>
 </footer>
 </div>
-<script src="/js/terminal-options.js?v=19"></script>
+<script src="/js/terminal-options.js?v=20"></script>
 </body>
 </html>

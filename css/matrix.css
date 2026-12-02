@@ -823,6 +823,7 @@
 .tm[data-state="ended"] > .tm-on-ended,
 .tm[data-state="guest"] > .tm-on-guest,
 .tm[data-state="expired"] > .tm-on-expired,
+.tm[data-state="replaced"] > .tm-on-replaced,
 .tm[data-state="down"] > .tm-on-down { display: block; }
 .tm:not([data-state="loading"]) > .tm-on-loading { display: none; }
 .tm-on-loading { color: var(--text-secondary); }

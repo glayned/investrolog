@@ -139,8 +139,9 @@
             // A market the function does not serve yet: the page is ahead of the function.
             // For the overview that means the first market, as before the overview existed.
             if (answer.result === 'unknown') return ALL ? location.replace('?m=NG') : root.setAttribute('data-state', 'empty');
-            if (answer.result === 'expired') session(true);
-            // An ended subscription or session: the sign-in page says what happened.
+            // The day's requests are used up: the sign-in is fine, the data comes back tomorrow.
+            if (answer.result === 'limit') return root.setAttribute('data-state', 'limit');
+            // An ended subscription or session: the sign-in page asks again and says what happened.
             if (answer.result !== 'ok' || !answer.access.active) return location.replace(HOME);
             var until = new Date(answer.access.expires_at);
             $('od-until').textContent = isNaN(until) ? '' : EN ?

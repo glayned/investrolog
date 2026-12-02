@@ -8,6 +8,7 @@ answers with a session and with what the subscription covers.
     POST ?action=login    {"token"}    -> session, access
     POST ?action=session  {"session"}  -> access
     POST ?action=options  {"session", "market"}  -> access, data
+    POST ?action=logout   {"session"}  -> the sign-in is closed
 
 `options` gives a subscriber the options page of a market: the file that
 `build_terminal_options.py` puts into `terminal/options/` of the bucket. The
@@ -18,10 +19,22 @@ the bot with SITE_SHARED_SECRET and valid for ten minutes. Each nonce is let
 in once: it is written to `limits/logins/` of the subscribers' bucket, whose
 lifecycle rule deletes `limits/` after a day.
 
-A session is `session.<telegram id>.<expiry>.<signature>`, signed with
-SESSION_SECRET, kept by the page in localStorage for 30 days. It proves who
-the visitor is, not that they have paid: the bot is asked about the
+A session is `session.<telegram id>.<expiry>.<sign-in id>.<signature>`, signed
+with SESSION_SECRET, kept by the page in localStorage for 30 days. It proves
+who the visitor is, not that they have paid: the bot is asked about the
 subscription on every request, so access ends when the subscription does.
+
+A subscriber has at most MAX_SESSIONS sign-ins at a time: their ids are kept in
+`sessions/<hash of the telegram id>.json` of the subscribers' bucket, and a new
+sign-in pushes out the oldest one, whose session then answers "expired" with
+`reason: "replaced"`. So links handed out to other people close the
+subscriber's own devices.
+
+`options` counts what a subscriber takes in a day (UTC) in
+`usage/<date>/<hash>.json`: the number of answers with data and the networks
+they went to (a hash of the address without its last part). After
+DAILY_REQUESTS the answer is "limit" until the next day. Nothing deletes
+`usage/`: it is the record the owner reads to see a shared sign-in.
 
 It is released together with `subscribe_function.py` (it imports its bucket
 client). Environment: SUBSCRIBERS_BUCKET, SITE_SHARED_SECRET, SESSION_SECRET,
@@ -42,6 +55,13 @@ import urllib.request
 import subscribe_function as sub
 
 SESSION_TTL = dt.timedelta(days=30)
+# Sign-ins a subscriber keeps at once: a phone and a computer.
+MAX_SESSIONS = 2
+# Answers with data a subscriber gets in a day. Opening a page is one; the files change twice a day.
+# The pages name the number in their "limit" message.
+DAILY_REQUESTS = 200
+# Networks remembered per subscriber and day.
+NETWORKS_KEPT = 20
 # Products of the bot that open the private part of the site. A separate
 # "site only" subscription is added here when the bot starts selling one.
 SITE_PRODUCTS = ("ditrade_terminal",)
@@ -77,14 +97,70 @@ def read_login(secret, token, now):
     return int(found[0]), found[2]
 
 
-def make_session(secret, user_id, now):
-    payload = f"session.{user_id}.{int((now + SESSION_TTL).timestamp())}"
+def make_session(secret, user_id, now, ident):
+    payload = f"session.{user_id}.{int((now + SESSION_TTL).timestamp())}.{ident}"
     return f"{payload}.{_sign(secret, payload)}"
 
 
 def read_session(secret, token, now):
-    found = _read(secret, token, "session", 2, now)
-    return int(found[0]) if found else None
+    """(telegram id, sign-in id) of a session signed here and not expired, else None.
+    A session from before sign-ins had ids is not one."""
+    found = _read(secret, token, "session", 3, now)
+    if not found or not re.fullmatch(r"[0-9a-f]{16}", found[2]):
+        return None
+    return int(found[0]), found[2]
+
+
+def _owner(secret, user_id):
+    """The name of a subscriber's objects in the bucket: not the Telegram id itself."""
+    return _sign(secret, f"owner.{user_id}")[:32]
+
+
+def _sessions(bucket, owner, now):
+    """Sign-ins of a subscriber that have not expired, oldest first."""
+    kept = (bucket.get(f"sessions/{owner}.json") or {}).get("sessions") or []
+    return [item for item in kept if item.get("expires", 0) > now.timestamp()]
+
+
+def open_session(bucket, secret, user_id, now, ident):
+    """Add a sign-in; the oldest ones above MAX_SESSIONS are closed."""
+    owner = _owner(secret, user_id)
+    kept = _sessions(bucket, owner, now) + [{"id": ident, "expires": int((now + SESSION_TTL).timestamp())}]
+    bucket.put(f"sessions/{owner}.json", {"sessions": kept[-MAX_SESSIONS:]})
+
+
+def close_session(bucket, secret, token, now):
+    found = read_session(secret, token, now)
+    if not found:
+        return
+    owner = _owner(secret, found[0])
+    kept = _sessions(bucket, owner, now)
+    left = [item for item in kept if item.get("id") != found[1]]
+    if len(left) != len(kept):
+        bucket.put(f"sessions/{owner}.json", {"sessions": left})
+
+
+def _network(source):
+    """The address without its last part: devices of one home or office are one network."""
+    if ":" in source:
+        return ":".join(source.split(":")[:3])
+    return ".".join(source.split(".")[:3])
+
+
+def spend(bucket, secret, user_id, source, now):
+    """Count one answer with data for the subscriber today; False when the day is used up.
+    Two requests at the same moment may count as one: the limit is far above a reader's day."""
+    key = f"usage/{now:%Y-%m-%d}/{_owner(secret, user_id)}.json"
+    used = bucket.get(key) or {}
+    count = used.get("count", 0)
+    if count >= DAILY_REQUESTS:
+        return False
+    networks = used.get("networks") or []
+    network = _sign(secret, f"network.{now:%Y-%m-%d}.{_network(source)}")[:16] if source else None
+    if network and network not in networks and len(networks) < NETWORKS_KEPT:
+        networks = networks + [network]
+    bucket.put(key, {"user_id": user_id, "count": count + 1, "networks": networks})
+    return True
 
 
 def access(subscriptions):
@@ -137,24 +213,43 @@ def login(token, now, bucket, subscriptions, shared_secret, session_secret, clai
     granted = access(subscriptions(user_id))
     if not claim(bucket, key, {"used_at": sub._stamp(now)}):
         return {"result": "expired"}
-    return {"result": "ok", "session": make_session(session_secret, user_id, now), "access": granted}
+    ident = os.urandom(8).hex()
+    open_session(bucket, session_secret, user_id, now, ident)
+    return {"result": "ok", "session": make_session(session_secret, user_id, now, ident), "access": granted}
 
 
-def resume(token, now, subscriptions, session_secret):
-    user_id = read_session(session_secret, token, now)
-    if user_id is None:
-        return {"result": "expired"}
-    return {"result": "ok", "access": access(subscriptions(user_id))}
+def _visitor(token, now, bucket, session_secret):
+    """(telegram id, None) for a sign-in that is still open, else (None, the answer)."""
+    found = read_session(session_secret, token, now)
+    if not found:
+        return None, {"result": "expired"}
+    user_id, ident = found
+    if all(item.get("id") != ident for item in _sessions(bucket, _owner(session_secret, user_id), now)):
+        # Signed here and not expired, yet not in the list: newer sign-ins pushed it out.
+        return None, {"result": "expired", "reason": "replaced"}
+    return user_id, None
 
 
-def options(token, market, now, bucket, subscriptions, session_secret):
+def resume(token, now, bucket, subscriptions, session_secret):
+    user_id, refused = _visitor(token, now, bucket, session_secret)
+    return refused or {"result": "ok", "access": access(subscriptions(user_id))}
+
+
+def options(token, market, now, bucket, subscriptions, session_secret, source=""):
     """The options page of a market, or the overview of all, for a signed-in visitor whose
     subscription is active. `data` is None until the first upload."""
     if market not in OPTIONS_MARKETS and market != OPTIONS_OVERVIEW:
         return {"result": "unknown"}
-    answer = resume(token, now, subscriptions, session_secret)
-    if answer["result"] == "ok" and answer["access"]["active"]:
-        answer["data"] = bucket.get(f"terminal/options/{market}.json")
+    user_id, refused = _visitor(token, now, bucket, session_secret)
+    if refused:
+        return refused
+    answer = {"result": "ok", "access": access(subscriptions(user_id))}
+    if answer["access"]["active"]:
+        data = bucket.get(f"terminal/options/{market}.json")
+        # A page that is not uploaded yet takes nothing from the day.
+        if data is not None and not spend(bucket, session_secret, user_id, source, now):
+            return {"result": "limit", "access": answer["access"]}
+        answer["data"] = data
     return answer
 
 
@@ -165,7 +260,7 @@ def handler(event, context):
     origin = sub._header(event, "origin")
     if method == "OPTIONS":
         return sub._answer(204, {}, origin)
-    if method != "POST" or action not in ("login", "session", "options"):
+    if method != "POST" or action not in ("login", "session", "options", "logout"):
         return sub._answer(404, {"ok": False, "error": "unknown"}, origin)
     try:
         raw = event.get("body") or ""
@@ -184,15 +279,18 @@ def handler(event, context):
         return ask_bot(os.environ["BOT_API_URL"], shared_secret, user_id)
 
     try:
+        bucket = sub.Bucket(os.environ["SUBSCRIBERS_BUCKET"], context.token["access_token"])
         if action == "login":
-            bucket = sub.Bucket(os.environ["SUBSCRIBERS_BUCKET"], context.token["access_token"])
             answer = login(payload.get("token", ""), now, bucket, subscriptions, shared_secret, session_secret)
         elif action == "options":
-            bucket = sub.Bucket(os.environ["SUBSCRIBERS_BUCKET"], context.token["access_token"])
+            source = ((event.get("requestContext") or {}).get("identity") or {}).get("sourceIp", "")
             answer = options(payload.get("session", ""), payload.get("market"), now, bucket,
-                             subscriptions, session_secret)
+                             subscriptions, session_secret, source)
+        elif action == "logout":
+            close_session(bucket, session_secret, payload.get("session", ""), now)
+            answer = {"result": "ok"}
         else:
-            answer = resume(payload.get("session", ""), now, subscriptions, session_secret)
+            answer = resume(payload.get("session", ""), now, bucket, subscriptions, session_secret)
     except (OSError, http.client.HTTPException, ValueError, KeyError) as error:
         # No Telegram id in the log: only the kind of failure.
         print(f"{action} failed: {type(error).__name__}")

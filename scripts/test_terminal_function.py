@@ -4,6 +4,7 @@ import hmac
 import io
 import json
 import os
+import pathlib
 import unittest
 import urllib.error
 from types import SimpleNamespace
@@ -25,6 +26,12 @@ def bot_token(user_id=42, now=NOW, nonce="0123456789abcdef", secret=SHARED, minu
     payload = f"login.{user_id}.{int((now + dt.timedelta(minutes=minutes)).timestamp())}.{nonce}"
     sign = hmac.new(secret.encode(), payload.encode("ascii"), hashlib.sha256).digest()
     return f"{payload}.{sub._b64(sign)}"
+
+
+def signed_in(bucket, user_id=42, now=NOW, ident="a" * 16):
+    """A session as `login` gives it: signed and written to the subscriber's list."""
+    tf.open_session(bucket, SESSION, user_id, now, ident)
+    return tf.make_session(SESSION, user_id, now, ident)
 
 
 class Login(unittest.TestCase):
@@ -60,7 +67,8 @@ class Login(unittest.TestCase):
         self.assertEqual(got["result"], "ok")
         self.assertEqual(got["access"], {"active": True, "expires_at": "2027-01-14T09:30:00Z"})
         self.assertEqual(self.asked, [42])
-        self.assertEqual(tf.read_session(SESSION, got["session"], NOW), 42)
+        self.assertEqual(tf.read_session(SESSION, got["session"], NOW)[0], 42)
+        self.assertEqual(tf.resume(got["session"], NOW, self.bucket, self.bot, SESSION)["result"], "ok")
 
     def test_link_works_once(self):
         token = bot_token()
@@ -74,7 +82,7 @@ class Login(unittest.TestCase):
     def test_forged_link(self):
         for token in (bot_token(secret="other"), bot_token().replace("login.42.", "login.43."),
                       "", None, 42, "login.42", bot_token(nonce="../../subscribers"),
-                      tf.make_session(SHARED, 42, NOW)):
+                      tf.make_session(SHARED, 42, NOW, "a" * 16)):
             self.assertEqual(self.login(token), {"result": "expired"}, token)
         self.assertEqual((self.asked, self.bucket.puts), ([], 0))
 
@@ -97,22 +105,118 @@ class Login(unittest.TestCase):
 
 
 class Session(unittest.TestCase):
+    def setUp(self):
+        self.bucket = FakeBucket()
+
+    def resume(self, session, now=NOW, bot=lambda user_id: ACTIVE):
+        return tf.resume(session, now, self.bucket, bot, SESSION)
+
     def test_subscription_is_asked_every_time(self):
-        session = tf.make_session(SESSION, 42, NOW)
+        session = signed_in(self.bucket)
         answers = [ACTIVE, ENDED]
-        got = [tf.resume(session, NOW, lambda user_id: answers.pop(0), SESSION) for _ in range(2)]
+        got = [self.resume(session, bot=lambda user_id: answers.pop(0)) for _ in range(2)]
         self.assertEqual([item["access"]["active"] for item in got], [True, False])
 
     def test_lasts_thirty_days(self):
-        session = tf.make_session(SESSION, 42, NOW)
-        self.assertEqual(tf.read_session(SESSION, session, NOW + dt.timedelta(days=29)), 42)
-        self.assertIsNone(tf.read_session(SESSION, session, NOW + dt.timedelta(days=31)))
+        session = signed_in(self.bucket)
+        self.assertEqual(self.resume(session, NOW + dt.timedelta(days=29))["result"], "ok")
+        self.assertEqual(self.resume(session, NOW + dt.timedelta(days=31)), {"result": "expired"})
 
     def test_forged(self):
         never = lambda user_id: self.fail("the bot must not be asked")
-        for token in (tf.make_session("other", 42, NOW), bot_token(), "", None,
-                      tf.make_session(SESSION, 42, NOW).replace("session.42.", "session.1.")):
-            self.assertEqual(tf.resume(token, NOW, never, SESSION), {"result": "expired"})
+        good = signed_in(self.bucket)
+        for token in (tf.make_session("other", 42, NOW, "a" * 16), bot_token(), "", None,
+                      good.replace("session.42.", "session.1."),
+                      tf.make_session(SESSION, 42, NOW, "../../x"),
+                      # A session from before sign-ins had ids.
+                      "session.42.%d.%s" % (NOW.timestamp() + 60, tf._sign(SESSION, "session.42.%d" % (NOW.timestamp() + 60)))):
+            self.assertEqual(self.resume(token, bot=never), {"result": "expired"}, token)
+
+    def test_third_sign_in_closes_the_oldest(self):
+        never = lambda user_id: self.fail("the bot must not be asked")
+        phone, laptop = signed_in(self.bucket, ident="1" * 16), signed_in(self.bucket, ident="2" * 16)
+        other = signed_in(self.bucket, user_id=7, ident="1" * 16)
+        self.assertEqual([self.resume(item)["result"] for item in (phone, laptop)], ["ok", "ok"])
+        friend = signed_in(self.bucket, ident="3" * 16)
+        self.assertEqual(self.resume(phone, bot=never), {"result": "expired", "reason": "replaced"})
+        self.assertEqual([self.resume(item)["result"] for item in (laptop, friend, other)], ["ok", "ok", "ok"])
+        # The data is closed with the sign-in.
+        got = tf.options(phone, "NG", NOW, self.bucket, never, SESSION)
+        self.assertEqual(got, {"result": "expired", "reason": "replaced"})
+
+    def test_expired_sign_ins_do_not_take_a_place(self):
+        old = signed_in(self.bucket, now=NOW - dt.timedelta(days=31), ident="1" * 16)
+        phone, laptop = signed_in(self.bucket, ident="2" * 16), signed_in(self.bucket, ident="3" * 16)
+        self.assertEqual([self.resume(item)["result"] for item in (old, phone, laptop)], ["expired", "ok", "ok"])
+
+    def test_sign_out_frees_the_place(self):
+        phone, laptop = signed_in(self.bucket, ident="1" * 16), signed_in(self.bucket, ident="2" * 16)
+        tf.close_session(self.bucket, SESSION, phone, NOW)
+        self.assertEqual(self.resume(phone)["result"], "expired")
+        third = signed_in(self.bucket, ident="3" * 16)
+        self.assertEqual([self.resume(item)["result"] for item in (laptop, third)], ["ok", "ok"])
+        puts = self.bucket.puts
+        for token in ("forged", None, phone, tf.make_session(SESSION, 9, NOW, "1" * 16)):
+            tf.close_session(self.bucket, SESSION, token, NOW)
+        self.assertEqual(self.bucket.puts, puts)
+
+    def test_telegram_id_is_not_an_object_name(self):
+        signed_in(self.bucket, user_id=123456789)
+        self.assertFalse([key for key in self.bucket.objects if "123456789" in key])
+
+
+class Usage(unittest.TestCase):
+    def setUp(self):
+        self.bucket = FakeBucket()
+        self.bucket.put("terminal/options/NG.json", {"ticker": "NG"})
+        self.session = signed_in(self.bucket)
+
+    def options(self, source="203.0.113.7", now=NOW, bot=lambda user_id: ACTIVE, session=None):
+        return tf.options(session or self.session, "NG", now, self.bucket, bot, SESSION, source)
+
+    def used(self, now=NOW):
+        return self.bucket.get(f"usage/{now:%Y-%m-%d}/{tf._owner(SESSION, 42)}.json")
+
+    def test_answers_with_data_are_counted(self):
+        for source in ("203.0.113.7", "203.0.113.99", "198.51.100.1", "", "2001:db8:1:2::5", "2001:db8:1:9::7"):
+            self.assertEqual(self.options(source)["data"], {"ticker": "NG"})
+        used = self.used()
+        # Two addresses of one network are one; the address itself is not kept.
+        self.assertEqual((used["user_id"], used["count"], len(used["networks"])), (42, 6, 3))
+        self.assertNotIn("203.0.113", json.dumps(used))
+
+    def test_what_gives_no_data_is_not_counted(self):
+        self.assertNotIn("data", self.options(bot=lambda user_id: ENDED))
+        self.assertEqual(tf.options(self.session, "BT", NOW, self.bucket, lambda user_id: ACTIVE, SESSION)["result"], "unknown")
+        self.assertEqual(self.options(session="forged")["result"], "expired")
+        # A market whose page is not uploaded yet.
+        got = tf.options(self.session, "CL", NOW, self.bucket, lambda user_id: ACTIVE, SESSION)
+        self.assertEqual((got["result"], got["data"]), ("ok", None))
+        self.assertIsNone(self.used())
+
+    def test_limit_of_the_day(self):
+        with mock.patch.object(tf, "DAILY_REQUESTS", 3):
+            self.assertEqual([self.options()["result"] for _ in range(4)], ["ok", "ok", "ok", "limit"])
+            got = self.options()
+            self.assertEqual((got["access"]["active"], "data" in got), (True, False))
+            self.assertEqual(self.used()["count"], 3)
+            # Another subscriber and the next day are not held back.
+            other = signed_in(self.bucket, user_id=7)
+            self.assertEqual(self.options(session=other)["result"], "ok")
+            self.assertEqual(self.options(now=NOW + dt.timedelta(days=1))["result"], "ok")
+            # The sign-in itself still answers: the page says what happened.
+            self.assertEqual(tf.resume(self.session, NOW, self.bucket, lambda user_id: ACTIVE, SESSION)["result"], "ok")
+
+    def test_pages_name_the_limit_of_the_function(self):
+        root = pathlib.Path(__file__).resolve().parents[1]
+        for page, text in (("terminal/options/index.html", "предел — %d в сутки"),
+                           ("en/terminal/options/index.html", "the limit is %d a day")):
+            self.assertIn(text % tf.DAILY_REQUESTS, (root / page).read_text(encoding="utf-8"))
+
+    def test_networks_kept_are_bounded(self):
+        for n in range(tf.NETWORKS_KEPT + 5):
+            self.options(f"10.0.{n}.1")
+        self.assertEqual(len(self.used()["networks"]), tf.NETWORKS_KEPT)
 
 
 class Access(unittest.TestCase):
@@ -144,11 +248,12 @@ class Handler(unittest.TestCase):
                 self.assertEqual(request.get_header("X-site-secret"), SHARED)
                 self.assertEqual(json.loads(request.data), {"user_id": 42})
                 return io.BytesIO(json.dumps({"user_id": 42, "subscriptions": ACTIVE}).encode())
-            self.assertTrue(url.startswith(sub.STORAGE_URL + "/private/limits/logins/"))
+            self.assertTrue(url.startswith((sub.STORAGE_URL + "/private/limits/logins/",
+                                            sub.STORAGE_URL + "/private/sessions/")), url)
             self.assertEqual(request.get_header("X-yacloud-subjecttoken"), "iam")
             if method == "GET" and url in stored:
                 return io.BytesIO(stored[url])
-            if method == "PUT" and request.get_header("If-none-match") == "*" and url not in stored:
+            if method == "PUT" and (request.get_header("If-none-match") != "*" or url not in stored):
                 stored[url] = request.data
                 return io.BytesIO(b"")
             raise urllib.error.HTTPError(url, 404 if method == "GET" else 412, "", {}, None)
@@ -164,43 +269,62 @@ class Handler(unittest.TestCase):
             self.assertEqual((first["result"], first["access"]["active"]), ("ok", True))
             self.assertEqual(json.loads(tf.handler(event, context)["body"])["result"], "expired")
             # Two visitors past the first look at the bucket: the write itself refuses the second.
-            self.assertFalse(tf.claim(sub.Bucket("private", "iam"), next(iter(stored)).rsplit("/private/")[1], {}))
+            link = next(url for url in stored if "/limits/logins/" in url)
+            self.assertFalse(tf.claim(sub.Bucket("private", "iam"), link.rsplit("/private/")[1], {}))
             # The released function is matrix-subscribe; it passes sign-in on.
             late = dict(event, body=json.dumps({"token": bot_token(nonce="f" * 16, now=dt.datetime.now(dt.timezone.utc))}))
             self.assertEqual(json.loads(sub.handler(late, context)["body"])["result"], "ok")
             again = dict(event, queryStringParameters={"action": "session"},
                          body=json.dumps({"session": first["session"]}))
             self.assertEqual(json.loads(sub.handler(again, context)["body"])["access"], first["access"])
+            # Signing out closes the sign-in for whoever holds a copy of it.
+            out = dict(again, queryStringParameters={"action": "logout"})
+            self.assertEqual(json.loads(sub.handler(out, context)["body"]), {"ok": True, "result": "ok"})
+            self.assertEqual(json.loads(sub.handler(again, context)["body"])["result"], "expired")
 
     def test_options_over_http(self):
-        """A subscriber's request through the released function: the bot is
-        asked first, then the page is read from the private bucket."""
+        """A subscriber's request through the released function: the sign-in is
+        looked up, the bot is asked, the day is counted, then the page is read
+        from the private bucket."""
         page = {"ticker": "NG", "days": []}
-        ask = []
+        ask, stored = [], {}
 
         def network(request, timeout=None):
-            url = request.full_url
+            url, method = request.full_url, request.get_method()
             ask.append(url)
             if url == "https://bot.example/site/subscription":
                 return io.BytesIO(json.dumps({"user_id": 42, "subscriptions": subscriptions}).encode())
-            self.assertEqual(url, sub.STORAGE_URL + "/private/terminal/options/NG.json")
             self.assertEqual(request.get_header("X-yacloud-subjecttoken"), "iam")
-            return io.BytesIO(json.dumps(page).encode())
+            if url == sub.STORAGE_URL + "/private/terminal/options/NG.json":
+                return io.BytesIO(json.dumps(page).encode())
+            self.assertTrue(url.startswith((sub.STORAGE_URL + "/private/sessions/",
+                                            sub.STORAGE_URL + "/private/usage/")), url)
+            if method == "PUT":
+                stored[url] = request.data
+                return io.BytesIO(b"")
+            if url in stored:
+                return io.BytesIO(stored[url])
+            raise urllib.error.HTTPError(url, 404, "", {}, None)
 
         def call(payload):
             event = {"httpMethod": "POST", "queryStringParameters": {"action": "options"},
-                     "headers": {"Origin": "https://investrolog.pro"}, "body": json.dumps(payload)}
+                     "headers": {"Origin": "https://investrolog.pro"}, "body": json.dumps(payload),
+                     "requestContext": {"identity": {"sourceIp": "203.0.113.7"}}}
             answer = sub.handler(event, SimpleNamespace(token={"access_token": "iam"}))
             return answer["statusCode"], json.loads(answer["body"])
 
-        session = tf.make_session(SESSION, 42, dt.datetime.now(dt.timezone.utc))
         settings = {"SITE_SHARED_SECRET": SHARED, "SESSION_SECRET": SESSION,
                     "BOT_API_URL": "https://bot.example/", "SUBSCRIBERS_BUCKET": "private"}
         with mock.patch.dict(os.environ, settings), mock.patch("urllib.request.urlopen", network):
+            session = signed_in(sub.Bucket("private", "iam"), now=dt.datetime.now(dt.timezone.utc))
+            del ask[:]
             subscriptions = ACTIVE
             status, body = call({"session": session, "market": "NG"})
             self.assertEqual((status, body["result"], body["data"]), (200, "ok", page))
-            self.assertEqual(len(ask), 2)
+            # The sign-in, the bot, the page, the counter read and written.
+            self.assertEqual(len(ask), 5)
+            used = json.loads(next(value for url, value in stored.items() if "/usage/" in url))
+            self.assertEqual((used["count"], len(used["networks"])), (1, 1))
             subscriptions = ENDED
             status, body = call({"session": session, "market": "NG"})
             self.assertEqual((body["result"], body["access"]["active"]), ("ok", False))
@@ -224,19 +348,18 @@ class Handler(unittest.TestCase):
         import build_terminal_options
         self.assertEqual(tf.OPTIONS_OVERVIEW, build_terminal_options.OVERVIEW)
 
-        class Bucket:
-            def get(self, key):
-                return {"key": key}
-
-        session = tf.make_session(SESSION, 42, NOW)
-        got = tf.options(session, "ALL", NOW, Bucket(), lambda user_id: ACTIVE, SESSION)
-        self.assertEqual((got["result"], got["data"]), ("ok", {"key": "terminal/options/ALL.json"}))
-        got = tf.options(session, "ALL", NOW, Bucket(), lambda user_id: ENDED, SESSION)
+        bucket = FakeBucket()
+        bucket.put("terminal/options/ALL.json", {"markets": []})
+        session = signed_in(bucket)
+        got = tf.options(session, "ALL", NOW, bucket, lambda user_id: ACTIVE, SESSION)
+        self.assertEqual((got["result"], got["data"]), ("ok", {"markets": []}))
+        got = tf.options(session, "ALL", NOW, bucket, lambda user_id: ENDED, SESSION)
         self.assertNotIn("data", got)
-        self.assertNotIn("data", tf.options("forged", "ALL", NOW, Bucket(), lambda user_id: ACTIVE, SESSION))
+        self.assertNotIn("data", tf.options("forged", "ALL", NOW, bucket, lambda user_id: ACTIVE, SESSION))
 
     def test_options_before_the_first_upload(self):
-        got = tf.options(tf.make_session(SESSION, 42, NOW), "NG", NOW, FakeBucket(), lambda user_id: ACTIVE, SESSION)
+        bucket = FakeBucket()
+        got = tf.options(signed_in(bucket), "NG", NOW, bucket, lambda user_id: ACTIVE, SESSION)
         self.assertEqual((got["result"], got["data"]), ("ok", None))
 
     def test_unknown_and_invalid(self):
