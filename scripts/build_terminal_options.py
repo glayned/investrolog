@@ -6,13 +6,15 @@ The file is given out by `terminal_function.py` to signed-in subscribers
 only: nothing here is written to the repository.
 
     days     one row per session, the front contract (same rule as the public
-             Options layer): price, Max Pain, gamma flip, Net GEX, IV, HV,
-             risk reversal, expected move, put/call ratio and totals
-    profile  open interest and volume by strike of the current front
-             contract for every session it has: [call OI, put OI, call
-             volume, put volume]
-    marks    price, Max Pain, gamma flip and expected range of that contract on
-             those sessions, for the strike ladder
+             Options layer): price, Max Pain, gamma flip, Net GEX, IV, IV of
+             the next contract, HV, risk reversal, expected move, put/call
+             ratio and totals
+    profile  the current front contract by strike for every session it has:
+             [call OI, put OI, call volume, put volume, GEX in thousands]
+    marks    price, Max Pain, gamma flip, Net GEX and expected range of that
+             contract on those sessions, for the strike ladder
+    next     the contract after it: code, days to expiry, its share of the
+             open interest of the two, and its own `profile` and `marks`
 """
 
 import sqlite3
@@ -42,15 +44,68 @@ def held_sessions(db, ticker):
         return set()
 
 
+def _profile(db, symbol, held):
+    """{session: {strike: [call OI, put OI, call volume, put volume, GEX in thousands]}} of a contract."""
+    profile = {}
+    for row in db.execute(
+            "SELECT date, strike, option_type, open_interest, volume, gamma_model FROM oi_history "
+            "WHERE symbol = ? ORDER BY date, strike", (symbol,)):
+        if row["date"] in held:
+            continue
+        strike = profile.setdefault(row["date"], {}).setdefault(f'{row["strike"]:g}', [0, 0, 0, 0, 0])
+        side = 0 if row["option_type"].lower().startswith("c") else 1
+        strike[side] += row["open_interest"] or 0
+        strike[side + 2] += row["volume"] or 0
+        # Dealers are taken long calls and short puts, as in Net GEX.
+        strike[4] += (1 - 2 * side) * (row["gamma_model"] or 0) * (row["open_interest"] or 0)
+    # Net GEX of a session is the sum of these over the strikes times the square of
+    # the price and a constant of the contract, read off the published totals.
+    totals = {row["date"]: row for row in db.execute(
+        "SELECT date, net_gex, settle_price, futures_price FROM daily_metrics WHERE symbol = ?", (symbol,))}
+    square, scale = {}, []
+    for date, strikes in profile.items():
+        total, row = sum(strike[4] for strike in strikes.values()), totals.get(date)
+        price = row and (row["settle_price"] or row["futures_price"])
+        square[date] = price * price if price else 0
+        if price and row["net_gex"] and abs(total) > 1e-9:
+            scale.append(row["net_gex"] / (total * square[date]))
+    constant = sorted(scale)[len(scale) // 2] if scale else 0
+    for date, strikes in profile.items():
+        for strike in strikes.values():
+            strike[4] = round(strike[4] * square[date] * constant / 1000)
+        # A strike nobody holds or traded carries nothing to draw.
+        profile[date] = {key: strike for key, strike in strikes.items() if any(strike[:4])}
+    return profile
+
+
+def _marks(db, symbol, held):
+    return {
+        row["date"]: {
+            "px": row["settle_price"] or row["futures_price"],
+            "mp": row["max_pain"],
+            "flip": row["flip_strike"] if row["flip_quality"] == "ok" else None,
+            "gex": _round(row["net_gex"], 0),
+            "lo": _round(row["em_lower"], 4),
+            "hi": _round(row["em_upper"], 4),
+        }
+        for row in db.execute("SELECT * FROM daily_metrics WHERE symbol = ? ORDER BY date", (symbol,))
+        if row["date"] not in held
+    }
+
+
 def build(db, ticker):
     held = held_sessions(db, ticker)
     rows = db.execute(
         "SELECT * FROM daily_metrics WHERE substr(symbol, 1, length(symbol) - 3) = ? "
         "AND dte >= ? AND atm_iv > 0 ORDER BY date, dte", (ticker, layers.MIN_DTE)).fetchall()
-    front = {}
+    front, following = {}, {}
     for row in rows:
-        if row["date"] not in held:
-            front.setdefault(row["date"], row)
+        if row["date"] in held:
+            continue
+        if row["date"] not in front:
+            front[row["date"]] = row
+        else:
+            following.setdefault(row["date"], row)
     if len(front) < 2:
         return None
     days = []
@@ -63,6 +118,8 @@ def build(db, ticker):
             "flip": row["flip_strike"] if row["flip_quality"] == "ok" else None,
             "gex": _round(row["net_gex"], 0),
             "iv": _round(row["atm_iv"]),
+            # ATM IV of the next contract, for the term structure.
+            "iv2": _round(following[date]["atm_iv"]) if date in following else None,
             "hv": _round(layers.realised_vol(db, row["symbol"], date)),
             "rr": _round(row["rr_25"]),
             "em": _round(row["expected_move"], 4),
@@ -75,28 +132,17 @@ def build(db, ticker):
     skews = [day["rr"] for day in days if day["rr"] is not None]
     last["rr_pct"] = layers.percentile(skews, last["rr"]) if last["rr"] is not None else None
 
-    profile = {}
-    for row in db.execute(
-            "SELECT date, strike, option_type, open_interest, volume FROM oi_history "
-            "WHERE symbol = ? ORDER BY date, strike", (last["sym"],)):
-        if row["date"] in held:
-            continue
-        strike = profile.setdefault(row["date"], {}).setdefault(f'{row["strike"]:g}', [0, 0, 0, 0])
-        side = 0 if row["option_type"].lower().startswith("c") else 1
-        strike[side] += row["open_interest"] or 0
-        strike[side + 2] += row["volume"] or 0
-    # The contract's own levels on each of those days: before it became the
-    # front one, the row in `days` belongs to another contract.
-    marks = {
-        row["date"]: {
-            "px": row["settle_price"] or row["futures_price"],
-            "mp": row["max_pain"],
-            "flip": row["flip_strike"] if row["flip_quality"] == "ok" else None,
-            "lo": _round(row["em_lower"], 4),
-            "hi": _round(row["em_upper"], 4),
-        }
-        for row in db.execute("SELECT * FROM daily_metrics WHERE symbol = ? ORDER BY date", (last["sym"],))
-        if row["date"] not in held
-    }
-    return {"ticker": ticker, "sym": last["sym"], "since": days[0]["d"], "days": days, "profile": profile,
-            "marks": marks}
+    page = {"ticker": ticker, "sym": last["sym"], "since": days[0]["d"], "days": days,
+            # The contract's own levels on each of its days: before it became the
+            # front one, the row in `days` belongs to another contract.
+            "profile": _profile(db, last["sym"], held), "marks": _marks(db, last["sym"], held)}
+    after = following.get(last["d"])
+    profile = _profile(db, after["symbol"], held) if after is not None else None
+    if profile:
+        interest = (after["total_calls_oi"] or 0) + (after["total_puts_oi"] or 0)
+        both = interest + (last["coi"] or 0) + (last["poi"] or 0)
+        page["next"] = {"sym": after["symbol"], "dte": after["dte"], "exp": after["expiration_date"],
+                        # Its part of the open interest of the two contracts.
+                        "share": _round(interest / both, 4) if both else None,
+                        "profile": profile, "marks": _marks(db, after["symbol"], held)}
+    return page
