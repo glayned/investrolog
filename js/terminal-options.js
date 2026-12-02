@@ -468,7 +468,7 @@
             var X = function (i) { return 2 + (W - 2 - mR) * (n > 1 ? i / (n - 1) : 0.5); };
             var ia = dates.indexOf(selA.value), ib = dates.indexOf(selB.value);
             var short = function (v) { var x = Math.abs(v); return x >= 1e6 ? num(v / 1e6, 1) + 'M' : x >= 1e4 ? num(v / 1e3, 0) + 'k' : x >= 1e3 ? num(v / 1e3, 1) + 'k' : num(v, 0); };
-            var chart = function (title, legend, cols, bars, fmt) {
+            var chart = function (title, legend, cols, bars, fmt, names) {
                 var vals = []; rows.forEach(function (r) { cols.forEach(function (c) { vals.push(c(r)); }); });
                 var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals)); if (hi === lo) hi = lo + 1;
                 var Y = function (v) { return mT + (H - mT - mB) * (1 - (v - lo) / (hi - lo)); }, s = '';
@@ -489,8 +489,12 @@
                     else if (n === 1) s += '<circle cx="' + X(0) + '" cy="' + Y(c(rows[0])) + '" r="2.5" fill="' + color + '"/>';
                     else s += '<path d="' + rows.map(function (r, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(c(r)).toFixed(1); }).join('') + '" fill="none" stroke="' + color + '" stroke-width="1.6" stroke-linejoin="round"/>';
                 });
-                return '<div class="od-sk-ch"><div class="od-ch"><span>' + title + '</span>' + legend + '</div><svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '">' + s + '</svg></div>';
+                return '<div class="od-sk-ch"><div class="od-ch"><span>' + title + '</span>' + legend + '</div><svg role="img" aria-label="' + title + '. ' + rows.map(function (r, i) {
+                    // The values of every session, for a reader who does not see the chart.
+                    return day(dates[i]) + ': ' + cols.map(function (c, j) { return (names ? names[j] + ' ' : '') + fmt2(c(r)); }).join(', ');
+                }).join('; ') + '" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '">' + s + '</svg></div>';
             };
+            var fmt2 = function (v) { return v === Math.round(v) ? int(v) : num(v, 2); }, cp = [T.calls, T.puts];
             var lg = '<div><span class="bull"><i></i>' + T.calls + '</span><span class="bear"><i></i>' + T.puts + '</span></div>';
             var now = rows[ia] || rows[n - 1], was = rows[ib] || [0, 0];
             var peak = function (j) { var b = 0; rows.forEach(function (r, i) { if (r[j] > rows[b][j]) b = i; }); return int(rows[b][j]) + ' (' + day(dates[b]) + ')'; };
@@ -501,8 +505,8 @@
             return '<div class="od-sk"><div class="od-sk-h"><b>' + T.strike + ' ' + num(k, KD) + '</b><span>' + cur.sym + ' · ' + n + ' ' + T.skN + ', ' + day(dates[0]) + ' – ' + day(dates[n - 1]) +
                 '</span><button type="button" class="od-sk-x" aria-label="' + T.skClose + '">×</button></div>' +
                 '<div class="od-sk-s">' + line(T.calls, 0) + line(T.puts, 1) + '</div>' +
-                '<div class="od-sk-g">' + chart(T.skOi, lg, [function (r) { return r[0]; }, function (r) { return r[1]; }], 0, short) +
-                chart(T.skVol, '', [function (r) { return r[2]; }, function (r) { return r[3]; }], 1, short) +
+                '<div class="od-sk-g">' + chart(T.skOi, lg, [function (r) { return r[0]; }, function (r) { return r[1]; }], 0, short, cp) +
+                chart(T.skVol, '', [function (r) { return r[2]; }, function (r) { return r[3]; }], 1, short, cp) +
                 (gex ? chart('GEX, ' + T.mln, '', [function (r) { return r[4]; }], 2, function (v) { return num(v, top < 10 ? 2 : 0); }) : '') + '</div>' +
                 '<p class="od-sk-n">' + T.skNote.split('{a}').join(day(selA.value)).split('{b}').join(day(selB.value)) + '</p></div>';
         }
