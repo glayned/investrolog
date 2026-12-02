@@ -308,7 +308,7 @@
         var curve = function () {
             var now = term(L.d), sm = smile(L.d), box = $('od-term');
             box.hidden = !now && !sm; if (box.hidden) return;
-            var same = W5 && W5.sym === L.sym, was = same ? term(W5.d) : null, smWas = same ? smile(W5.d) : null;
+            var same = W5 && W5.sym === L.sym, was = same && now ? term(W5.d) : null, smWas = same ? smile(W5.d) : null;
             // The earlier curve is drawn over the contracts of the current one.
             if (was) was = was.filter(function (q, i) { return now[i] && now[i][0] === q[0]; });
             if (was && was.length < 2) was = null;
