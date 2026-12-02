@@ -218,8 +218,9 @@ def build(db, ticker):
             "pv": row["total_puts_vol"] if "total_puts_vol" in row.keys() else None,
             # The premium turned over in the session in out-of-the-money calls and puts, in dollars.
             "pfc": flow[0], "pfp": flow[1],
-            # The part of the open interest of the two contracts held in the next one.
+            # The part of the open interest of the two contracts held in the next one, and its code.
             "nsh": _next_share(row, following.get(date)),
+            "nsym": following[date]["symbol"] if date in following else None,
         })
     last = days[-1]
     last["iv_pct"] = layers.percentile([day["iv"] for day in days], last["iv"])

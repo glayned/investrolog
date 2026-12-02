@@ -575,7 +575,7 @@
         (function () {
             var box = $('od-roll'); if (!box) return;
             box.hidden = !data.next || L.nsh == null; if (box.hidden) return;
-            var ch = function (x, i) { return x && x.sym === L.sym && x.nsh != null ? ' · ' + T.rollD[i] + ' <b>' + sgn((L.nsh - x.nsh) * 100, 1) + '</b>' : ''; };
+            var ch = function (x, i) { return x && x.sym === L.sym && x.nsym === L.nsym && x.nsh != null ? ' · ' + T.rollD[i] + ' <b>' + sgn((L.nsh - x.nsh) * 100, 1) + '</b>' : ''; };
             box.innerHTML = '<span class="od-roll-bar"><i style="width:' + (100 - L.nsh * 100).toFixed(1) + '%"></i></span><span>' + T.roll(data.next.sym, num(L.nsh * 100, 1)) + ch(P, 0) + ch(W5, 1) + (ch(P, 0) ? ' ' + T.pp : '') + '</span>';
         })();
         $('od-contract').onclick = function (e) { var b = e.target.closest('button'); if (b) { pick(+b.dataset.i); ladder(); } };

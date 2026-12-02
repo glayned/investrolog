@@ -179,6 +179,7 @@ class Build(unittest.TestCase):
         self.assertEqual((days[-1]["pfc"], days[-1]["pfp"]), (6000, 14000))
         self.assertEqual((days[-2]["pfc"], days[-2]["pfp"]), (0, 14000))
         self.assertAlmostEqual(days[-1]["nsh"], 8400 / 12800, places=4)
+        self.assertEqual(days[-1]["nsym"], "NGH27")
         db.execute("UPDATE oi_history SET volume = 0 WHERE date = '2026-11-29'")
         self.assertEqual(bto.build(db, "NG")["days"][-2]["pfc"], None)
 
