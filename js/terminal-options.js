@@ -52,7 +52,7 @@
         cheap: 'cheaper than the actual move', rich: 'dearer than the actual move', rrPuts: 'puts dearer than calls', rrCalls: 'calls dearer than puts', byVol: 'by volume', byOi: 'by OI',
         termH: 'IV by contract', tBack: ['Backwardation', 'The near contract is dearer: the market prices a move soon.'], tCont: ['Contango', 'The far contracts are dearer: a calm near term.'],
         tFlat: ['Flat curve', 'The contracts are priced alike.'], tMixed: ['Mixed curve', 'The middle contract stands apart from the other two.'],
-        tGap: function (a, b, x) { return a + ' − ' + b + ': ' + x + ' pts.'; }, tWas: function (x) { return 'A week ago: ' + x + '.'; },
+        tGap: function (a, b, x) { return a + ' − ' + b + ': ' + x + ' pts.'; }, smSides: ['‹ puts', 'calls ›'], smH: function (c) { return 'IV smile · ' + c; }, smPut: ['Skew to puts', 'Protection against a fall costs more than a bet on a rise.'], smCall: ['Skew to calls', 'A bet on a rise costs more than protection against a fall.'], smFlat: ['Symmetric', 'Puts and calls at an equal distance cost the same.'], smGap: function (a, b) { return '25Δ call − put: ' + a + ' pts. 10Δ wings: ' + b + ' pts to ATM.'; }, tWas: function (x) { return 'A week ago: ' + x + '.'; },
         negGamma: 'negative gamma', posGamma: 'positive gamma', price: 'Price', perSession: 'on the session',
         toPrice: 'to price', prev: 'prev.', mln: 'mln', pct: 'percentile', hv: 'HV 20d', pp: 'pts',
         puts: 'puts', calls: 'calls', k: 'k', putsH: 'Puts', callsH: 'Calls', strike: 'Strike', vs: 'vs',
@@ -79,7 +79,7 @@
         cheap: 'дешевле фактического движения', rich: 'дороже фактического движения', rrPuts: 'путы дороже коллов', rrCalls: 'коллы дороже путов', byVol: 'по объёму', byOi: 'по интересу',
         termH: 'IV по контрактам', tBack: ['Backwardation', 'Ближний контракт дороже: рынок закладывает движение в ближайшие недели.'], tCont: ['Contango', 'Дальние контракты дороже: ближайшие недели оцениваются спокойнее.'],
         tFlat: ['Ровная кривая', 'Контракты оценены одинаково.'], tMixed: ['Смешанная кривая', 'Средний контракт выбивается из двух других.'],
-        tGap: function (a, b, x) { return a + ' − ' + b + ': ' + x + ' п.п.'; }, tWas: function (x) { return 'Неделю назад: ' + x + '.'; },
+        tGap: function (a, b, x) { return a + ' − ' + b + ': ' + x + ' п.п.'; }, smSides: ['‹ путы', 'коллы ›'], smH: function (c) { return 'Улыбка IV · ' + c; }, smPut: ['Перекос в путы', 'Защита от падения стоит дороже ставки на рост.'], smCall: ['Перекос в коллы', 'Ставка на рост стоит дороже защиты от падения.'], smFlat: ['Симметричная', 'Путы и коллы на равном удалении стоят одинаково.'], smGap: function (a, b) { return '25Δ колл − пут: ' + a + ' п.п. Крылья 10Δ: ' + b + ' п.п. к ATM.'; }, tWas: function (x) { return 'Неделю назад: ' + x + '.'; },
         negGamma: 'отрицательная гамма', posGamma: 'положительная гамма', price: 'Цена', perSession: 'за сессию',
         toPrice: 'к цене', prev: 'пред.', mln: 'млн', pct: 'перцентиль', hv: 'HV 20 дн.', pp: 'п.п.',
         puts: 'путы', calls: 'коллы', k: 'тыс.', putsH: 'Путы', callsH: 'Коллы', strike: 'Страйк', vs: 'против',
@@ -277,18 +277,14 @@
             if (t && t.length > 1) return t.map(function (q) { return [q[0], x.iv + q[1] - t[0][1]]; });
             return x.iv2 == null || !data.next || d !== L.d ? null : [[x.sym, x.iv], [data.next.sym, x.iv2]];
         };
-        var curve = function () {
-            var now = term(L.d), box = $('od-term');
-            box.hidden = !now; if (!now) return;
-            var was = W5 && W5.sym === L.sym ? term(W5.d) : null;
-            // The earlier curve is drawn over the contracts of the current one.
-            if (was) was = was.filter(function (q, i) { return now[i] && now[i][0] === q[0]; });
-            if (was && was.length < 2) was = null;
-            var W = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) * 2, small = W < 520, cw = small ? W : Math.min(360, W * 0.4), H = 128, mT = 22, mB = 38, mX = 34;
+        // A curve of a few points with the same curve of a week before; a point is [label, IV, second label].
+        var sketch = function (title, now, was, cw) {
+            var sub = now[0][2] != null, H = sub ? 140 : 128, mT = 22, mB = sub ? 50 : 38, mX = 34;
             var vals = now.concat(was || []).map(function (q) { return q[1]; }), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.25 || 0.01;
             lo -= pad; hi += pad;
             var X = function (i) { return mX + (cw - mX * 2) * i / (now.length - 1); }, Y = function (v) { return mT + (H - mT - mB) * (1 - (v - lo) / (hi - lo)); };
             var path = function (c) { return c.map(function (q, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(q[1]).toFixed(1); }).join(''); }, g = '';
+            if (sub) g += '<text class="s" x="0" y="9">' + T.smSides[0] + '</text><text class="s" text-anchor="end" x="' + cw + '" y="9">' + T.smSides[1] + '</text>';
             if (was) g += '<path d="' + path(was) + '" fill="none" stroke="var(--text-secondary)" stroke-width="1.2" stroke-dasharray="4 3"/>';
             g += '<path class="c-iv" d="' + path(now) + '" fill="none" stroke="currentColor" stroke-width="1.8"/>';
             now.forEach(function (q, i) {
@@ -296,15 +292,44 @@
                 var y = Y(q[1]), old = was && was[i] ? Y(was[i][1]) : null, ty = old != null && old < y && y - old < 24 ? y + 17 : y - 8;
                 g += '<circle class="c-iv" cx="' + X(i) + '" cy="' + y + '" r="3" fill="currentColor"/>' +
                     '<text class="v" text-anchor="middle" x="' + X(i) + '" y="' + ty + '">' + num(p(q[1]), 1) + '%</text>' +
-                    '<text text-anchor="middle" x="' + X(i) + '" y="' + (H - 5) + '">' + q[0] + '</text>';
+                    '<text text-anchor="middle" x="' + X(i) + '" y="' + (H - (sub ? 18 : 5)) + '">' + q[0] + '</text>' +
+                    (q[2] ? '<text class="s" text-anchor="middle" x="' + X(i) + '" y="' + (H - 5) + '">' + q[2] + '</text>' : '');
             });
-            var gap = p(now[0][1] - now[now.length - 1][1]), flat = Math.abs(gap) < 0.3, mono = now.every(function (q, i) { return !i || (q[1] - now[i - 1][1]) * (now[1][1] - now[0][1]) >= 0; });
-            var shape = flat ? T.tFlat : !mono ? T.tMixed : gap > 0 ? T.tBack : T.tCont;
-            var far = now[now.length - 1][0], wgap = was && was.length === now.length ? p(was[0][1] - was[was.length - 1][1]) : null;
-            box.innerHTML = '<div class="od-ch"><span>' + T.termH + '</span>' + (was ? '<div><span class="c-iv"><i></i>' + day(L.d) + '</span><span><i class="dash"></i>' + day(W5.d) + '</span></div>' : '') + '</div>' +
-                '<div class="od-term-b"><svg role="img" aria-label="' + T.termH + '. ' + now.map(function (q) { return q[0] + ' ' + num(p(q[1]), 1) + '%'; }).join(', ') +
-                (was ? '; ' + day(W5.d) + ': ' + was.map(function (q) { return q[0] + ' ' + num(p(q[1]), 1) + '%'; }).join(', ') : '') + '" viewBox="0 0 ' + cw + ' ' + H + '" width="' + cw + '" height="' + H + '">' + g + '</svg>' +
-                '<div><strong>' + shape[0] + '</strong><p>' + shape[1] + '</p><p>' + T.tGap(L.sym, far, sgn(gap, 1)) + (wgap == null ? '' : ' ' + T.tWas(sgn(wgap, 1))) + '</p></div></div>';
+            var said = function (c) { return c.map(function (q) { return q[0] + ' ' + num(p(q[1]), 1) + '%'; }).join(', '); };
+            return '<svg role="img" aria-label="' + title + '. ' + said(now) + (was ? '; ' + day(W5.d) + ': ' + said(was) : '') +
+                '" viewBox="0 0 ' + cw + ' ' + H + '" width="' + cw + '" height="' + H + '">' + g + '</svg>';
+        };
+        var smile = function (d) {
+            var x = days.filter(function (y) { return y.d === d; })[0], w = (data.smile || {})[d];
+            if (!x || !w) return null;
+            // The middle point is the ATM IV of the card.
+            return [['10Δ', w[0][1], num(w[0][0], KD)], ['25Δ', w[1][1], num(w[1][0], KD)], ['ATM', x.iv, ''], ['25Δ', w[2][1], num(w[2][0], KD)], ['10Δ', w[3][1], num(w[3][0], KD)]];
+        };
+        var curve = function () {
+            var now = term(L.d), sm = smile(L.d), box = $('od-term');
+            box.hidden = !now && !sm; if (box.hidden) return;
+            var same = W5 && W5.sym === L.sym, was = same && now ? term(W5.d) : null, smWas = same ? smile(W5.d) : null;
+            // The earlier curve is drawn over the contracts of the current one.
+            if (was) was = was.filter(function (q, i) { return now[i] && now[i][0] === q[0]; });
+            if (was && was.length < 2) was = null;
+            var two = now && sm, legend = '<div><span class="c-iv"><i></i>' + day(L.d) + '</span><span><i class="dash"></i>' + (W5 ? day(W5.d) : '') + '</span></div>';
+            box.className = 'od-terms' + (two ? ' two' : '');
+            box.innerHTML = (now ? '<div class="od-chart od-term"></div>' : '') + (sm ? '<div class="od-chart od-term"></div>' : '');
+            var cards = box.children, inner = cards[0].clientWidth - parseFloat(getComputedStyle(cards[0]).paddingLeft) * 2;
+            var cw = two || inner < 520 ? inner : Math.min(360, inner * 0.4);
+            if (now) {
+                var gap = p(now[0][1] - now[now.length - 1][1]), flat = Math.abs(gap) < 0.3, mono = now.every(function (q, i) { return !i || (q[1] - now[i - 1][1]) * (now[1][1] - now[0][1]) >= 0; });
+                var shape = flat ? T.tFlat : !mono ? T.tMixed : gap > 0 ? T.tBack : T.tCont;
+                var far = now[now.length - 1][0], wgap = was && was.length === now.length ? p(was[0][1] - was[was.length - 1][1]) : null;
+                cards[0].innerHTML = '<div class="od-ch"><span>' + T.termH + '</span>' + (was ? legend : '') + '</div><div class="od-term-b">' + sketch(T.termH, now, was, cw) +
+                    '<div><strong>' + shape[0] + '</strong><p>' + shape[1] + '</p><p>' + T.tGap(L.sym, far, sgn(gap, 1)) + (wgap == null ? '' : ' ' + T.tWas(sgn(wgap, 1))) + '</p></div></div>';
+            }
+            if (sm) {
+                var rr = p(sm[3][1] - sm[1][1]), wing = p((sm[0][1] + sm[4][1]) / 2 - sm[2][1]), rrWas = smWas ? p(smWas[3][1] - smWas[1][1]) : null;
+                var side = Math.abs(rr) < 0.5 ? T.smFlat : rr < 0 ? T.smPut : T.smCall;
+                cards[cards.length - 1].innerHTML = '<div class="od-ch"><span>' + T.smH(L.sym) + '</span>' + (smWas ? legend : '') + '</div><div class="od-term-b">' + sketch(T.smH(L.sym), sm, smWas, cw) +
+                    '<div><strong>' + side[0] + '</strong><p>' + side[1] + '</p><p>' + T.smGap(sgn(rr, 1), sgn(wing, 1)) + (rrWas == null ? '' : ' ' + T.tWas(sgn(rrWas, 1))) + '</p></div></div>';
+            }
         };
         curve();
 
