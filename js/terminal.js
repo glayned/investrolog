@@ -45,6 +45,10 @@
 
     /* How each agent program takes the address: [where, what to paste, a tip], in Russian and English. */
     var APPS = {
+        hermes: [['Файл ~/.hermes/config.yaml', 'File ~/.hermes/config.yaml'],
+            function (u) { return 'mcp_servers:\n  investrolog:\n    url: "' + u + '"'; },
+            ['Если mcp_servers в файле уже есть, добавьте под него только строки investrolog. Затем перезапустите Hermes. В Hermes Desktop то же — Settings → MCP servers.',
+             'If the file already has mcp_servers, add only the investrolog lines under it. Then restart Hermes. In Hermes Desktop: Settings → MCP servers.']],
         claudeai: [['Customize → Connectors → Add → Custom → Web', 'Customize → Connectors → Add → Custom → Web'],
             function (u) { return u; },
             ['Вход — No sign-in. Только в личном аккаунте: в организации ключом пользовались бы все её участники.',
@@ -55,10 +59,6 @@
         openclaw: [['Команда в терминале', 'Command in a terminal'],
             function (u) { return 'openclaw mcp add investrolog --url "' + u + '" --transport streamable-http'; },
             ['Проверка: openclaw mcp doctor investrolog --probe', 'Check: openclaw mcp doctor investrolog --probe']],
-        hermes: [['Файл ~/.hermes/config.yaml', 'File ~/.hermes/config.yaml'],
-            function (u) { return 'mcp_servers:\n  investrolog:\n    url: "' + u + '"'; },
-            ['Если mcp_servers в файле уже есть, добавьте под него только строки investrolog. Затем перезапустите Hermes.',
-             'If the file already has mcp_servers, add only the investrolog lines under it. Then restart Hermes.']],
         pi: [['Команда в терминале', 'Command in a terminal'],
             function (u) { return 'pi mcp add investrolog --url "' + u + '"'; },
             ['Pi 0.99 и новее. В открытой сессии — /reload.', 'Pi 0.99 or later. In an open session, run /reload.']],
@@ -71,7 +71,8 @@
             function (u) { return u; }, ['', '']],
         kimi: [['Команда в терминале', 'Command in a terminal'],
             function (u) { return 'kimi mcp add --transport http investrolog "' + u + '"'; },
-            ['Проверка: kimi mcp test investrolog', 'Check: kimi mcp test investrolog']],
+            ['Проверка: kimi mcp test investrolog. Приложение Kimi Code видит те же серверы — откройте новую сессию.',
+             'Check: kimi mcp test investrolog. The Kimi Code app sees the same servers; open a new session.']],
         cursor: [['Файл ~/.cursor/mcp.json', 'File ~/.cursor/mcp.json'],
             function (u) { return JSON.stringify({ mcpServers: { investrolog: { url: u } } }, null, 2); },
             ['Если mcpServers в файле уже есть, добавьте в него только запись investrolog.',
@@ -79,7 +80,9 @@
         claude: [['Команда в терминале', 'Command in a terminal'],
             function (u) { return 'claude mcp add --transport http investrolog "' + u + '"'; }, ['', '']],
         codex: [['Файл ~/.codex/config.toml', 'File ~/.codex/config.toml'],
-            function (u) { return '[mcp_servers.investrolog]\nurl = "' + u + '"'; }, ['', '']],
+            function (u) { return '[mcp_servers.investrolog]\nurl = "' + u + '"'; },
+            ['Этот же файл читают приложение Codex и расширение для редактора. Затем перезапустите приложение.',
+             'The Codex app and the editor extension read the same file. Then restart the app.']],
         gemini: [['Команда в терминале', 'Command in a terminal'],
             function (u) { return 'gemini mcp add --transport http --scope user investrolog "' + u + '"'; }, ['', '']],
         vscode: [['Команда MCP: Open User Configuration → mcp.json', 'Command MCP: Open User Configuration → mcp.json'],
@@ -89,14 +92,17 @@
         windsurf: [['Cascade → MCP → Open MCP config file', 'Cascade → MCP → Open MCP config file'],
             function (u) { return JSON.stringify({ mcpServers: { investrolog: { serverUrl: u } } }, null, 2); },
             ['Если mcpServers в файле уже есть, добавьте в него только запись investrolog.',
-             'If the file already has mcpServers, add only the investrolog entry to it.']]
+             'If the file already has mcpServers, add only the investrolog entry to it.']],
+        grok: [['Команда в терминале', 'Command in a terminal'],
+            function (u) { return 'grok mcp add --transport http investrolog "' + u + '"'; },
+            ['Проверка: grok mcp doctor investrolog', 'Check: grok mcp doctor investrolog']]
     };
     var APP = 'ms-terminal-agent-app';
     var address = '';
     var picker = box && box.querySelector('[data-agent-app]');
 
     function setup() {
-        var app = APPS[picker.value] || APPS.claudeai, en = document.documentElement.lang === 'en' ? 1 : 0;
+        var app = APPS[picker.value] || APPS.hermes, en = document.documentElement.lang === 'en' ? 1 : 0;
         box.querySelector('[data-agent-where]').textContent = app[0][en];
         box.querySelector('[data-agent-setup]').textContent = address ? app[1](address) : '';
         box.querySelector('[data-agent-tip]').textContent = app[2][en];
