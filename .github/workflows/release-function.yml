@@ -1,0 +1,31 @@
+name: Release the site function
+
+# By hand only: Actions → Release the site function → Run workflow.
+# The repository secret SITE_YC_AUTHORIZED_KEY_JSON is the authorized key of a service account
+# that may release versions of matrix-subscribe.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-function
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Test the functions
+        working-directory: scripts
+        run: python3 -m unittest test_subscribe_function test_terminal_function test_mcp_function test_release_function
+
+      - name: Release matrix-subscribe
+        env:
+          YC_AUTHORIZED_KEY_JSON: ${{ secrets.SITE_YC_AUTHORIZED_KEY_JSON }}
+        run: python3 scripts/release_function.py matrix-subscribe "main ${GITHUB_SHA::7}"
