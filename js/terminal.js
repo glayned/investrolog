@@ -45,6 +45,11 @@
 
     /* How each agent program takes the address: [where, what to paste, a tip], in Russian and English. */
     var APPS = {
+        claudeai: [['Настройки → Connectors → Add custom connector', 'Settings → Connectors → Add custom connector'],
+            function (u) { return u; }, ['Вход — No sign-in.', 'Authentication: No sign-in.']],
+        chatgpt: [['chatgpt.com/plugins → + → Add custom MCP server', 'chatgpt.com/plugins → + → Add custom MCP server'],
+            function (u) { return u; },
+            ['Вход — No authentication. Доступно не на всех тарифах ChatGPT.', 'Authentication: No authentication. Not available on every ChatGPT plan.']],
         openclaw: [['Команда в терминале', 'Command in a terminal'],
             function (u) { return 'openclaw mcp add investrolog --url "' + u + '" --transport streamable-http'; },
             ['Проверка: openclaw mcp doctor investrolog --probe', 'Check: openclaw mcp doctor investrolog --probe']],
@@ -72,14 +77,24 @@
         claude: [['Команда в терминале', 'Command in a terminal'],
             function (u) { return 'claude mcp add --transport http investrolog "' + u + '"'; }, ['', '']],
         codex: [['Файл ~/.codex/config.toml', 'File ~/.codex/config.toml'],
-            function (u) { return '[mcp_servers.investrolog]\nurl = "' + u + '"'; }, ['', '']]
+            function (u) { return '[mcp_servers.investrolog]\nurl = "' + u + '"'; }, ['', '']],
+        gemini: [['Команда в терминале', 'Command in a terminal'],
+            function (u) { return 'gemini mcp add --transport http --scope user investrolog "' + u + '"'; }, ['', '']],
+        vscode: [['Команда MCP: Open User Configuration → mcp.json', 'Command MCP: Open User Configuration → mcp.json'],
+            function (u) { return JSON.stringify({ servers: { investrolog: { type: 'http', url: u } } }, null, 2); },
+            ['Если servers в файле уже есть, добавьте в него только запись investrolog.',
+             'If the file already has servers, add only the investrolog entry to it.']],
+        windsurf: [['Cascade → MCP → Open MCP config file', 'Cascade → MCP → Open MCP config file'],
+            function (u) { return JSON.stringify({ mcpServers: { investrolog: { serverUrl: u } } }, null, 2); },
+            ['Если mcpServers в файле уже есть, добавьте в него только запись investrolog.',
+             'If the file already has mcpServers, add only the investrolog entry to it.']]
     };
     var APP = 'ms-terminal-agent-app';
     var address = '';
     var picker = box && box.querySelector('[data-agent-app]');
 
     function setup() {
-        var app = APPS[picker.value] || APPS.openclaw, en = document.documentElement.lang === 'en' ? 1 : 0;
+        var app = APPS[picker.value] || APPS.claudeai, en = document.documentElement.lang === 'en' ? 1 : 0;
         box.querySelector('[data-agent-where]').textContent = app[0][en];
         box.querySelector('[data-agent-setup]').textContent = address ? app[1](address) : '';
         box.querySelector('[data-agent-tip]').textContent = app[2][en];
