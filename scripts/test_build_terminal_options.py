@@ -146,6 +146,23 @@ class Build(unittest.TestCase):
         self.assertEqual(page["term"]["2026-11-30"], [["NGG27", 0.5], ["NGH27", 0.45], ["NGJ27", 0.4]])
         self.assertEqual((page["days"][-1]["cv"], page["days"][-1]["pv"]), (300, 450))
 
+    def test_smile_of_the_front_contract(self):
+        db = make_db()
+        self.assertNotIn("smile", bto.build(db, "NG"))  # a base without the smoothed IV
+        for column in ("iv_ladder", "delta_model"):
+            db.execute(f"ALTER TABLE oi_history ADD COLUMN {column}")
+        wings = (("Put", 3.5, 0.62, -0.08), ("Put", 3.75, 0.58, -0.12), ("Put", 4.0, 0.52, -0.27),
+                 ("Call", 5.0, 0.55, 0.24), ("Call", 5.5, 0.6, 0.11), ("Call", 6.0, None, 0.1))
+        for date in ("2026-11-29", "2026-11-30"):
+            for kind, strike, iv, delta in wings:
+                db.execute("INSERT INTO oi_history VALUES (?,?,?,?,?,?,?,?,?)",
+                           ("NGG27", date, strike, kind, 10, 0, 0.5, iv, delta))
+        # A session without a strike near the 10 delta call has no smile.
+        db.execute("DELETE FROM oi_history WHERE date = '2026-11-29' AND strike = 5.5")
+        page = bto.build(db, "NG")
+        # Put 10 and 25 delta, call 25 and 10 delta: the nearest strike that has the IV.
+        self.assertEqual(page["smile"], {"2026-11-30": [[3.75, 0.58], [4.0, 0.52], [5.0, 0.55], [5.5, 0.6]]})
+
     def test_next_contract_without_strikes_is_left_out(self):
         db = make_db()
         db.execute("DELETE FROM oi_history WHERE symbol = 'NGH27'")

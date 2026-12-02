@@ -121,6 +121,26 @@ def _next_iv(row, after, nearest):
     return row["atm_iv"] + row["iv_term_next"] - row["iv_term_front"]
 
 
+SMILE = (("p", -0.10), ("p", -0.25), ("c", 0.25), ("c", 0.10))
+
+
+def _smile(db, symbol, date):
+    try:
+        rows = db.execute(
+            "SELECT option_type, strike, iv_ladder, delta_model FROM oi_history WHERE symbol = ? AND date = ? "
+            "AND iv_ladder > 0 AND delta_model IS NOT NULL", (symbol, date)).fetchall()
+    except sqlite3.OperationalError:  # a database from before the smoothed IV
+        return None
+    wings = []
+    for side, delta in SMILE:
+        near = min((row for row in rows if row["option_type"].lower().startswith(side)),
+                   key=lambda row: abs(row["delta_model"] - delta), default=None)
+        if near is None or abs(near["delta_model"] - delta) > 0.05:
+            return None
+        wings.append([near["strike"], _round(near["iv_ladder"])])
+    return wings
+
+
 def build(db, ticker):
     held = held_sessions(db, ticker)
     rows = db.execute(
@@ -186,6 +206,15 @@ def build(db, ticker):
             del term[date]
     if term:
         page["term"] = term
+    # The smile of the front contract on the same sessions: the smoothed IV at the
+    # strikes nearest to the 10 and 25 delta puts and calls, around the ATM IV.
+    smile = {}
+    for date in list(front)[-TERM_SESSIONS:]:
+        wings = _smile(db, front[date]["symbol"], date)
+        if wings:
+            smile[date] = wings
+    if smile:
+        page["smile"] = smile
     after = following.get(last["d"])
     profile = _profile(db, after["symbol"], held) if after is not None else None
     if profile:
