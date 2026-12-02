@@ -494,7 +494,8 @@
                     return day(dates[i]) + ': ' + cols.map(function (c, j) { return (names ? names[j] + ' ' : '') + fmt2(c(r)); }).join(', ');
                 }).join('; ') + '" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '">' + s + '</svg></div>';
             };
-            var fmt2 = function (v) { return v === Math.round(v) ? int(v) : num(v, 2); }, cp = [T.calls, T.puts];
+            // GEX by strike is kept in thousands: three decimals of a million lose nothing.
+            var fmt2 = function (v) { return v === Math.round(v) ? int(v) : num(v, 3); }, cp = [T.calls, T.puts];
             var lg = '<div><span class="bull"><i></i>' + T.calls + '</span><span class="bear"><i></i>' + T.puts + '</span></div>';
             var now = rows[ia] || rows[n - 1], was = rows[ib] || [0, 0];
             var peak = function (j) { var b = 0; rows.forEach(function (r, i) { if (r[j] > rows[b][j]) b = i; }); return int(rows[b][j]) + ' (' + day(dates[b]) + ')'; };
