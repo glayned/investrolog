@@ -54,7 +54,7 @@
         emLo: 'Range low', emHi: 'Range high', cw: 'Call wall', pw: 'Put wall', lvNote: 'distance from the price', volIn: 'thin strip — volume of', outline: 'bright end — added, outline — as of', grew: 'Largest OI increase', fell: 'Largest OI decrease', date: 'Date',
         chPrice: 'Price, Max Pain and γ-flip', chVol: 'ATM IV and HV, %', next: 'next contract', modes: ['OI', 'GEX', 'Volume'], dte: 'd', gexH: 'mln', was: 'was', walls: 'walls', vol: 'session volume', contract: 'Contract: the share is of the open interest of the two contracts', view: 'What the ladder shows', term: function (x) { return ' Front-contract IV is ' + num(Math.abs(x), 1) + ' pts ' + (x > 0 ? 'above' : 'below') + ' the next one.'; }, noFlip: 'not determined',
         ov: {
-            short: 'short', long: 'long', market: 'Market', gamma: 'Gamma', scaleH: 'Price in the range', scaleC: 'Range', flipC: G + '-flip', flipH: 'to ' + G + '-flip', mpH: 'to Max Pain',
+            short: 'short', long: 'long', asOf: 'as of', market: 'Market', gamma: 'Gamma', scaleH: 'Price in the range', scaleC: 'Range', flipC: G + '-flip', flipH: 'to ' + G + '-flip', mpH: 'to Max Pain',
             oiH: 'ΔOI calls / puts', pc: 'pct', shortS: 'Short gamma', hotS: 'IV near the highs of its history (percentile)',
             skewS: 'RR at the edge of its history', calm: 'No market stands out by gamma, IV or skew.',
             session: function (d) { return 'Session of ' + d + '.'; },
@@ -75,7 +75,7 @@
         emLo: 'Низ диапазона', emHi: 'Верх диапазона', cw: 'Стена коллов', pw: 'Стена путов', lvNote: 'расстояние от цены', volIn: 'тонкая полоска — объём за', outline: 'яркий край — прирост, контур — было', grew: 'Наибольший прирост OI', fell: 'Наибольшее снижение OI', date: 'Дата',
         chPrice: 'Цена, Max Pain и γ-flip', chVol: 'ATM IV и HV, %', next: 'след. контракт', modes: ['Интерес', 'GEX', 'Объём'], dte: 'дн.', gexH: 'млн', was: 'было', walls: 'стены', vol: 'объём за сессию', contract: 'Контракт: доля — от открытого интереса двух контрактов', view: 'Что показывает лестница', term: function (x) { return ' Ближний контракт по IV ' + (x > 0 ? 'дороже' : 'дешевле') + ' следующего на ' + num(Math.abs(x), 1) + ' п.п.'; }, noFlip: 'не определён',
         ov: {
-            short: 'короткая', long: 'длинная', market: 'Рынок', gamma: 'Гамма', scaleH: 'Цена в диапазоне', scaleC: 'Диапазон', flipC: G + '-flip', flipH: 'до ' + G + '-flip', mpH: 'до Max Pain',
+            short: 'короткая', long: 'длинная', asOf: 'на', market: 'Рынок', gamma: 'Гамма', scaleH: 'Цена в диапазоне', scaleC: 'Диапазон', flipC: G + '-flip', flipH: 'до ' + G + '-flip', mpH: 'до Max Pain',
             oiH: 'ΔOI коллы / путы', pc: 'перц.', shortS: 'Короткая гамма', hotS: 'IV у максимумов истории (перцентиль)',
             skewS: 'Перекос RR у края истории', calm: 'Ни один рынок не выделяется по гамме, IV или перекосу.',
             session: function (d) { return 'Сессия ' + d + '.'; },
@@ -176,9 +176,11 @@
             var iv = num(p(r.iv), 1) + '%', ivhv = r.hv == null ? '—' : sgn(p(r.iv - r.hv), 1), rr = sgn(p(r.rr), 1);
             var d1 = function (v) { return v == null ? '—' : '<b class="' + cls(v) + '">' + sint(v) + '</b>'; };
             var doi = d1(r.dcoi) + ' / ' + d1(r.dpoi);
-            if (neg) short.push(name);
-            if (r.iv_pct >= 85) hot.push(name + ' (' + r.iv_pct + ')');
-            if (r.rr_pct != null && (r.rr_pct >= 90 || r.rr_pct <= 10)) skew.push(name + ' (' + (r.rr_pct >= 90 ? T.calls : T.puts) + ')');
+            // The verdict is dated by the latest session: a market behind it is named with its own date.
+            var said = name + (r.d < latest ? ' ' + O.asOf + ' ' + day(r.d) : '');
+            if (neg) short.push(said);
+            if (r.iv_pct >= 85) hot.push(said + ' (' + r.iv_pct + ')');
+            if (r.rr_pct != null && (r.rr_pct >= 90 || r.rr_pct <= 10)) skew.push(said + ' (' + (r.rr_pct >= 90 ? T.calls : T.puts) + ')');
             if (r.n) ns.push(r.n);
             var href = ' href="?m=' + r.t + '"';
             table += '<a class="ov-row"' + href + '><span class="nm"><b>' + name + '</b><small>' + sub + '</small></span>' +
@@ -194,11 +196,11 @@
                 '<dl>' + cell(O.flipH, to(r.flip)) + cell(O.mpH, to(r.mp)) + cell('ATM IV', iv + perc(r.iv_pct)) +
                 cell('IV − HV', ivhv) + cell('RR 25Δ', rr + perc(r.rr_pct)) + cell(O.oiH, doi) + '</dl></a>';
         });
-        var said = [];
-        if (short.length) said.push(O.shortS + ': ' + short.join(', ') + '.');
-        if (hot.length) said.push(O.hotS + ': ' + hot.join(', ') + '.');
-        if (skew.length) said.push(O.skewS + ': ' + skew.join(', ') + '.');
-        $('ov-verdict').innerHTML = O.session(dayFull(latest, 1)) + ' ' + (said.join(' ') || O.calm);
+        var lines = [];
+        if (short.length) lines.push(O.shortS + ': ' + short.join(', ') + '.');
+        if (hot.length) lines.push(O.hotS + ': ' + hot.join(', ') + '.');
+        if (skew.length) lines.push(O.skewS + ': ' + skew.join(', ') + '.');
+        $('ov-verdict').innerHTML = O.session(dayFull(latest, 1)) + ' ' + (lines.join(' ') || O.calm);
         $('ov-table').innerHTML = '<div class="ov-row hd"><span class="nm">' + O.market + '</span><span>' + T.price + '</span><span>' + O.gamma +
             '</span><span class="sc">' + O.scaleC + '</span><span>' + O.flipC + '</span><span>Max Pain</span><span>ATM IV</span><span>IV − HV</span>' +
             '<span>RR 25Δ</span><span>' + O.oiH + '</span></div>' + table;
