@@ -41,7 +41,7 @@ FUNCTIONS = {
 # What a new version takes from the current one, besides the code.
 KEPT = ("runtime", "entrypoint", "resources", "executionTimeout", "serviceAccountId", "environment", "secrets",
         "connectivity", "namedServiceAccounts", "logOptions", "storageMounts", "asyncInvocationConfig", "tmpfsSize",
-        "concurrency", "mounts")
+        "concurrency", "mounts", "metadataOptions")
 
 
 class Failed(Exception):

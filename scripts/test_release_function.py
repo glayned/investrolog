@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CURRENT = {"id": "old", "functionId": "f", "runtime": "python312", "entrypoint": "subscribe_function.handler",
            "resources": {"memory": "134217728"}, "executionTimeout": "10s", "serviceAccountId": "sa",
            "environment": {"TOKEN_SECRET": "do-not-print"}, "secrets": [{"id": "s", "environmentVariable": "X"}],
-           "status": "ACTIVE", "createdAt": "2026-12-01T00:00:00Z", "imageSize": "1", "tags": ["$latest"],
+           "metadataOptions": {"gceHttpEndpoint": "DISABLED"}, "status": "ACTIVE", "createdAt": "2026-12-01T00:00:00Z", "imageSize": "1", "tags": ["$latest"],
            "description": "before"}
 
 
@@ -79,7 +79,7 @@ class Release(unittest.TestCase):
         self.assertEqual(body["functionId"], "d4e10a35209hoff21u3p")
         self.assertEqual(body["description"], "main abc1234")
         for name in ("runtime", "entrypoint", "resources", "executionTimeout", "serviceAccountId", "environment",
-                     "secrets"):
+                     "secrets", "metadataOptions"):
             self.assertEqual(body[name], CURRENT[name], name)
         # What the cloud tells about a version and does not take for a new one.
         for name in ("id", "status", "createdAt", "imageSize", "tags"):
