@@ -3,7 +3,7 @@
 (function () {
     'use strict';
 
-    // The `matrix-subscribe` cloud function: it passes `login`, `session` and `logout` to terminal_function.py.
+    // The `matrix-subscribe` cloud function: it passes `login`, `session`, `logout` and `agent` to terminal_function.py.
     var API = 'https://functions.yandexcloud.net/d4e10a35209hoff21u3p';
     var KEY = 'ms-terminal-session';
     var root = document.getElementById('terminal');
@@ -39,6 +39,37 @@
         });
     }
 
+    /* The key of the subscriber's AI agent (scripts/mcp_function.py). The block stays hidden until the
+       function answers `agent`: a release without it has nothing to offer. */
+    var box = root.querySelector('.tm-agent');
+
+    function agent(what) {
+        var session = stored();
+        if (!box || !session) return;
+        if (what) box.setAttribute('data-busy', '');
+        ask('agent', { session: session, 'do': what || 'show' }).then(function (answer) {
+            box.removeAttribute('data-busy');
+            if (answer.result !== 'ok') return start();
+            var made = answer.agent && new Date(answer.agent.created);
+            box.querySelector('[data-agent-created]').textContent = made && !isNaN(made) ?
+                made.toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'ru-RU') : '';
+            if (answer.key) {
+                var url = API + '?action=mcp';
+                box.querySelector('[data-agent-url]').textContent = url;
+                box.querySelector('[data-agent-key]').textContent = answer.key;
+                box.querySelector('[data-agent-cli]').textContent =
+                    'claude mcp add --transport http investrolog "' + url + '" --header "Authorization: Bearer ' + answer.key + '"';
+                box.querySelector('[data-agent-json]').textContent = JSON.stringify({ mcpServers: { investrolog: {
+                    url: url, headers: { Authorization: 'Bearer ' + answer.key } } } }, null, 2);
+            }
+            box.setAttribute('data-agent', answer.key ? 'new' : answer.agent ? 'has' : 'none');
+        }).catch(function () {
+            box.removeAttribute('data-busy');
+            // Asked by the page itself, a failure shows nothing; after a press it says so.
+            if (what) box.setAttribute('data-agent', 'failed');
+        });
+    }
+
     function settle(answer, missing) {
         if (answer.result !== 'ok') {
             stored('');
@@ -47,6 +78,7 @@
         }
         if (answer.session) stored(answer.session);
         show(answer.access.active ? 'ok' : 'ended', answer.access);
+        if (answer.access.active) agent();
     }
 
     function start() {
@@ -82,6 +114,8 @@
             if (session) ask('logout', { session: session }).catch(function () { /* it expires by itself */ });
             stored('');
             show('guest');
+        } else if (event.target.closest('[data-agent-do]')) {
+            if (!box.hasAttribute('data-busy')) agent(event.target.closest('[data-agent-do]').getAttribute('data-agent-do'));
         } else if (event.target.closest('[data-retry]')) {
             if (pending) { location.hash = 'login=' + pending; pending = null; }
             start();

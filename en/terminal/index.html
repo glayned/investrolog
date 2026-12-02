@@ -16,7 +16,7 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
-<link href="/css/matrix.css?v=6" rel="stylesheet"/>
+<link href="/css/matrix.css?v=7" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
@@ -33,6 +33,27 @@
 <p>You are signed in as a Terminal subscriber. The first private section is options for the six markets of the matrix: metric history and day-to-day comparison by strike.</p>
 <a class="btn" href="/en/terminal/options/">Options</a>
 <button class="btn tm-quiet" data-logout type="button">Sign out</button>
+<section class="tm-agent" data-agent="off">
+<h2>Access for your AI agent</h2>
+<p>Your agent (Claude Code, Cursor and other programs that speak MCP) can read the matrix itself: the state of the six markets today, the changes over the week, an options summary and the calendar. Read-only, up to 200 requests a day; the key works while the subscription is active.</p>
+<p class="tm-agent-has">The key was made on <span data-agent-created></span>. The key itself is shown once, when it is made.</p>
+<div class="tm-agent-new">
+<p>The key is shown once: save it now. Do not pass it on — its requests count against your subscription.</p>
+<p class="tm-agent-label">Server address</p>
+<pre data-agent-url></pre>
+<p class="tm-agent-label">Key (the Authorization: Bearer header)</p>
+<pre data-agent-key></pre>
+<p class="tm-agent-label">Claude Code — one command</p>
+<pre data-agent-cli></pre>
+<p class="tm-agent-label">Cursor and other programs — an entry in the MCP settings file</p>
+<pre data-agent-json></pre>
+<p>If the program takes an address only, add the key to its end: <code>&amp;key=the key</code>.</p>
+</div>
+<p class="tm-agent-failed" role="status">That did not work. Try again in a minute.</p>
+<button class="btn" data-agent-do="create" type="button"><span class="tm-agent-first">Make a key</span><span class="tm-agent-again">Make a new key</span></button>
+<button class="btn tm-quiet tm-agent-revoke" data-agent-do="revoke" type="button">Revoke the key</button>
+<p class="tm-agent-note">A new key stops the old one.</p>
+</section>
 </div>
 <div class="tm-on-ended">
 <p>Your Terminal subscription ended <span data-until></span>. Renew it in the bot and open the site again from “My access”.</p>
@@ -64,6 +85,6 @@
 <span class="footer-tagline">Trading as a symphony of numbers.</span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=3"></script>
+<script src="/js/terminal.js?v=4"></script>
 </body>
 </html>

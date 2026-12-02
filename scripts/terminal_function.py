@@ -9,6 +9,7 @@ answers with a session and with what the subscription covers.
     POST ?action=session  {"session"}  -> access
     POST ?action=options  {"session", "market"}  -> access, data
     POST ?action=logout   {"session"}  -> the sign-in is closed
+    POST ?action=agent    {"session", "do"}  -> the key of the subscriber's agent
 
 `options` gives a subscriber the options page of a market: the file that
 `build_terminal_options.py` puts into `terminal/options/` of the bucket. The
@@ -35,6 +36,13 @@ subscriber's own devices.
 they went to (a hash of the address without its last part). After
 DAILY_REQUESTS the answer is "limit" until the next day. Nothing deletes
 `usage/`: it is the record the owner reads to see a shared sign-in.
+
+`agent` gives a subscriber the key their own AI agent reads the matrix with
+(`mcp_function.py`): `agent.<telegram id>.<key id>.<signature>`. The id of the
+one key in force is kept in `agents/<hash>.json`; `do` is "create" (a new key,
+the old one stops working), "revoke" or anything else to see whether there is
+one. The key is shown once and is not stored. The agent's requests are counted
+apart from the pages', in `usage/<date>/agent-<hash>.json`.
 
 It is released together with `subscribe_function.py` (it imports its bucket
 client). Environment: SUBSCRIBERS_BUCKET, SITE_SHARED_SECRET, SESSION_SECRET,
@@ -147,13 +155,14 @@ def _network(source):
     return ".".join(source.split(".")[:3])
 
 
-def spend(bucket, secret, user_id, source, now):
+def spend(bucket, secret, user_id, source, now, kind="", limit=None):
     """Count one answer with data for the subscriber today; False when the day is used up.
-    Two requests at the same moment may count as one: the limit is far above a reader's day."""
-    key = f"usage/{now:%Y-%m-%d}/{_owner(secret, user_id)}.json"
+    Two requests at the same moment may count as one: the limit is far above a reader's day.
+    `kind` keeps a count of its own, as the agent's does."""
+    key = f"usage/{now:%Y-%m-%d}/{kind}{_owner(secret, user_id)}.json"
     used = bucket.get(key) or {}
     count = used.get("count", 0)
-    if count >= DAILY_REQUESTS:
+    if count >= (DAILY_REQUESTS if limit is None else limit):
         return False
     networks = used.get("networks") or []
     network = _sign(secret, f"network.{now:%Y-%m-%d}.{_network(source)}")[:16] if source else None
@@ -253,6 +262,49 @@ def options(token, market, now, bucket, subscriptions, session_secret, source=""
     return answer
 
 
+def make_agent_key(secret, user_id, ident):
+    payload = f"agent.{user_id}.{ident}"
+    return f"{payload}.{_sign(secret, payload)}"
+
+
+def read_agent_key(secret, key):
+    """(telegram id, key id) of a key signed here, else None. It has no expiry:
+    the subscription and the key in force are checked on every request."""
+    parts = key.split(".") if isinstance(key, str) and len(key) < 300 else []
+    if len(parts) != 4 or parts[0] != "agent" or not (parts[1].isascii() and parts[1].isdigit()):
+        return None
+    if not re.fullmatch(r"[0-9a-f]{16}", parts[2]):
+        return None
+    if not hmac.compare_digest(_sign(secret, ".".join(parts[:3])), parts[3]):
+        return None
+    return int(parts[1]), parts[2]
+
+
+def agent_key(bucket, secret, user_id):
+    """The record of the subscriber's key in force: {"id", "created"}, or None."""
+    kept = bucket.get(f"agents/{_owner(secret, user_id)}.json") or {}
+    return kept if kept.get("id") else None
+
+
+def agent(token, do, now, bucket, subscriptions, session_secret):
+    """See, create or revoke the key of the subscriber's agent. A key is made
+    for an active subscription only; revoking needs none."""
+    user_id, refused = _visitor(token, now, bucket, session_secret)
+    if refused:
+        return refused
+    answer = {"result": "ok", "access": access(subscriptions(user_id))}
+    place = f"agents/{_owner(session_secret, user_id)}.json"
+    if do == "create" and answer["access"]["active"]:
+        ident = os.urandom(8).hex()
+        bucket.put(place, {"id": ident, "created": sub._stamp(now)})
+        answer["key"] = make_agent_key(session_secret, user_id, ident)
+    elif do == "revoke":
+        bucket.put(place, {})
+    kept = agent_key(bucket, session_secret, user_id)
+    answer["agent"] = {"created": kept.get("created")} if kept else None
+    return answer
+
+
 def handler(event, context):
     now = dt.datetime.now(dt.timezone.utc)
     method = event.get("httpMethod", "GET")
@@ -260,7 +312,7 @@ def handler(event, context):
     origin = sub._header(event, "origin")
     if method == "OPTIONS":
         return sub._answer(204, {}, origin)
-    if method != "POST" or action not in ("login", "session", "options", "logout"):
+    if method != "POST" or action not in ("login", "session", "options", "logout", "agent"):
         return sub._answer(404, {"ok": False, "error": "unknown"}, origin)
     try:
         raw = event.get("body") or ""
@@ -286,6 +338,8 @@ def handler(event, context):
             source = ((event.get("requestContext") or {}).get("identity") or {}).get("sourceIp", "")
             answer = options(payload.get("session", ""), payload.get("market"), now, bucket,
                              subscriptions, session_secret, source)
+        elif action == "agent":
+            answer = agent(payload.get("session", ""), payload.get("do"), now, bucket, subscriptions, session_secret)
         elif action == "logout":
             close_session(bucket, session_secret, payload.get("session", ""), now)
             answer = {"result": "ok"}
