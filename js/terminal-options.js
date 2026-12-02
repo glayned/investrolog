@@ -399,7 +399,7 @@
             if (mode < 2) W2.forEach(function (k) { if (k != null && ks.indexOf(k) < 0 && k >= D.lo - pad && k <= D.hi + pad) ks.push(k); });
             ks.sort(function (x, y) { return y - x; });
             var get = function (o, k) { return o[String(k)] || o[k.toString()] || [0, 0, 0, 0, 0]; };
-            var max = 1; ks.forEach(function (k) { var x = get(a, k), y = get(b, k); max = mode === 1 ? Math.max(max, Math.abs(x[4] || 0), Math.abs(y[4] || 0)) : mode === 2 ? Math.max(max, x[2], x[3]) : Math.max(max, x[0], x[1], y[0], y[1]); });
+            var max = 1; ks.forEach(function (k) { var x = get(a, k), y = get(b, k); max = mode === 1 ? Math.max(max, Math.abs(x[4] || 0), Math.abs(y[4] || 0)) : mode === 2 ? Math.max(max, x[2], x[3]) : Math.max(max, x[0], x[1], y[0], y[1], volBox.checked ? x[2] : 0, volBox.checked ? x[3] : 0); });
             var tags = [[D.mp, 'Max Pain ' + num(D.mp, KD), ''], [D.flip, G + '-flip ' + num(D.flip, KD), ''], [D.px, T.price + ' ' + num(D.px, PD), ' px']]
                 .filter(function (t) { return t[0] != null; }).sort(function (x, y) { return y[0] - x[0]; });
             var hd = mode === 1 ? ['', '−', T.strike, '+', T.gexH] : ['Δ', T.putsH, T.strike, T.callsH, mode === 2 ? '' : 'Δ'];
@@ -412,7 +412,7 @@
                         // Growth since the date of comparison is the brighter end of the bar, a fall is the empty outline.
                         (now > was ? '<b class="grew" style="width:' + ((now - was) / max * 100) + '%;' + (side === 'p' ? 'right' : 'left') + ':' + (was / max * 100) + '%"></b>' : '') +
                         '<b class="was" style="width:' + (was / max * 100) + '%"></b>') +
-                        (volBox.checked && vol / max >= 0.01 ? '<b class="vol" style="width:' + Math.min(100, vol / max * 100) + '%"></b>' : '') + '</span>';
+                        (volBox.checked && vol ? '<b class="vol" style="width:' + (vol / max * 100) + '%"></b>' : '') + '</span>';
                 };
                 var wall = mode === 2 ? '' : k === W2[0] ? ' cw' : k === W2[1] ? ' pw' : '';
                 if (mode === 1) h += '<div class="od-lrow' + wall + '"><span class="d l"></span>' + bar('p', Math.max(0, -g), Math.max(0, -g0)) + '<span class="k">' + num(k, KD) + '</span>' +
