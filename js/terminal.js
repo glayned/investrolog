@@ -45,7 +45,7 @@
 
     /* How each agent program takes the address: [where, what to paste, a tip], in Russian and English. */
     var APPS = {
-        claudeai: [['Настройки → Connectors → Add custom connector', 'Settings → Connectors → Add custom connector'],
+        claudeai: [['Customize → Connectors → Add → Custom → Web', 'Customize → Connectors → Add → Custom → Web'],
             function (u) { return u; }, ['Вход — No sign-in.', 'Authentication: No sign-in.']],
         chatgpt: [['chatgpt.com/plugins → + → Add custom MCP server', 'chatgpt.com/plugins → + → Add custom MCP server'],
             function (u) { return u; },
