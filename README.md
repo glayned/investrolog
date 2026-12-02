@@ -93,7 +93,8 @@ are marked in `limits/logins/` of `SUBSCRIBERS_BUCKET`.
 markets are listed in `build_terminal_options.TICKERS`, `terminal_function.OPTIONS_MARKETS` and `MARKETS` of the
 script. A scale under the cards puts the levels of both contracts (expected range, gamma flip, Max Pain,
 call and put walls by GEX) on one axis with the distance from the price. The strike ladder switches between the front contract and the one after it and shows open interest,
-GEX or the session's volume by strike. Its numbers are
+GEX or the session's volume by strike; a row opens the history of its strike over the sessions of the chosen
+contract (open interest, volume, GEX), from the same file. Its numbers are
 never in the repository or on the site: `update-options.yml` builds them with `scripts/build_terminal_options.py`
 and uploads `terminal/options/<TICKER>.json` to `SUBSCRIBERS_BUCKET` (repository secrets `TERMINAL_S3_BUCKET`,
 `TERMINAL_S3_ACCESS_KEY_ID`, `TERMINAL_S3_SECRET_ACCESS_KEY`: a static key that may write to that bucket; without
