@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-02",
-  "captured_at": "2026-12-02T09:06:04Z",
+  "captured_at": "2026-12-02T09:26:16Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -50,7 +50,11 @@
           "metric": "RR p99"
         },
         "sentiment": {
-          "signal": 0
+          "signal": 0,
+          "metric": {
+            "ru": "быки 100%",
+            "en": "bulls 100%"
+          }
         },
         "flow": {
           "signal": 0,
@@ -94,8 +98,8 @@
         "sentiment": {
           "signal": 1,
           "metric": {
-            "ru": "медведи 61%",
-            "en": "bears 61%"
+            "ru": "медведи 55%",
+            "en": "bears 55%"
           }
         },
         "flow": {
@@ -140,8 +144,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "медведи 69%",
-            "en": "bears 69%"
+            "ru": "медведи 67%",
+            "en": "bears 67%"
           }
         },
         "flow": {
@@ -186,8 +190,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "медведи 54%",
-            "en": "bears 54%"
+            "ru": "медведи 53%",
+            "en": "bears 53%"
           }
         },
         "flow": {
@@ -195,11 +199,8 @@
           "metric": "×22.9"
         },
         "levels": {
-          "signal": 0,
-          "metric": {
-            "ru": "у VWAP",
-            "en": "at VWAP"
-          }
+          "signal": -1,
+          "metric": "< VWAP"
         },
         "moex": {
           "level": 1,
@@ -215,10 +216,10 @@
       },
       "consensus": {
         "bull": 1,
-        "bear": 1,
-        "lead": 1,
+        "bear": 2,
+        "lead": 2,
         "total": 5,
-        "dir": "flat",
+        "dir": "bear",
         "aligned": false
       }
     },
@@ -276,8 +277,8 @@
         },
         "sentiment": null,
         "flow": {
-          "signal": -1,
-          "metric": "×4.9"
+          "signal": 0,
+          "metric": "×3.8"
         },
         "levels": null,
         "moex": {
@@ -294,10 +295,10 @@
       },
       "consensus": {
         "bull": 1,
-        "bear": 1,
+        "bear": 0,
         "lead": 1,
         "total": 3,
-        "dir": "flat",
+        "dir": "bull",
         "aligned": false
       }
     }
