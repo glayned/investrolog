@@ -17,6 +17,7 @@ only: nothing here is written to the repository.
              open interest of the two, and its own `profile` and `marks`
 """
 
+import json
 import sqlite3
 
 import update_matrix_options as layers
@@ -93,6 +94,26 @@ def _marks(db, symbol, held):
     }
 
 
+def _next_iv(row, after, nearest):
+    """ATM IV of the contract after the front one of a session."""
+    if after is not None:
+        return after["atm_iv"]
+    # The Terminal did not always keep a row of the second contract, but the row of
+    # the first has the IV of the nearest contracts: a curve, or the first two.
+    columns = row.keys()
+    try:
+        points = json.loads(row["iv_term_curve"])["points"] if "iv_term_curve" in columns else []
+        place = [point["symbol"] for point in points].index(row["symbol"])
+        return row["atm_iv"] + points[place + 1]["iv"] - points[place]["iv"]
+    except (TypeError, ValueError, KeyError, IndexError):
+        pass
+    if row["symbol"] != nearest or "iv_term_next" not in columns:
+        return None
+    if row["iv_term_next"] is None or row["iv_term_front"] is None:
+        return None
+    return row["atm_iv"] + row["iv_term_next"] - row["iv_term_front"]
+
+
 def build(db, ticker):
     held = held_sessions(db, ticker)
     rows = db.execute(
@@ -108,6 +129,11 @@ def build(db, ticker):
             following.setdefault(row["date"], row)
     if len(front) < 2:
         return None
+    nearest = {}
+    for date, symbol in db.execute(
+            "SELECT date, symbol FROM daily_metrics WHERE substr(symbol, 1, length(symbol) - 3) = ? "
+            "ORDER BY date, dte", (ticker,)):
+        nearest.setdefault(date, symbol)
     days = []
     for date, row in front.items():
         days.append({
@@ -119,7 +145,7 @@ def build(db, ticker):
             "gex": _round(row["net_gex"], 0),
             "iv": _round(row["atm_iv"]),
             # ATM IV of the next contract, for the term structure.
-            "iv2": _round(following[date]["atm_iv"]) if date in following else None,
+            "iv2": _round(_next_iv(row, following.get(date), nearest.get(date))),
             "hv": _round(layers.realised_vol(db, row["symbol"], date)),
             "rr": _round(row["rr_25"]),
             "em": _round(row["expected_move"], 4),

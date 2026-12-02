@@ -50,7 +50,7 @@
         negGamma: 'negative gamma', posGamma: 'positive gamma', price: 'Price', perSession: 'on the session',
         toPrice: 'to price', prev: 'prev.', mln: 'mln', pct: 'percentile', hv: 'HV 20d', pp: 'pts',
         puts: 'puts', calls: 'calls', k: 'k', putsH: 'Puts', callsH: 'Calls', strike: 'Strike', vs: 'vs',
-        outline: 'outline — as of', grew: 'Largest OI increase', fell: 'Largest OI decrease', date: 'Date',
+        outline: 'bright end — added, outline — as of', grew: 'Largest OI increase', fell: 'Largest OI decrease', date: 'Date',
         chPrice: 'Price, Max Pain and γ-flip', chVol: 'ATM IV and HV, %', next: 'next contract', modes: ['OI', 'GEX', 'Volume'], dte: 'd', gexH: 'mln', was: 'was', walls: 'walls', vol: 'session volume', contract: 'Contract: the share is of the open interest of the two contracts', view: 'What the ladder shows', term: function (x) { return ' Front-contract IV is ' + num(Math.abs(x), 1) + ' pts ' + (x > 0 ? 'above' : 'below') + ' the next one.'; }, noFlip: 'not determined',
         flipSide: function (below, by) { return 'price ' + (below ? 'below' : 'above') + ' by ' + by + '%'; },
         verdict: function (L, below) {
@@ -64,7 +64,7 @@
         negGamma: 'отрицательная гамма', posGamma: 'положительная гамма', price: 'Цена', perSession: 'за сессию',
         toPrice: 'к цене', prev: 'пред.', mln: 'млн', pct: 'перцентиль', hv: 'HV 20 дн.', pp: 'п.п.',
         puts: 'путы', calls: 'коллы', k: 'тыс.', putsH: 'Путы', callsH: 'Коллы', strike: 'Страйк', vs: 'против',
-        outline: 'контур — было', grew: 'Наибольший прирост OI', fell: 'Наибольшее снижение OI', date: 'Дата',
+        outline: 'яркий край — прирост, контур — было', grew: 'Наибольший прирост OI', fell: 'Наибольшее снижение OI', date: 'Дата',
         chPrice: 'Цена, Max Pain и γ-flip', chVol: 'ATM IV и HV, %', next: 'след. контракт', modes: ['Интерес', 'GEX', 'Объём'], dte: 'дн.', gexH: 'млн', was: 'было', walls: 'стены', vol: 'объём за сессию', contract: 'Контракт: доля — от открытого интереса двух контрактов', view: 'Что показывает лестница', term: function (x) { return ' Ближний контракт по IV ' + (x > 0 ? 'дороже' : 'дешевле') + ' следующего на ' + num(Math.abs(x), 1) + ' п.п.'; }, noFlip: 'не определён',
         flipSide: function (below, by) { return 'цена ' + (below ? 'ниже' : 'выше') + ' на ' + by + '%'; },
         verdict: function (L, below) {
@@ -323,7 +323,10 @@
                 while (tags.length && tags[0][0] >= k - 1e-9) { var t = tags.shift(); h += '<div class="od-tag' + t[2] + '">' + t[1] + '</div>'; }
                 var x = get(a, k), y = get(b, k), dc = x[0] - y[0], dp = x[1] - y[1], g = x[4] || 0, g0 = y[4] || 0;
                 var bar = function (side, now, was) {
-                    return '<span class="od-bar ' + side + '"><b style="width:' + (now / max * 100) + '%"></b>' + (was == null ? '' : '<b class="was" style="width:' + (was / max * 100) + '%"></b>') + '</span>';
+                    return '<span class="od-bar ' + side + '"><b style="width:' + (now / max * 100) + '%"></b>' + (was == null ? '' :
+                        // Growth since the date of comparison is the brighter end of the bar, a fall is the empty outline.
+                        (now > was ? '<b class="grew" style="width:' + ((now - was) / max * 100) + '%;' + (side === 'p' ? 'right' : 'left') + ':' + (was / max * 100) + '%"></b>' : '') +
+                        '<b class="was" style="width:' + (was / max * 100) + '%"></b>') + '</span>';
                 };
                 if (mode === 1) h += '<div class="od-lrow"><span class="d l"></span>' + bar('p', Math.max(0, -g), Math.max(0, -g0)) + '<span class="k">' + num(k, KD) + '</span>' +
                     bar('c', Math.max(0, g), Math.max(0, g0)) + '<span class="d ' + cls(g) + '">' + (g ? sgn(g / 1e3, Math.abs(g) < 1e3 ? 2 : 1) : '') + '</span></div>';

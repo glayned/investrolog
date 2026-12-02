@@ -46,6 +46,9 @@
 .od-bar.p b { right: 0; background: var(--bear); opacity: 0.75; }
 .od-bar.c b { left: 0; background: var(--bull); opacity: 0.75; }
 .od-bar b.was { background: none; border: 1px solid var(--text-secondary); opacity: 0.8; box-sizing: border-box; }
+.od-bar b.grew { opacity: 1; filter: brightness(1.45) saturate(1.2); }
+.od-bar b.grew ~ b.was { border-color: var(--text-primary); border-width: 0 1px 0 0; opacity: 1; }
+.od-bar.p b.grew ~ b.was { border-width: 0 0 0 1px; }
 .od-tag { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; height: 15px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--od-amber); }
 .od-tag::before, .od-tag::after { content: ''; flex: 1; border-top: 1px dashed currentColor; opacity: 0.5; }
 .od-tag.px { color: var(--text-primary); }
