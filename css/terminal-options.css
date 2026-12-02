@@ -86,3 +86,37 @@
 .od-on-loading, .od-on-empty, .od-on-down { margin-top: 20px; color: var(--text-secondary); }
 .od-on-down .btn { margin-top: 16px; }
 .od-charts:focus-visible { outline: 1px solid var(--text-secondary); outline-offset: 4px; }
+
+.od-levels { margin-top: 10px; padding: 14px 16px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg); }
+.od-levels svg { display: block; overflow: visible; font-family: var(--font-mono); }
+.od-levels text { font-size: 10px; fill: var(--text-secondary); paint-order: stroke; stroke: var(--card-bg); stroke-width: 4px; stroke-linejoin: round; }
+.od-levels .ln { letter-spacing: 1.2px; text-transform: uppercase; }
+.od-levels .vl { fill: var(--text-primary); font-size: 11px; }
+.od-levels .ax { stroke: var(--border); }
+.od-levels .band { fill: var(--text-secondary); opacity: 0.16; }
+.od-levels .tk { stroke: currentColor; stroke-width: 1; opacity: 0.55; }
+.od-levels circle { fill: currentColor; }
+.od-levels .pos { color: var(--bull); fill: var(--bull); } .od-levels .neg { color: var(--bear); fill: var(--bear); }
+.od-levels .mp { color: var(--od-amber); fill: var(--od-amber); } .od-levels .fl, .od-levels .em { color: var(--text-secondary); }
+.od-levels .em { opacity: 0.8; }
+.od-levels .pxl { stroke: var(--text-primary); stroke-width: 1.5; }
+.od-levels .pxt { fill: var(--text-primary); font-size: 11px; font-weight: 600; }
+/* The outline keeps the strip readable on the bright end of a bar. */
+.od-bar b.vol { top: 4px; height: 3px; background: var(--text-primary); opacity: 1; filter: none; border-radius: 0; box-shadow: 0 0 0 1px var(--card-bg); }
+.od-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.od-check[hidden] { display: none; }
+.od-check input { margin: 0; accent-color: var(--text-primary); }
+.od-lrow.cw .k { color: var(--bull); font-weight: 600; } .od-lrow.pw .k { color: var(--bear); font-weight: 600; }
+.od-head .od-sub { margin: 0; }
+
+.od-lv { font-family: var(--font-mono); font-size: 12px; }
+.od-lv + .od-lv { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.od-lv .ln { display: block; margin-bottom: 6px; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-secondary); }
+.od-lv p { display: grid; grid-template-columns: minmax(0, 1fr) 64px 62px; align-items: center; line-height: 2; }
+.od-lv p b, .od-lv p em { text-align: right; font-style: normal; }
+.od-lv p em { color: var(--text-secondary); }
+.od-lv p span { color: var(--text-secondary); }
+.od-lv p i { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: currentColor; }
+.od-lv p.pos i { color: var(--bull); } .od-lv p.neg i { color: var(--bear); } .od-lv p.mp i { color: var(--od-amber); }
+.od-lv p.px { margin: 3px -6px; padding: 0 6px; border-radius: 6px; background: var(--text-primary); color: var(--bg-primary); }
+.od-lv p.px b:first-child { text-align: left; }
