@@ -79,7 +79,8 @@
 .od-access { display: inline-flex; align-items: center; gap: 7px; color: var(--text-secondary); }
 .od-access i { width: 6px; height: 6px; border-radius: 50%; background: var(--bull); }
 .od:not([data-state="ok"]) > .od-on-ok,
-.od:not([data-state="ok"]) .od-access,
+.od:not([data-state="ov"]) > .od-on-ov,
+.od:not([data-state="ok"]):not([data-state="ov"]) .od-access,
 .od:not([data-state="loading"]) > .od-on-loading,
 .od:not([data-state="empty"]) > .od-on-empty,
 .od:not([data-state="down"]) > .od-on-down { display: none; }
@@ -120,3 +121,42 @@
 .od-lv p.pos i { color: var(--bull); } .od-lv p.neg i { color: var(--bear); } .od-lv p.mp i { color: var(--od-amber); }
 .od-lv p.px { margin: 3px -6px; padding: 0 6px; border-radius: 6px; background: var(--text-primary); color: var(--bg-primary); }
 .od-lv p.px b:first-child { text-align: left; }
+
+/* Overview of all markets: rows on a wide screen, cards on a narrow one. */
+.ov { margin-top: 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg); font-family: var(--font-mono); font-size: 13px; }
+.ov-row { display: grid; grid-template-columns: 1.4fr .8fr .9fr 1.3fr .7fr .8fr .9fr .6fr .8fr 1.5fr; gap: 10px; align-items: center; padding: 11px 16px; color: var(--text-primary); text-decoration: none; border-top: 1px solid var(--border); }
+.ov-row:first-child { border-top: 0; }
+a.ov-row:hover, a.ov-card:hover { background: color-mix(in srgb, var(--text-primary) 5%, var(--card-bg)); }
+a.ov-row:focus-visible, a.ov-card:focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
+.ov-row > span { text-align: right; min-width: 0; white-space: nowrap; }
+.ov-row > .nm, .ov-row > .sc { text-align: left; }
+.ov-row small, .ov-card small { display: block; margin-top: 3px; font-size: 10.5px; color: var(--text-secondary); }
+.ov-row b, .ov-card b { font-weight: 500; }
+.ov-row.hd { padding: 10px 16px; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-secondary); }
+.ov-row .nm b, .ov-card .nm b { font-family: var(--font-sans, inherit); font-size: 15px; font-weight: 600; }
+.ov-row .old, .ov-card .old { padding: 0 4px; border-radius: 3px; background: var(--border); color: var(--text-primary); }
+.ov-chip { display: inline-block; padding: 1px 7px; border: 1px solid currentColor; border-radius: 999px; font-size: 10px; letter-spacing: .6px; text-transform: uppercase; }
+.ov-sc { position: relative; display: block; height: 14px; }
+.ov-sc::before { content: ''; position: absolute; left: 0; right: 0; top: 6.5px; border-top: 1px solid var(--border); }
+.ov-sc i { position: absolute; top: 2px; width: 2px; height: 10px; margin-left: -1px; }
+.ov-sc .band { top: 4px; height: 6px; margin: 0; background: var(--text-secondary); opacity: .22; border-radius: 1px; }
+.ov-sc .fl, .ov-key .fl { background: var(--text-secondary); } .ov-sc .mp, .ov-key .mp { background: var(--od-amber); }
+.ov-sc .px { top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--text-primary); }
+.ov-pct { display: inline-block; width: 34px; height: 3px; margin-right: 5px; vertical-align: middle; background: var(--border); }
+.ov-pct i { display: block; height: 100%; background: var(--text-primary); }
+.ov-key { margin-top: 12px; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); line-height: 1.7; }
+.ov-key i { display: inline-block; vertical-align: middle; width: 2px; height: 10px; margin: 0 6px 0 2px; }
+.ov-key .px { width: 10px; border-radius: 50%; background: var(--text-primary); }
+.ov-cards { display: none; }
+@media (max-width: 1000px) {
+    .ov { display: none; }
+    .ov-cards { display: grid; gap: 4px; margin-top: 16px; font-family: var(--font-mono); font-size: 12px; }
+    .ov-card { display: block; padding: 13px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg); color: var(--text-primary); text-decoration: none; }
+    .ov-card .h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .ov-card .nm b { font-size: 16px; } .ov-card .r { font-size: 15px; white-space: nowrap; }
+    .ov-card .g { display: flex; gap: 10px; align-items: center; margin: 10px 0 12px; } .ov-card .g small { margin: 0; font-size: 11.5px; }
+    .ov-card dl { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 8px; margin: 12px 0 0; }
+    .ov-card dt { font-size: 9.5px; letter-spacing: .8px; text-transform: uppercase; color: var(--text-secondary); }
+    .ov-card dd { margin: 3px 0 0; } .ov-card dd small { display: inline; }
+}
+.od[data-state="ov"] #od-regime { display: none; }

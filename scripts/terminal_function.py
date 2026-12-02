@@ -47,6 +47,8 @@ SESSION_TTL = dt.timedelta(days=30)
 SITE_PRODUCTS = ("ditrade_terminal",)
 # Markets with an options page; the same list as in build_terminal_options.py.
 OPTIONS_MARKETS = ("NG", "CL", "GC", "SI", "CC", "KC")
+# The overview of all of them is one more file next to their pages.
+OPTIONS_OVERVIEW = "ALL"
 
 
 def _sign(secret, payload):
@@ -146,9 +148,9 @@ def resume(token, now, subscriptions, session_secret):
 
 
 def options(token, market, now, bucket, subscriptions, session_secret):
-    """The options page of a market, for a signed-in visitor whose
+    """The options page of a market, or the overview of all, for a signed-in visitor whose
     subscription is active. `data` is None until the first upload."""
-    if market not in OPTIONS_MARKETS:
+    if market not in OPTIONS_MARKETS and market != OPTIONS_OVERVIEW:
         return {"result": "unknown"}
     answer = resume(token, now, subscriptions, session_secret)
     if answer["result"] == "ok" and answer["access"]["active"]:

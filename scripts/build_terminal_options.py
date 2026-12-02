@@ -15,6 +15,9 @@ only: nothing here is written to the repository.
              contract on those sessions, for the strike ladder
     next     the contract after it: code, days to expiry, its share of the
              open interest of the two, and its own `profile` and `marks`
+
+`overview` puts the last session of every market into one more private file,
+`terminal/options/ALL.json`, for the first screen of the section.
 """
 
 import json
@@ -24,6 +27,8 @@ import update_matrix_options as layers
 
 # Markets with a page. The function refuses any other code.
 TICKERS = ("NG", "CL", "GC", "SI", "CC", "KC")
+# The key of the overview of all markets, next to their pages.
+OVERVIEW = "ALL"
 
 
 def key(ticker):
@@ -172,3 +177,24 @@ def build(db, ticker):
                         "share": _round(interest / both, 4) if both else None,
                         "profile": profile, "marks": _marks(db, after["symbol"], held)}
     return page
+
+
+def overview(pages):
+    """One row per market from the pages built in this run: the last session of
+    the front contract, with the change on the session before it."""
+    markets = []
+    for page in pages:
+        last, before = page["days"][-1], page["days"][-2]
+        row = {name: last[name] for name in (
+            "d", "sym", "dte", "px", "mp", "flip", "gex", "iv", "hv", "rr", "lo", "hi", "iv_pct", "rr_pct")}
+        row["t"] = page["ticker"]
+        # The sessions behind the percentiles.
+        row["n"] = len(page["days"])
+        # Over a roll the two sessions belong to different contracts and do not compare.
+        same = before["sym"] == last["sym"]
+        row["chg"] = _round(last["px"] / before["px"] - 1) if same and last["px"] and before["px"] else None
+        for name in ("coi", "poi"):
+            known = same and last[name] is not None and before[name] is not None
+            row["d" + name] = last[name] - before[name] if known else None
+        markets.append(row)
+    return {"markets": markets}
