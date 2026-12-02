@@ -17,7 +17,9 @@ NOW = dt.datetime(2026, 12, 2, 19, 0, tzinfo=dt.timezone.utc)
 SNAPSHOT = {"schema": 1, "demo": False, "regime_source": "/vix.json",
             "layers": [{"id": name, "label": {"ru": name + "-ру", "en": name}, "votes": True, "source": f"/{name}.json"}
                        for name in ("a", "b", "c", "d")]
-            + [{"id": "ctx", "label": "CTX", "votes": False, "source": "/ctx.json"}],
+            + [{"id": "ctx", "label": "CTX", "votes": False, "source": "/ctx.json"},
+               {"id": "pos", "label": "POS", "votes": False, "source": "/pos.json",
+                "scale": {"ru": ["середина", "смещена", "экстремум"], "en": ["mid-range", "skewed", "extreme"]}}],
             "instruments": [{"id": "GC", "name": {"ru": "Золото", "en": "Gold"}}, {"id": "NG", "name": "Gas"}]}
 
 
@@ -32,10 +34,11 @@ def site(**changed):
              "/a.json": layer("a", {"GC": 1, "NG": -1}), "/b.json": layer("b", {"GC": 1, "NG": 0}),
              "/c.json": layer("c", {"GC": 1}), "/d.json": layer("d", {"GC": 1, "NG": 1}),
              "/ctx.json": layer("ctx", {"GC": 2}, field="level"),
+             "/pos.json": layer("pos", {"GC": 0, "NG": 1}, field="level"),
              "/vix.json": {"schema": 1, "layer": "vix", "report_date": "2026-12-01", "regime": "neutral",
                            "curve": "contango", "vix_percentile": 59, "secret": 1},
              mcp.MOVES: {"cells": {"GC": {f"2026-11-{day:02d}": day / 10 for day in range(1, 29)}}},
-             mcp.CALENDAR: {"report_date": "2026-12-02", "valid_until": "2026-12-10", "events": [
+             mcp.CALENDAR: {"schema": 1, "layer": "calendar", "report_date": "2026-12-02", "valid_until": "2026-12-10", "events": [
                  {"title": {"ru": "Было", "en": "Past"}, "asset": "NG", "at": "2026-12-02T15:30:00Z"},
                  {"title": {"ru": "Будет", "en": "Ahead"}, "asset": {"ru": "все", "en": "all"},
                   "at": "2026-12-04T13:30:00Z"}]},
@@ -45,7 +48,7 @@ def site(**changed):
 
 def archive_day(sides, consensus="bull"):
     return {"markets": {"GC": {
-        "cells": {name: ({"signal": value} if name != "ctx" else {"level": value}) if value is not None else None
+        "cells": {name: ({"signal": value} if name not in ("ctx", "pos") else {"level": value}) if value is not None else None
                   for name, value in sides.items()},
         "consensus": {"bull": 1, "bear": 0, "lead": 1, "total": 2, "dir": consensus, "aligned": False}}}}
 
@@ -76,6 +79,8 @@ class Matrix(unittest.TestCase):
                                              "voting_layers_with_data": 4, "aligned": True})
         self.assertEqual(gold["layers"]["a"], {"side": "bull", "metric": "m"})
         self.assertEqual(gold["layers"]["ctx"], {"level": "extreme", "metric": "m"})
+        # A layer with its own scale is told in its words, not in those of volatility.
+        self.assertEqual((gold["layers"]["pos"]["level"], gas["layers"]["pos"]["level"]), ("mid-range", "skewed"))
         self.assertEqual(gold["name"], "Золото")
         # One bull, one bear, one flat and a layer without the market.
         self.assertEqual(gas["consensus"]["direction"], "flat")
@@ -111,21 +116,28 @@ class Matrix(unittest.TestCase):
 
     def test_week_is_the_last_days_and_their_changes(self):
         days = [f"2026-11-{day}" for day in range(20, 28)]
-        files = {"/next/archive/index.json": {"days": days}}
+        files = {"/next/archive/index.json": {"days": days}, "/next/snapshot.json": SNAPSHOT}
         for place, name in enumerate(days):
-            files[f"/next/archive/{name}.json"] = archive_day({"a": 1 if place < 6 else -1, "b": None, "ctx": 2})
+            files[f"/next/archive/{name}.json"] = archive_day({"a": 1 if place < 6 else -1, "b": None, "ctx": 2, "pos": 1})
         read = lambda path: json.dumps(files[path]) if path in files else None
         week = mcp.week_dynamics({"market": "GC"}, read, None, NOW)
         self.assertEqual((week["first_day"], week["last_day"]), ("2026-11-22", "2026-11-27"))
         gold = week["markets"]["GC"]
         self.assertEqual(len(gold["days"]), mcp.WEEK_DAYS)
-        self.assertEqual(gold["days"][0]["layers"], {"a": "bull", "b": None, "ctx": "extreme"})
+        self.assertEqual(gold["days"][0]["layers"], {"a": "bull", "b": None, "ctx": "extreme", "pos": "skewed"})
         self.assertEqual(gold["changes"], [{"date": "2026-11-26", "layer": "a", "was": "bull", "now": "bear"}])
         self.assertEqual(set(mcp.week_dynamics({}, read, None, NOW)["markets"]), set(tf.OPTIONS_MARKETS))
 
     def test_calendar_is_what_is_ahead(self):
         events = mcp.calendar({"lang": "en"}, site(), None, NOW)["events"]
         self.assertEqual(events, [{"at": "2026-12-04T13:30:00Z", "title": "Ahead", "concerns": "all"}])
+
+    def test_no_calendar_is_not_an_empty_one(self):
+        old = {"schema": 1, "layer": "calendar", "valid_until": "2026-12-01",
+               "events": [{"title": "x", "asset": "NG", "at": "2026-12-04T13:30:00Z"}]}
+        for read in (lambda path: None, site(**{mcp.CALENDAR: old})):
+            with self.assertRaises(mcp.Refused):
+                mcp.calendar({}, read, None, NOW)
 
 
 class Options(unittest.TestCase):

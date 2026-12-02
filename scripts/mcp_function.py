@@ -141,11 +141,22 @@ def _consensus(found):
             "voting_layers_with_data": found["total"], "aligned": found["aligned"]}
 
 
-def _side(cell):
+def _scales(snapshot):
+    """The words of a context layer's three levels, where the snapshot names its own:
+    MOEX is positioning, not volatility."""
+    found = {}
+    for layer in (snapshot or {}).get("layers") or []:
+        words = (layer.get("scale") or {}).get("en") if isinstance(layer, dict) else None
+        if isinstance(words, list) and len(words) == 3 and all(isinstance(word, str) for word in words):
+            found[layer.get("id")] = dict(enumerate(words))
+    return found
+
+
+def _side(cell, scale=None):
     """A cell of the archive in words."""
     if not cell:
         return None
-    return SIDES[cell["signal"]] if "signal" in cell else LEVELS[cell["level"]]
+    return SIDES[cell["signal"]] if "signal" in cell else (scale or LEVELS)[cell["level"]]
 
 
 def _state(read, now, lang, notes_for=None):
@@ -156,7 +167,7 @@ def _state(read, now, lang, notes_for=None):
     today = now.date()
     files = _all(read, [layer["source"] for layer in snapshot["layers"] if layer.get("source")]
                  + [snapshot.get("regime_source") or ""])
-    layers, cells = [], {}
+    layers, cells, scales = [], {}, _scales(snapshot)
     for layer in snapshot["layers"]:
         raw = files.get(layer.get("source"))
         shown = matrix.shown(raw, layer["id"], today) and isinstance(raw.get("cells"), dict)
@@ -180,7 +191,7 @@ def _state(read, now, lang, notes_for=None):
             if not cell:
                 row[layer_id] = None
                 continue
-            row[layer_id] = {"side" if votes else "level": _side(cell)}
+            row[layer_id] = {"side" if votes else "level": _side(cell, scales.get(layer_id))}
             if "metric" in cell:
                 row[layer_id]["metric"] = _text(cell["metric"], lang)
             if code == notes_for:
@@ -214,7 +225,8 @@ def week_dynamics(args, read, bucket, now):
     only = _market(args) if args.get("market") else None
     index = matrix.load(read, "/next/archive/" + matrix.INDEX_NAME) or {}
     names = sorted(day for day in index.get("days") or [] if isinstance(day, str))[-WEEK_DAYS:]
-    files = _all(read, [f"/next/archive/{name}.json" for name in names])
+    files = _all(read, [f"/next/archive/{name}.json" for name in names] + ["/" + matrix.SNAPSHOT])
+    scales = _scales(files.get("/" + matrix.SNAPSHOT))
     days = [(name, files[f"/next/archive/{name}.json"]) for name in names]
     days = [(name, day) for name, day in days if day and isinstance(day.get("markets"), dict)]
     if not days:
@@ -226,7 +238,7 @@ def week_dynamics(args, read, bucket, now):
             found = day["markets"].get(code)
             if not found:
                 continue
-            sides = {layer: _side(cell) for layer, cell in found["cells"].items()}
+            sides = {layer: _side(cell, scales.get(layer)) for layer, cell in found["cells"].items()}
             by_day.append({"date": name, "consensus": _consensus(found["consensus"]), "layers": sides})
             if before is not None:
                 changes += [{"date": name, "layer": layer, "was": before.get(layer), "now": side}
@@ -346,9 +358,12 @@ def options_market(args, read, bucket, now):
 
 
 def calendar(args, read, bucket, now):
-    lang, raw = _lang(args), matrix.load(read, CALENDAR) or {}
+    lang, raw = _lang(args), matrix.load(read, CALENDAR)
+    # As on the page: a file past its valid_until is no schedule.
+    if not matrix.shown(raw, "calendar", now.date()) or not isinstance(raw.get("events"), list):
+        raise Refused("The calendar is not available right now; try again in a few minutes.")
     events = [{"at": item.get("at"), "title": _text(item.get("title"), lang), "concerns": _text(item.get("asset"), lang)}
-              for item in raw.get("events") or []
+              for item in raw["events"]
               if isinstance(item, dict) and isinstance(item.get("at"), str) and item["at"] >= sub._stamp(now)]
     return {"as_of": sub._stamp(now), "report_date": raw.get("report_date"), "valid_until": raw.get("valid_until"),
             "events": sorted(events, key=lambda item: item["at"])}
