@@ -83,8 +83,9 @@
 .od:not([data-state="ok"]):not([data-state="ov"]) .od-access,
 .od:not([data-state="loading"]) > .od-on-loading,
 .od:not([data-state="empty"]) > .od-on-empty,
+.od:not([data-state="limit"]) > .od-on-limit,
 .od:not([data-state="down"]) > .od-on-down { display: none; }
-.od-on-loading, .od-on-empty, .od-on-down { margin-top: 20px; color: var(--text-secondary); }
+.od-on-loading, .od-on-empty, .od-on-limit, .od-on-down { margin-top: 20px; color: var(--text-secondary); }
 .od-on-down .btn { margin-top: 16px; }
 .od-charts:focus-visible { outline: 1px solid var(--text-secondary); outline-offset: 4px; }
 

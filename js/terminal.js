@@ -3,7 +3,7 @@
 (function () {
     'use strict';
 
-    // The `matrix-subscribe` cloud function: it passes `login` and `session` to terminal_function.py.
+    // The `matrix-subscribe` cloud function: it passes `login`, `session` and `logout` to terminal_function.py.
     var API = 'https://functions.yandexcloud.net/d4e10a35209hoff21u3p';
     var KEY = 'ms-terminal-session';
     var root = document.getElementById('terminal');
@@ -42,7 +42,8 @@
     function settle(answer, missing) {
         if (answer.result !== 'ok') {
             stored('');
-            return show(missing);
+            // Newer sign-ins of the same subscriber closed this one: the page says so.
+            return show(answer.reason === 'replaced' ? 'replaced' : missing);
         }
         if (answer.session) stored(answer.session);
         show(answer.access.active ? 'ok' : 'ended', answer.access);
@@ -76,6 +77,9 @@
     var pending = null;
     root.addEventListener('click', function (event) {
         if (event.target.closest('[data-logout]')) {
+            // The function forgets the sign-in too; the page does not wait for it.
+            var session = stored();
+            if (session) ask('logout', { session: session }).catch(function () { /* it expires by itself */ });
             stored('');
             show('guest');
         } else if (event.target.closest('[data-retry]')) {
