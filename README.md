@@ -95,8 +95,9 @@ shared sign-in. Releasing this version signs everyone out once: sessions issued 
 `scripts/mcp_function.py` lets a subscriber's AI agent read the matrix: an MCP server (Streamable HTTP, no sessions,
 read-only) behind `matrix-subscribe?action=mcp`. The subscriber makes a key on `/terminal/` (`?action=agent` of
 `terminal_function.py`; one key per subscriber, a new one or "revoke" stops the old one; only its id is kept, in
-`agents/` of `SUBSCRIBERS_BUCKET`) and gives the agent's program the address and the key, in
-`Authorization: Bearer` or in `&key=`. Six tools: `market_state`, `market`, `week_dynamics`, `calendar` (the public
+`agents/` of `SUBSCRIBERS_BUCKET`) and gives the agent's program the address with `&key=<key>`. The cloud answers
+403 to an `Authorization` header before `functions.yandexcloud.net` passes it to the function; the header is still
+read for calls that do not pass through that gateway. Six tools: `market_state`, `market`, `week_dynamics`, `calendar` (the public
 files of the live site) and `options_overview`, `options_market` (the subscribers' options files, cut down to the
 day's numbers and levels, without the strikes). Every call of a tool asks the bot about the subscription and is
 counted in `usage/<date>/agent-<hash>.json`, 200 a day, apart from the pages' count. Release `matrix-subscribe`

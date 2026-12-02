@@ -1,10 +1,11 @@
 """Let a subscriber's AI agent read the matrix: an MCP server inside the site's function.
 
 The agent's program (Claude Code, Cursor and the like) is
-given the address of the function with `?action=mcp` and the subscriber's
-key, made on /terminal/ (`agent` of `terminal_function.py`). The key comes in
-`Authorization: Bearer <key>` or, for programs that take an address only, in
-`&key=<key>`.
+given the function address with `?action=mcp&key=<key>`. The subscriber's key
+is made on /terminal/ (`agent` of `terminal_function.py`). The cloud answers
+403 to an `Authorization` header before `functions.yandexcloud.net` passes it
+to this function. The header is still read for calls that do not pass through
+that gateway.
 
 It speaks MCP over Streamable HTTP without sessions and without streams:
 one JSON-RPC message per POST, one JSON object in answer. It only reads.
