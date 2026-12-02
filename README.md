@@ -91,7 +91,8 @@ are marked in `limits/logins/` of `SUBSCRIBERS_BUCKET`.
 
 `/terminal/options/?m=<TICKER>` (`js/terminal-options.js`) is the subscribers' options page of a market; the
 markets are listed in `build_terminal_options.TICKERS`, `terminal_function.OPTIONS_MARKETS` and `MARKETS` of the
-script. Its numbers are
+script. The strike ladder switches between the front contract and the one after it and shows open interest,
+GEX or the session's volume by strike. Its numbers are
 never in the repository or on the site: `update-options.yml` builds them with `scripts/build_terminal_options.py`
 and uploads `terminal/options/<TICKER>.json` to `SUBSCRIBERS_BUCKET` (repository secrets `TERMINAL_S3_BUCKET`,
 `TERMINAL_S3_ACCESS_KEY_ID`, `TERMINAL_S3_SECRET_ACCESS_KEY`: a static key that may write to that bucket; without

@@ -51,7 +51,7 @@
         toPrice: 'to price', prev: 'prev.', mln: 'mln', pct: 'percentile', hv: 'HV 20d', pp: 'pts',
         puts: 'puts', calls: 'calls', k: 'k', putsH: 'Puts', callsH: 'Calls', strike: 'Strike', vs: 'vs',
         outline: 'outline — as of', grew: 'Largest OI increase', fell: 'Largest OI decrease', date: 'Date',
-        chPrice: 'Price, Max Pain and γ-flip', chVol: 'ATM IV and HV, %', noFlip: 'not determined',
+        chPrice: 'Price, Max Pain and γ-flip', chVol: 'ATM IV and HV, %', next: 'next contract', modes: ['OI', 'GEX', 'Volume'], dte: 'd', gexH: 'mln', was: 'was', walls: 'walls', vol: 'session volume', contract: 'Contract: the share is of the open interest of the two contracts', view: 'What the ladder shows', term: function (x) { return ' Front-contract IV is ' + num(Math.abs(x), 1) + ' pts ' + (x > 0 ? 'above' : 'below') + ' the next one.'; }, noFlip: 'not determined',
         flipSide: function (below, by) { return 'price ' + (below ? 'below' : 'above') + ' by ' + by + '%'; },
         verdict: function (L, below) {
             return 'Session of ' + dayFull(L.d, 1) + ', contract ' + L.sym + (L.exp ? ', expiry ' + dayFull(L.exp) : '') + ' (' + L.dte + ' d). ' +
@@ -65,7 +65,7 @@
         toPrice: 'к цене', prev: 'пред.', mln: 'млн', pct: 'перцентиль', hv: 'HV 20 дн.', pp: 'п.п.',
         puts: 'путы', calls: 'коллы', k: 'тыс.', putsH: 'Путы', callsH: 'Коллы', strike: 'Страйк', vs: 'против',
         outline: 'контур — было', grew: 'Наибольший прирост OI', fell: 'Наибольшее снижение OI', date: 'Дата',
-        chPrice: 'Цена, Max Pain и γ-flip', chVol: 'ATM IV и HV, %', noFlip: 'не определён',
+        chPrice: 'Цена, Max Pain и γ-flip', chVol: 'ATM IV и HV, %', next: 'след. контракт', modes: ['Интерес', 'GEX', 'Объём'], dte: 'дн.', gexH: 'млн', was: 'было', walls: 'стены', vol: 'объём за сессию', contract: 'Контракт: доля — от открытого интереса двух контрактов', view: 'Что показывает лестница', term: function (x) { return ' Ближний контракт по IV ' + (x > 0 ? 'дороже' : 'дешевле') + ' следующего на ' + num(Math.abs(x), 1) + ' п.п.'; }, noFlip: 'не определён',
         flipSide: function (below, by) { return 'цена ' + (below ? 'ниже' : 'выше') + ' на ' + by + '%'; },
         verdict: function (L, below) {
             return 'Сессия ' + dayFull(L.d, 1) + ', контракт ' + L.sym + (L.exp ? ', экспирация ' + dayFull(L.exp) : '') + ' (' + L.dte + ' дн.). ' +
@@ -134,7 +134,7 @@
         var below = L.flip != null && L.px < L.flip, thin = Math.max(L.poi, L.coi) < 1e5;
 
         $('od-regime').textContent = L.gex < 0 ? T.negGamma : T.posGamma;
-        $('od-verdict').textContent = T.verdict(L, below);
+        $('od-verdict').textContent = T.verdict(L, below) + (L.iv2 == null ? '' : T.term(p(L.iv - L.iv2)));
 
         var kpis = [
             [T.price, num(L.px, PD), (L.sym === P.sym ? '<b class="' + cls(L.px - P.px) + '">' + sgn((L.px / P.px - 1) * 100, 1) + '%</b> ' + T.perSession : L.sym)],
@@ -154,7 +154,7 @@
         var CH = [
             { wide: 1, title: T.chPrice, h: 250, d: KD, lines: [['px', 'c-px', T.price], ['mp', 'c-mp', 'Max Pain'], ['flip', 'c-flip', 'γ-flip', 1]] },
             { wide: 1, title: 'Net GEX, ' + T.mln, h: 150, d: 0, bars: 'gex', k: 1e-6, zero: 1 },
-            { title: T.chVol, h: 190, d: 0, k: 100, lines: [['iv', 'c-iv', 'ATM IV'], ['hv', 'c-hv', T.hv, 1]] },
+            { title: T.chVol, h: 190, d: 0, k: 100, lines: [['iv', 'c-iv', 'ATM IV'], ['iv2', 'c-iv2', 'IV · ' + T.next], ['hv', 'c-hv', T.hv, 1]] },
             { title: 'Risk Reversal 25Δ, ' + T.pp, h: 190, d: 0, k: 100, zero: 1, lines: [['rr', 'c-rr', 'RR 25Δ']] }
         ];
         var range = 66, view = days, cursors = [], at = -1;
@@ -172,7 +172,7 @@
         function readout(x) {
             $('od-readout').innerHTML = '<b>' + day(x.d) + '</b> · ' + x.sym + ' · ' + T.price.toLowerCase() + ' <b>' + num(x.px, PD) + '</b> · Max Pain <b>' + num(x.mp, KD) +
                 '</b> · γ-flip <b>' + num(x.flip, KD) + '</b> · Net GEX <b>' + num(m(x.gex), 1) + '</b> · IV <b>' + num(p(x.iv), 1) +
-                '%</b> · HV <b>' + (x.hv == null ? '—' : num(p(x.hv), 1) + '%') + '</b> · RR <b>' + sgn(p(x.rr), 1) + '</b>';
+                '%</b>' + (x.iv2 == null ? '' : ' · IV ' + T.next + ' <b>' + num(p(x.iv2), 1) + '%</b>') + ' · HV <b>' + (x.hv == null ? '—' : num(p(x.hv), 1) + '%') + '</b> · RR <b>' + sgn(p(x.rr), 1) + '</b>';
         }
         function draw() {
             view = range ? days.slice(-range) : days;
@@ -260,14 +260,46 @@
         draw();
 
         /* ── Strike ladder ── */
-        var dates = Object.keys(data.profile).sort(), selA = $('od-a'), selB = $('od-b');
-        dates.slice().reverse().forEach(function (d) { selA.add(new Option(day(d), d)); selB.add(new Option(day(d), d)); });
-        selA.value = dates[dates.length - 1]; selB.value = dates[Math.max(0, dates.length - 6)];
+        var selA = $('od-a'), selB = $('od-b'), mode = 0;
+        // The view is kept while the reader goes through the markets.
+        try { mode = +sessionStorage.getItem('od-mode') || 0; } catch (e) { /* storage is off */ }
+        var contracts = [{ sym: data.sym, dte: L.dte, share: data.next && data.next.share != null ? 1 - data.next.share : null, profile: data.profile, marks: data.marks }];
+        if (data.next) contracts.push(data.next);
+        var cur, dates;
+        var tabs = function (id, label, names, on) {
+            var box = $(id);
+            box.setAttribute('role', 'group'); box.setAttribute('aria-label', label);
+            box.innerHTML = names.map(function (x, i) {
+                return '<button type="button" data-i="' + i + '" aria-pressed="' + (i === on) + '"' + (i === on ? ' class="on"' : '') + '>' + x + '</button>';
+            }).join('');
+        };
+        function pick(i) {
+            var a = selA.value, b = selB.value;
+            cur = contracts[i]; dates = Object.keys(cur.profile).sort();
+            selA.length = selB.length = 0;
+            dates.slice().reverse().forEach(function (d) { selA.add(new Option(day(d), d)); selB.add(new Option(day(d), d)); });
+            // The dates stay when the other contract has them too.
+            selA.value = cur.profile[a] ? a : dates[dates.length - 1];
+            selB.value = cur.profile[b] ? b : dates[Math.max(0, dates.length - 6)];
+            tabs('od-contract', T.contract, contracts.map(function (x) {
+                return x.sym + ' · ' + x.dte + ' ' + T.dte + (x.share == null ? '' : ' · ' + Math.round(x.share * 100) + '% OI');
+            }), i);
+            $('od-contract').hidden = contracts.length < 2;
+        }
+        $('od-contract').onclick = function (e) { var b = e.target.closest('button'); if (b) { pick(+b.dataset.i); ladder(); } };
+        $('od-mode').onclick = function (e) {
+            var b = e.target.closest('button'); if (!b) return;
+            mode = +b.dataset.i; tabs('od-mode', T.view, T.modes, mode); ladder();
+            try { sessionStorage.setItem('od-mode', mode); } catch (e) { /* storage is off */ }
+        };
+        tabs('od-mode', T.view, T.modes, mode);
+        pick(0);
         function ladder() {
-            var a = data.profile[selA.value], b = data.profile[selB.value] || {}, D = (data.marks || {})[selA.value] || L;
+            var a = cur.profile[selA.value], b = cur.profile[selB.value] || {}, D = (cur.marks || {})[selA.value] || L;
             // The expected range and a margin of a seventh of it on each side.
             var pad = (D.hi - D.lo) / 7, on = function (k, step) { return Math.abs(k / step - Math.round(k / step)) < 1e-6; };
-            var all = Object.keys(a).map(Number).filter(function (k) {
+            // A strike closed since the date of comparison keeps its row.
+            var all = Object.keys(a).concat(Object.keys(b).filter(function (k) { return !a[k]; })).map(Number).filter(function (k) {
                 return k >= D.lo - pad && k <= D.hi + pad && on(k, M.step);
             }).sort(function (x, y) { return y - x; }), ks = all;
             // A long ladder is thinned to a round step (1, 2 or 5 of a decimal order); around the
@@ -281,29 +313,43 @@
                 fine.push(step);
                 ks = all.filter(function (k) { return on(k, step) || on(k, inner) && Math.abs(k - D.px) < inner * 9; });
             });
-            var get = function (o, k) { return o[String(k)] || o[k.toString()] || [0, 0, 0, 0]; };
-            var max = 1; ks.forEach(function (k) { var x = get(a, k), y = get(b, k); max = Math.max(max, x[0], x[1], y[0], y[1]); });
+            var get = function (o, k) { return o[String(k)] || o[k.toString()] || [0, 0, 0, 0, 0]; };
+            var max = 1; ks.forEach(function (k) { var x = get(a, k), y = get(b, k); max = mode === 1 ? Math.max(max, Math.abs(x[4] || 0), Math.abs(y[4] || 0)) : mode === 2 ? Math.max(max, x[2], x[3]) : Math.max(max, x[0], x[1], y[0], y[1]); });
             var tags = [[D.mp, 'Max Pain ' + num(D.mp, KD), ''], [D.flip, G + '-flip ' + num(D.flip, KD), ''], [D.px, T.price + ' ' + num(D.px, PD), ' px']]
                 .filter(function (t) { return t[0] != null; }).sort(function (x, y) { return y[0] - x[0]; });
-            var h = '<div class="od-lrow hd"><span class="d l">Δ</span><span style="text-align:right">' + T.putsH + '</span><span class="k">' + T.strike + '</span><span>' + T.callsH + '</span><span class="d">Δ</span></div>';
+            var hd = mode === 1 ? ['', '−', T.strike, '+', T.gexH] : ['Δ', T.putsH, T.strike, T.callsH, mode === 2 ? '' : 'Δ'];
+            var h = '<div class="od-lrow hd"><span class="d l">' + (mode === 2 ? '' : hd[0]) + '</span><span style="text-align:right">' + hd[1] + '</span><span class="k">' + hd[2] + '</span><span>' + hd[3] + '</span><span class="d">' + hd[4] + '</span></div>';
             ks.forEach(function (k) {
                 while (tags.length && tags[0][0] >= k - 1e-9) { var t = tags.shift(); h += '<div class="od-tag' + t[2] + '">' + t[1] + '</div>'; }
-                var x = get(a, k), y = get(b, k), dc = x[0] - y[0], dp = x[1] - y[1];
-                h += '<div class="od-lrow"><span class="d l ' + cls(dp) + '">' + (dp ? sint(dp) : '') + '</span>' +
-                    '<span class="od-bar p"><b style="width:' + (x[1] / max * 100) + '%"></b><b class="was" style="width:' + (y[1] / max * 100) + '%"></b></span>' +
-                    '<span class="k">' + num(k, KD) + '</span>' +
-                    '<span class="od-bar c"><b style="width:' + (x[0] / max * 100) + '%"></b><b class="was" style="width:' + (y[0] / max * 100) + '%"></b></span>' +
-                    '<span class="d ' + cls(dc) + '">' + (dc ? sint(dc) : '') + '</span></div>';
+                var x = get(a, k), y = get(b, k), dc = x[0] - y[0], dp = x[1] - y[1], g = x[4] || 0, g0 = y[4] || 0;
+                var bar = function (side, now, was) {
+                    return '<span class="od-bar ' + side + '"><b style="width:' + (now / max * 100) + '%"></b>' + (was == null ? '' : '<b class="was" style="width:' + (was / max * 100) + '%"></b>') + '</span>';
+                };
+                if (mode === 1) h += '<div class="od-lrow"><span class="d l"></span>' + bar('p', Math.max(0, -g), Math.max(0, -g0)) + '<span class="k">' + num(k, KD) + '</span>' +
+                    bar('c', Math.max(0, g), Math.max(0, g0)) + '<span class="d ' + cls(g) + '">' + (g ? sgn(g / 1e3, Math.abs(g) < 1e3 ? 2 : 1) : '') + '</span></div>';
+                else if (mode === 2) h += '<div class="od-lrow"><span class="d l">' + (x[3] ? int(x[3]) : '') + '</span>' + bar('p', x[3]) + '<span class="k">' + num(k, KD) + '</span>' +
+                    bar('c', x[2]) + '<span class="d">' + (x[2] ? int(x[2]) : '') + '</span></div>';
+                else h += '<div class="od-lrow"><span class="d l ' + cls(dp) + '">' + (dp ? sint(dp) : '') + '</span>' + bar('p', x[1], y[1]) + '<span class="k">' + num(k, KD) + '</span>' +
+                    bar('c', x[0], y[0]) + '<span class="d ' + cls(dc) + '">' + (dc ? sint(dc) : '') + '</span></div>';
             });
             $('od-ladder').innerHTML = h;
-            var tot = [0, 0, 0, 0], ch = [];
+            var tot = [0, 0, 0, 0, 0, 0], ch = [], walls = [null, null];
             // A strike that is on one of the two dates only has gone to zero or come from it.
             Object.keys(a).concat(Object.keys(b).filter(function (k) { return !a[k]; })).forEach(function (k) {
-                var x = a[k] || [0, 0], y = b[k] || [0, 0];
-                tot[0] += x[0]; tot[1] += x[1]; tot[2] += x[0] - y[0]; tot[3] += x[1] - y[1];
+                var x = a[k] || [0, 0, 0, 0, 0], y = b[k] || [0, 0];
+                tot[0] += x[0]; tot[1] += x[1]; tot[2] += x[0] - y[0]; tot[3] += x[1] - y[1]; tot[4] += x[2]; tot[5] += x[3];
                 ch.push([+k, 'Call', x[0] - y[0]], [+k, 'Put', x[1] - y[1]]);
+                var g = x[4] || 0, side = g > 0 ? 0 : 1;
+                if (g && (!walls[side] || Math.abs(g) > Math.abs(walls[side][1]))) walls[side] = [+k, g];
             });
-            $('od-prof-sub').innerHTML = data.sym + ' · ' + day(selA.value) + ' ' + T.vs + ' ' + day(selB.value) + ' · ' + T.calls + ' ' + int(tot[0]) + ' (<b class="' + cls(tot[2]) + '">' + sint(tot[2]) +
+            var head = cur.sym + ' · ' + day(selA.value), gex = function (x) { return x == null ? '—' : '<b class="' + cls(x) + '">' + sgn(m(x), 1) + '</b>'; };
+            var was = (cur.marks || {})[selB.value] || {};
+            $('od-prof-sub').innerHTML = mode === 1 ?
+                head + ' · Net GEX ' + gex(((cur.marks || {})[selA.value] || {}).gex) + ' ' + T.mln + ' · ' + T.was + ' ' + gex(was.gex) + ' (' + day(selB.value) + ') · ' + T.walls + ' ' +
+                    walls.filter(Boolean).map(function (w) { return num(w[0], KD) + ' (' + gex(w[1] * 1e3) + ')'; }).join(' · ') :
+                mode === 2 ?
+                head + ' · ' + T.vol + ' · ' + T.calls + ' ' + int(tot[4]) + ' · ' + T.puts + ' ' + int(tot[5]) + (tot[4] ? ' · Put/Call ' + num(tot[5] / tot[4], 2) : '') :
+                head + ' ' + T.vs + ' ' + day(selB.value) + ' · ' + T.calls + ' ' + int(tot[0]) + ' (<b class="' + cls(tot[2]) + '">' + sint(tot[2]) +
                 '</b>) · ' + T.puts + ' ' + int(tot[1]) + ' (<b class="' + cls(tot[3]) + '">' + sint(tot[3]) + '</b>) · ' + T.outline + ' ' + day(selB.value);
             ch.sort(function (x, y) { return y[2] - x[2]; });
             var row = function (c) { return '<p><b>' + num(c[0], KD) + ' ' + c[1] + '</b><b class="' + cls(c[2]) + '">' + sint(c[2]) + '</b></p>'; };

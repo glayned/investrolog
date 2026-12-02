@@ -23,7 +23,7 @@ def make_db(sessions=30, ticker="NG"):
     db.row_factory = sqlite3.Row
     db.execute(f"CREATE TABLE daily_metrics ({', '.join(COLUMNS)})")
     db.execute("CREATE TABLE futures_eod (symbol, date, close, volume)")
-    db.execute("CREATE TABLE oi_history (symbol, date, strike, option_type, open_interest, volume)")
+    db.execute("CREATE TABLE oi_history (symbol, date, strike, option_type, open_interest, volume, gamma_model)")
     start = dt.date(2026, 11, 1)
     for n in range(sessions):
         date = (start + dt.timedelta(days=n)).isoformat()
@@ -46,7 +46,11 @@ def make_db(sessions=30, ticker="NG"):
         for symbol in (f"{ticker}F27", f"{ticker}G27"):
             db.execute("INSERT INTO futures_eod VALUES (?,?,?,?)", (symbol, date, 4 + (n % 2) / 10, 1000))
             for strike, kind, oi in ((4.5, "Call", 100 + n), (4.5, "Put", 50), (4.75, "C", 10), (4.75, "P", None)):
-                db.execute("INSERT INTO oi_history VALUES (?,?,?,?,?,?)", (symbol, date, strike, kind, oi, 7))
+                db.execute("INSERT INTO oi_history VALUES (?,?,?,?,?,?,?)", (symbol, date, strike, kind, oi, 7, 0.5))
+        if n >= 27:  # the contract after the front one is collected for the last sessions only
+            for strike, kind, oi, volume in ((5.0, "Call", 40, 3), (5.0, "Put", 70, 0), (5.25, "Call", 0, 0)):
+                db.execute("INSERT INTO oi_history VALUES (?,?,?,?,?,?,?)",
+                           (f"{ticker}H27", date, strike, kind, oi, volume, 0.25))
     return db
 
 
@@ -69,7 +73,40 @@ class Build(unittest.TestCase):
     def test_profile_of_the_current_contract(self):
         page = bto.build(make_db(), "NG")
         self.assertEqual(len(page["profile"]), 30)
-        self.assertEqual(page["profile"]["2026-11-30"], {"4.5": [129, 50, 7, 7], "4.75": [10, 0, 7, 7]})
+        last = page["profile"]["2026-11-30"]
+        self.assertEqual({key: strike[:4] for key, strike in last.items()}, {"4.5": [129, 50, 7, 7], "4.75": [10, 0, 7, 7]})
+
+    def test_gamma_by_strike_adds_up_to_net_gex(self):
+        db = make_db()
+        # Net GEX of the Terminal: gamma times open interest, calls less puts, times price squared and 100.
+        for symbol, date, price in db.execute("SELECT symbol, date, settle_price FROM daily_metrics").fetchall():
+            raw = db.execute(
+                "SELECT SUM(CASE WHEN option_type LIKE 'C%' THEN 1 ELSE -1 END * gamma_model * COALESCE(open_interest, 0)) "
+                "FROM oi_history WHERE symbol = ? AND date = ?", (symbol, date)).fetchone()[0]
+            db.execute("UPDATE daily_metrics SET net_gex = ? WHERE symbol = ? AND date = ?",
+                       (raw * price * price * 100 if raw is not None else None, symbol, date))
+        page = bto.build(db, "NG")
+        for contract in (page, page["next"]):
+            for date in set(contract["marks"]) & set(contract["profile"]):
+                strikes = contract["profile"][date]
+                self.assertAlmostEqual(sum(strike[4] for strike in strikes.values()), contract["marks"][date]["gex"] / 1000, delta=1)
+        self.assertEqual(page["profile"]["2026-11-30"]["4.5"][4], round(0.5 * (129 - 50) * 4.79 ** 2 * 100 / 1000))
+        self.assertEqual(page["next"]["profile"]["2026-11-30"]["5"][4], round(0.25 * (40 - 70) * 4.79 ** 2 * 100 / 1000))
+
+    def test_next_contract(self):
+        page = bto.build(make_db(), "NG")
+        following = page["next"]
+        self.assertEqual((following["sym"], following["dte"], following["share"]), ("NGH27", 90, 0.5))
+        self.assertEqual(sorted(following["profile"]), ["2026-11-28", "2026-11-29", "2026-11-30"])
+        # A strike with neither open interest nor volume is not sent.
+        self.assertEqual({key: strike[:4] for key, strike in following["profile"]["2026-11-30"].items()}, {"5": [40, 70, 3, 0]})
+        self.assertEqual(following["marks"]["2026-11-30"]["mp"], 4.5)
+        self.assertEqual(page["days"][-1]["iv2"], page["days"][-1]["iv"])
+
+    def test_next_contract_without_strikes_is_left_out(self):
+        db = make_db()
+        db.execute("DELETE FROM oi_history WHERE symbol = 'NGH27'")
+        self.assertNotIn("next", bto.build(db, "NG"))
 
     def test_session_held_by_the_terminal_is_left_out(self):
         db = make_db()
@@ -118,7 +155,7 @@ class Publish(unittest.TestCase):
         marks = bto.build(make_db(), "NG")["marks"]
         self.assertEqual(len(marks), 11)
         # On a day before the roll the ladder is drawn against this contract, not the front one of that day.
-        self.assertEqual(marks["2026-11-06"], {"px": 5.25, "mp": 5.0, "flip": 4.6, "lo": 4.0, "hi": 5.0})
+        self.assertEqual(marks["2026-11-06"], {"px": 5.25, "mp": 5.0, "flip": 4.6, "gex": -1234568, "lo": 4.0, "hi": 5.0})
 
     def test_unset_secrets_of_a_workflow_are_empty(self):
         empty = dict.fromkeys(("TERMINAL_S3_BUCKET", "TERMINAL_S3_ACCESS_KEY_ID", "TERMINAL_S3_SECRET_ACCESS_KEY"), "")
