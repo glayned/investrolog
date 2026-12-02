@@ -8,7 +8,8 @@ only: nothing here is written to the repository.
     days     one row per session, the front contract (same rule as the public
              Options layer): price, Max Pain, gamma flip, Net GEX, IV, IV of
              the next contract, HV, risk reversal, expected move, put/call
-             ratio and totals
+             ratio and totals, premium turned over out of the money and the
+             share of the open interest held in the next contract
     profile  the current front contract by strike for every session it has:
              [call OI, put OI, call volume, put volume, GEX in thousands]
     marks    price, Max Pain, gamma flip, Net GEX and expected range of that
@@ -141,6 +142,38 @@ def _smile(db, symbol, date):
     return wings
 
 
+# Dollars per one point of the option price.
+POINT = {"NG": 10000, "CL": 1000, "GC": 100, "SI": 5000, "CC": 10, "KC": 375}
+
+
+def _premium(db, ticker, row):
+    """Volume times price over the strikes beyond the futures price. Deep in-the-money
+    trades are left out: they are legs of spreads and conversions, and one such
+    trade outweighs the rest of the session."""
+    price = row["settle_price"] or row["futures_price"]
+    if not price or ticker not in POINT:
+        return None, None
+    try:
+        calls, puts, count = db.execute(
+            "SELECT SUM(CASE WHEN lower(substr(option_type, 1, 1)) = 'c' AND strike >= :px THEN volume * premium END), "
+            "SUM(CASE WHEN lower(substr(option_type, 1, 1)) = 'p' AND strike <= :px THEN volume * premium END), COUNT(*) "
+            "FROM oi_history WHERE symbol = :sym AND date = :date AND volume > 0 AND premium > 0",
+            {"px": price, "sym": row["symbol"], "date": row["date"]}).fetchone()
+    except sqlite3.OperationalError:  # a database from before the option prices
+        return None, None
+    if not count:
+        return None, None
+    return _round((calls or 0) * POINT[ticker], 0), _round((puts or 0) * POINT[ticker], 0)
+
+
+def _next_share(row, after):
+    if after is None:
+        return None
+    interest = (after["total_calls_oi"] or 0) + (after["total_puts_oi"] or 0)
+    both = interest + (row["total_calls_oi"] or 0) + (row["total_puts_oi"] or 0)
+    return _round(interest / both, 4) if both else None
+
+
 def build(db, ticker):
     held = held_sessions(db, ticker)
     rows = db.execute(
@@ -163,6 +196,7 @@ def build(db, ticker):
         nearest.setdefault(date, symbol)
     days = []
     for date, row in front.items():
+        flow = _premium(db, ticker, row)
         days.append({
             "d": date, "sym": row["symbol"], "dte": row["dte"], "exp": row["expiration_date"],
             "px": row["settle_price"] or row["futures_price"],
@@ -182,6 +216,11 @@ def build(db, ticker):
             # The session's volume of calls and puts, for Put/Call by volume.
             "cv": row["total_calls_vol"] if "total_calls_vol" in row.keys() else None,
             "pv": row["total_puts_vol"] if "total_puts_vol" in row.keys() else None,
+            # The premium turned over in the session in out-of-the-money calls and puts, in dollars.
+            "pfc": flow[0], "pfp": flow[1],
+            # The part of the open interest of the two contracts held in the next one, and its code.
+            "nsh": _next_share(row, following.get(date)),
+            "nsym": following[date]["symbol"] if date in following else None,
         })
     last = days[-1]
     last["iv_pct"] = layers.percentile([day["iv"] for day in days], last["iv"])

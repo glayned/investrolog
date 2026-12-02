@@ -225,3 +225,11 @@ a.ov-row:focus-visible, a.ov-card:focus-visible { outline: 2px solid var(--text-
 .od-terms.two .od-term-b p + p { display: block; }
 .od-term-b text.s { font-size: 9px; opacity: 0.75; }
 @media (max-width: 900px) { .od-terms.two { grid-template-columns: 1fr; } }
+.od-chart .od-ch .bull { color: var(--bull); } .od-chart .od-ch .bear { color: var(--bear); }
+.od-chart .od-ch i.sq { width: 8px; height: 8px; border: 0; background: currentColor; opacity: 0.8; }
+.od-roll { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.4px; line-height: 1.6; color: var(--text-secondary); }
+.od-roll[hidden] { display: none; }
+.od-roll b { color: var(--text-primary); font-weight: 500; }
+.od-roll-bar { flex: 0 0 120px; height: 4px; border-radius: 2px; background: var(--text-primary); overflow: hidden; }
+.od-roll-bar i { display: block; height: 100%; background: var(--border); border-right: 2px solid var(--card-bg); }
+@media (max-width: 700px) { .od-roll { flex-direction: column; align-items: stretch; gap: 6px; } .od-roll-bar { flex: 0 0 4px; } }
