@@ -244,9 +244,11 @@ def options(token, market, now, bucket, subscriptions, session_secret, source=""
         return refused
     answer = {"result": "ok", "access": access(subscriptions(user_id))}
     if answer["access"]["active"]:
-        if not spend(bucket, session_secret, user_id, source, now):
+        data = bucket.get(f"terminal/options/{market}.json")
+        # A page that is not uploaded yet takes nothing from the day.
+        if data is not None and not spend(bucket, session_secret, user_id, source, now):
             return {"result": "limit", "access": answer["access"]}
-        answer["data"] = bucket.get(f"terminal/options/{market}.json")
+        answer["data"] = data
     return answer
 
 

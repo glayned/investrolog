@@ -188,6 +188,9 @@ class Usage(unittest.TestCase):
         self.assertNotIn("data", self.options(bot=lambda user_id: ENDED))
         self.assertEqual(tf.options(self.session, "BT", NOW, self.bucket, lambda user_id: ACTIVE, SESSION)["result"], "unknown")
         self.assertEqual(self.options(session="forged")["result"], "expired")
+        # A market whose page is not uploaded yet.
+        got = tf.options(self.session, "CL", NOW, self.bucket, lambda user_id: ACTIVE, SESSION)
+        self.assertEqual((got["result"], got["data"]), ("ok", None))
         self.assertIsNone(self.used())
 
     def test_limit_of_the_day(self):
@@ -311,7 +314,7 @@ class Handler(unittest.TestCase):
             subscriptions = ACTIVE
             status, body = call({"session": session, "market": "NG"})
             self.assertEqual((status, body["result"], body["data"]), (200, "ok", page))
-            # The sign-in, the bot, the counter read and written, the page.
+            # The sign-in, the bot, the page, the counter read and written.
             self.assertEqual(len(ask), 5)
             used = json.loads(next(value for url, value in stored.items() if "/usage/" in url))
             self.assertEqual((used["count"], len(used["networks"])), (1, 1))
