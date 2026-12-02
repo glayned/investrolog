@@ -2,8 +2,8 @@
   "schema": 1,
   "layer": "flow",
   "source": "Cloud Detected",
-  "report_date": "2026-12-01",
-  "valid_until": "2026-12-04",
+  "report_date": "2026-12-02",
+  "valid_until": "2026-12-05",
   "cells": {
     "NG": {
       "signal": 0,
@@ -38,11 +38,11 @@
       }
     },
     "CC": {
-      "signal": 1,
+      "signal": 0,
       "metric": "×5.4",
       "note": {
-        "ru": "Всплесков объёма за сутки: 6, перевес на стороне покупки; крупнейший — ×5.4 к среднему объёму.",
-        "en": "Volume spikes over the last day: 6, the balance favours buyers; the largest was ×5.4 the average volume."
+        "ru": "Всплесков объёма за сутки: 5, перевеса одной стороны нет; крупнейший — ×5.4 к среднему объёму.",
+        "en": "Volume spikes over the last day: 5, neither side dominates; the largest was ×5.4 the average volume."
       }
     },
     "KC": {
