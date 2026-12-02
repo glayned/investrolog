@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-02",
-  "captured_at": "2026-12-02T03:46:03Z",
+  "captured_at": "2026-12-02T04:05:52Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -252,10 +252,10 @@
           "metric": "< VWAP"
         },
         "moex": {
-          "level": 1,
+          "level": 0,
           "metric": {
-            "ru": "ЮЛ p15",
-            "en": "INST p15"
+            "ru": "ЮЛ p27",
+            "en": "INST p27"
           }
         },
         "vol": {
