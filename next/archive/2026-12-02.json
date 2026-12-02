@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-02",
-  "captured_at": "2026-12-02T18:46:13Z",
+  "captured_at": "2026-12-02T19:05:57Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -62,7 +62,7 @@
         },
         "levels": {
           "signal": 0,
-          "metric": "< VWAP"
+          "metric": "> VWAP"
         },
         "moex": {
           "level": 0,
@@ -149,7 +149,7 @@
           }
         },
         "flow": {
-          "signal": -1,
+          "signal": 0,
           "metric": "×14.4"
         },
         "levels": {
@@ -170,8 +170,8 @@
       },
       "consensus": {
         "bull": 0,
-        "bear": 2,
-        "lead": 2,
+        "bear": 1,
+        "lead": 1,
         "total": 5,
         "dir": "bear",
         "aligned": false
@@ -191,7 +191,7 @@
           "signal": 0
         },
         "flow": {
-          "signal": 0,
+          "signal": -1,
           "metric": "×52.4"
         },
         "levels": {
@@ -212,10 +212,10 @@
       },
       "consensus": {
         "bull": 2,
-        "bear": 1,
+        "bear": 2,
         "lead": 2,
         "total": 5,
-        "dir": "bull",
+        "dir": "flat",
         "aligned": false
       }
     },
@@ -237,7 +237,7 @@
           }
         },
         "flow": {
-          "signal": 0,
+          "signal": -1,
           "metric": "×5.4"
         },
         "levels": {
@@ -258,7 +258,7 @@
       },
       "consensus": {
         "bull": 2,
-        "bear": 0,
+        "bear": 1,
         "lead": 2,
         "total": 5,
         "dir": "bull",
