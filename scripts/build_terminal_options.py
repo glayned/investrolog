@@ -15,6 +15,8 @@ only: nothing here is written to the repository.
              those sessions, for the strike ladder
 """
 
+import sqlite3
+
 import update_matrix_options as layers
 
 # Markets with a page. The function refuses any other code.
@@ -29,13 +31,26 @@ def _round(value, digits=6):
     return None if value is None else round(value, digits)
 
 
+def held_sessions(db, ticker):
+    """Sessions the Terminal has not published: their open interest is the
+    previous session's until the exchange confirms it."""
+    try:
+        return {row[0] for row in db.execute(
+            "SELECT session_date FROM publications WHERE family = ? AND channel = 'morning' "
+            "AND status LIKE 'held%'", (ticker,))}
+    except sqlite3.OperationalError:  # a database from before the table
+        return set()
+
+
 def build(db, ticker):
+    held = held_sessions(db, ticker)
     rows = db.execute(
         "SELECT * FROM daily_metrics WHERE substr(symbol, 1, length(symbol) - 3) = ? "
         "AND dte >= ? AND atm_iv > 0 ORDER BY date, dte", (ticker, layers.MIN_DTE)).fetchall()
     front = {}
     for row in rows:
-        front.setdefault(row["date"], row)
+        if row["date"] not in held:
+            front.setdefault(row["date"], row)
     if len(front) < 2:
         return None
     days = []
@@ -64,6 +79,8 @@ def build(db, ticker):
     for row in db.execute(
             "SELECT date, strike, option_type, open_interest, volume FROM oi_history "
             "WHERE symbol = ? ORDER BY date, strike", (last["sym"],)):
+        if row["date"] in held:
+            continue
         strike = profile.setdefault(row["date"], {}).setdefault(f'{row["strike"]:g}', [0, 0, 0, 0])
         side = 0 if row["option_type"].lower().startswith("c") else 1
         strike[side] += row["open_interest"] or 0
@@ -79,6 +96,7 @@ def build(db, ticker):
             "hi": _round(row["em_upper"], 4),
         }
         for row in db.execute("SELECT * FROM daily_metrics WHERE symbol = ? ORDER BY date", (last["sym"],))
+        if row["date"] not in held
     }
     return {"ticker": ticker, "sym": last["sym"], "since": days[0]["d"], "days": days, "profile": profile,
             "marks": marks}

@@ -71,6 +71,25 @@ class Build(unittest.TestCase):
         self.assertEqual(len(page["profile"]), 30)
         self.assertEqual(page["profile"]["2026-11-30"], {"4.5": [129, 50, 7, 7], "4.75": [10, 0, 7, 7]})
 
+    def test_session_held_by_the_terminal_is_left_out(self):
+        db = make_db()
+        db.execute("CREATE TABLE publications (family, option_style, session_date, channel, status)")
+        db.executemany("INSERT INTO publications VALUES (?,?,?,?,?)", (
+            ("NG", "monthly", "2026-11-30", "morning", "held_ice_oi"),  # open interest not confirmed yet
+            ("NG", "monthly", "2026-11-29", "morning", "published"),
+            ("NGG27", "monthly", "2026-11-28", "ice_oi", "held_ice_oi"),  # not the publication itself
+            ("CL", "monthly", "2026-11-27", "morning", "held_stale"),  # another market
+        ))
+        page = bto.build(db, "NG")
+        self.assertEqual(page["days"][-1]["d"], "2026-11-29")
+        self.assertEqual(len(page["days"]), 29)
+        self.assertEqual(max(page["profile"]), "2026-11-29")
+        self.assertEqual(max(page["marks"]), "2026-11-29")
+        self.assertIn("iv_pct", page["days"][-1])
+        # Published later: the session is back.
+        db.execute("UPDATE publications SET status = 'published' WHERE session_date = '2026-11-30'")
+        self.assertEqual(bto.build(db, "NG")["days"][-1]["d"], "2026-11-30")
+
     def test_too_little_or_another_market(self):
         self.assertIsNone(bto.build(make_db(sessions=1), "NG"))
         self.assertIsNone(bto.build(make_db(), "CL"))
