@@ -351,7 +351,6 @@
                 head + ' · ' + T.vol + ' · ' + T.calls + ' ' + int(tot[4]) + ' · ' + T.puts + ' ' + int(tot[5]) + (tot[4] ? ' · Put/Call ' + num(tot[5] / tot[4], 2) : '') :
                 head + ' ' + T.vs + ' ' + day(selB.value) + ' · ' + T.calls + ' ' + int(tot[0]) + ' (<b class="' + cls(tot[2]) + '">' + sint(tot[2]) +
                 '</b>) · ' + T.puts + ' ' + int(tot[1]) + ' (<b class="' + cls(tot[3]) + '">' + sint(tot[3]) + '</b>) · ' + T.outline + ' ' + day(selB.value);
-            selB.parentNode.hidden = mode === 2;
             ch.sort(function (x, y) { return y[2] - x[2]; });
             var row = function (c) { return '<p><b>' + num(c[0], KD) + ' ' + c[1] + '</b><b class="' + cls(c[2]) + '">' + sint(c[2]) + '</b></p>'; };
             $('od-moves').innerHTML = '<div><span>' + T.grew + '</span>' + ch.filter(function (c) { return c[2] > 0; }).slice(0, 5).map(row).join('') + '</div>' +

@@ -12,7 +12,7 @@
 .od .up { color: var(--bull); } .od .dn { color: var(--bear); }
 .od-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .od-tabs button { white-space: nowrap; }
-.od-tabs[hidden], .od-pick label[hidden] { display: none; }
+.od-tabs[hidden] { display: none; }
 .od-markets { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 28px; }
 .od-markets a { padding: 5px 11px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-secondary); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.6px; text-decoration: none; }
 .od-markets a:hover { color: var(--text-primary); border-color: var(--text-secondary); }
