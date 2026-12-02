@@ -17,7 +17,7 @@
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
 <link href="/css/matrix.css?v=5" rel="stylesheet"/>
-<link href="/css/terminal-options.css?v=12" rel="stylesheet"/>
+<link href="/css/terminal-options.css?v=13" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
@@ -59,6 +59,7 @@
 <div class="od-tabs" id="od-mode"></div>
 <div class="od-pick"><label>Date <select id="od-a"></select></label><label>Compare with <select id="od-b"></select></label><label class="od-check" id="od-vol-wrap"><input id="od-vol" type="checkbox"/>Session volume</label></div>
 </div>
+<p class="od-roll" id="od-roll" hidden></p>
 <p class="od-sub" id="od-prof-sub"></p>
 <section class="od-ladder" id="od-ladder"></section>
 <div class="od-moves" id="od-moves"></div>
@@ -72,6 +73,6 @@
 <span class="footer-tagline">Trading as a symphony of numbers.</span>
 </footer>
 </div>
-<script src="/js/terminal-options.js?v=17"></script>
+<script src="/js/terminal-options.js?v=18"></script>
 </body>
 </html>

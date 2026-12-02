@@ -49,7 +49,8 @@
 
     var T = EN ? {
         d1: 'day', d5: 'week', pctS: 'pctl', pctOf: function (n) { return 'Share of ' + n + ' sessions at or below the current value'; },
-        cheap: 'cheaper than the actual move', rich: 'dearer than the actual move', rrPuts: 'puts dearer than calls', rrCalls: 'calls dearer than puts', byVol: 'by volume', byOi: 'by OI',
+        cheap: 'cheaper than the actual move', rich: 'dearer than the actual move', rrPuts: 'puts dearer than calls', rrCalls: 'calls dearer than puts', byVol: 'volume', byOi: 'by OI', byPrem: 'premium', chPrem: 'Premium turnover out of the money, ', usd: ['thous. $', 'mln $'], cp: ['calls', 'puts'], prem: 'premium',
+        roll: function (sym, v) { return '<b>' + v + '%</b> of the open interest of the two contracts is already in ' + sym; }, rollD: ['day', 'week'],
         termH: 'IV by contract', tBack: ['Backwardation', 'The near contract is dearer: the market prices a move soon.'], tCont: ['Contango', 'The far contracts are dearer: a calm near term.'],
         tFlat: ['Flat curve', 'The contracts are priced alike.'], tMixed: ['Mixed curve', 'The middle contract stands apart from the other two.'],
         tGap: function (a, b, x) { return a + ' − ' + b + ': ' + x + ' pts.'; }, smSides: ['‹ puts', 'calls ›'], smH: function (c) { return 'IV smile · ' + c; }, smPut: ['Skew to puts', 'Protection against a fall costs more than a bet on a rise.'], smCall: ['Skew to calls', 'A bet on a rise costs more than protection against a fall.'], smFlat: ['Symmetric', 'Puts and calls at an equal distance cost the same.'], smGap: function (a, b) { return '25Δ call − put: ' + a + ' pts. 10Δ wings: ' + b + ' pts to ATM.'; }, tWas: function (x) { return 'A week ago: ' + x + '.'; },
@@ -76,7 +77,8 @@
         note: function (since) { return 'Percentiles use the front contract history since ' + dayFull(since, 1) + '.'; }
     } : {
         d1: 'день', d5: 'неделя', pctS: 'перц.', pctOf: function (n) { return 'Доля из ' + n + ' сессий со значением не выше текущего'; },
-        cheap: 'дешевле фактического движения', rich: 'дороже фактического движения', rrPuts: 'путы дороже коллов', rrCalls: 'коллы дороже путов', byVol: 'по объёму', byOi: 'по интересу',
+        cheap: 'дешевле фактического движения', rich: 'дороже фактического движения', rrPuts: 'путы дороже коллов', rrCalls: 'коллы дороже путов', byVol: 'объём', byOi: 'по интересу', byPrem: 'премия', chPrem: 'Оборот премии вне денег, ', usd: ['тыс. $', 'млн $'], cp: ['коллы', 'путы'], prem: 'премия',
+        roll: function (sym, v) { return '<b>' + v + '%</b> открытого интереса двух контрактов уже в ' + sym; }, rollD: ['день', 'неделя'],
         termH: 'IV по контрактам', tBack: ['Backwardation', 'Ближний контракт дороже: рынок закладывает движение в ближайшие недели.'], tCont: ['Contango', 'Дальние контракты дороже: ближайшие недели оцениваются спокойнее.'],
         tFlat: ['Ровная кривая', 'Контракты оценены одинаково.'], tMixed: ['Смешанная кривая', 'Средний контракт выбивается из двух других.'],
         tGap: function (a, b, x) { return a + ' − ' + b + ': ' + x + ' п.п.'; }, smSides: ['‹ путы', 'коллы ›'], smH: function (c) { return 'Улыбка IV · ' + c; }, smPut: ['Перекос в путы', 'Защита от падения стоит дороже ставки на рост.'], smCall: ['Перекос в коллы', 'Ставка на рост стоит дороже защиты от падения.'], smFlat: ['Симметричная', 'Путы и коллы на равном удалении стоят одинаково.'], smGap: function (a, b) { return '25Δ колл − пут: ' + a + ' п.п. Крылья 10Δ: ' + b + ' п.п. к ATM.'; }, tWas: function (x) { return 'Неделю назад: ' + x + '.'; },
@@ -229,7 +231,7 @@
 
         // What each figure was a session and five sessions ago, and where it stands in the history.
         var W5 = days[days.length - 6], hvGap = function (x) { return x.hv == null ? null : x.iv - x.hv; };
-        var pcv = function (x) { return x.cv ? x.pv / x.cv : null; };
+        var pcv = function (x) { return x.cv ? x.pv / x.cv : null; }, pcp = function (x) { return x.pfc ? x.pfp / x.pfc : null; };
         var val = function (x, f) { return x == null ? null : typeof f === 'function' ? f(x) : x[f]; };
         // A change that rounds to nothing has no sign.
         var zero = function (text) { return /[1-9]/.test(text) ? text : text.replace(/^[^0-9]+/, ''); };
@@ -263,7 +265,7 @@
             ['ATM IV', num(p(L.iv), 1) + '%', L.hv == null ? '' : T.hv + ' ' + num(p(L.hv), 1) + '%' + (L.hv > 0 ? ' · IV/HV ' + num(L.iv / L.hv, 2) : ''), ctx('iv', pts, { plain: 1 }), rank('iv')],
             ['IV − HV', L.hv == null ? '—' : '<b class="' + cls(-(L.iv - L.hv)) + '">' + sgn(p(L.iv - L.hv), 1) + '</b> ' + T.pp, L.hv == null ? '' : L.iv < L.hv ? T.cheap : T.rich, ctx(hvGap, pts, { plain: 1 }), rank(hvGap)],
             ['RR 25Δ', L.rr == null ? '—' : sgn(p(L.rr), 1), L.rr == null ? '' : L.rr < 0 ? T.rrPuts : T.rrCalls, ctx('rr', pts, { plain: 1 }), rank('rr')],
-            ['Put/Call', num(L.pc, 2), T.byOi + (pcv(L) == null ? '' : ' · ' + T.byVol + ' <b>' + num(pcv(L), 2) + '</b>'), ctx('pc', function (d) { return sgn(d, 2); }, { same: 1, plain: 1 }), rank('pc')]
+            ['Put/Call', num(L.pc, 2), pcv(L) == null && pcp(L) == null ? T.byOi : (pcv(L) == null ? '' : T.byVol + ' <b>' + num(pcv(L), 2) + '</b>') + (pcv(L) == null || pcp(L) == null ? '' : ' · ') + (pcp(L) == null ? '' : T.byPrem + ' <b>' + num(pcp(L), 2) + '</b>'), ctx('pc', function (d) { return sgn(d, 2); }, { same: 1, plain: 1 }), rank('pc')]
         ];
         $('od-kpis').innerHTML = kpis.map(function (k) {
             return '<div class="od-kpi"><span class="hd"><span>' + k[0] + '</span>' + (k[4] || '') + '</span><strong>' + k[1] + '</strong><em>' + k[2] + '</em><div class="od-ctx">' + k[3] + '</div></div>';
@@ -420,6 +422,9 @@
             { title: T.chVol, h: 190, d: 0, k: 100, lines: [['iv', 'c-iv', 'ATM IV'], ['iv2', 'c-iv2', 'IV · ' + T.next], ['hv', 'c-hv', T.hv, 1]] },
             { title: 'Risk Reversal 25Δ, ' + T.pp, h: 190, d: 0, k: 100, zero: 1, lines: [['rr', 'c-rr', 'RR 25Δ']] }
         ];
+        // The premium turned over in a session: calls above the line, puts below it.
+        var pmax = Math.max.apply(null, days.map(function (x) { return Math.max(x.pfc || 0, x.pfp || 0); })), PU = pmax >= 1e7 ? 1 : 0, PK = PU ? 1e-6 : 1e-3;
+        if (pmax > 0) CH.push({ wide: 1, title: T.chPrem + T.usd[PU], h: 170, d: 0, k: PK, zero: 1, pair: ['pfc', 'pfp'], abs: 1, lines: [['pfc', 'bull', T.cp[0]], ['pfp', 'bear', T.cp[1]]] });
         var range = 66, view = days, cursors = [], at = -1;
         // One session under the cursor of every chart; -1 puts the last one back.
         function point(i) {
@@ -432,10 +437,12 @@
             box.setAttribute('aria-valuenow', i < 0 ? view.length - 1 : i);
             box.setAttribute('aria-valuetext', $('od-readout').textContent);
         }
+        function pnum(v) { return num(v * PK, v * PK < 10 ? 2 : 1); }
         function readout(x) {
             $('od-readout').innerHTML = '<b>' + day(x.d) + '</b> · ' + x.sym + ' · ' + T.price.toLowerCase() + ' <b>' + num(x.px, PD) + '</b> · Max Pain <b>' + num(x.mp, KD) +
                 '</b> · γ-flip <b>' + num(x.flip, KD) + '</b> · Net GEX <b>' + num(m(x.gex), 1) + '</b> · IV <b>' + num(p(x.iv), 1) +
-                '%</b>' + (x.iv2 == null ? '' : ' · IV ' + T.next + ' <b>' + num(p(x.iv2), 1) + '%</b>') + ' · HV <b>' + (x.hv == null ? '—' : num(p(x.hv), 1) + '%') + '</b> · RR <b>' + sgn(p(x.rr), 1) + '</b>';
+                '%</b>' + (x.iv2 == null ? '' : ' · IV ' + T.next + ' <b>' + num(p(x.iv2), 1) + '%</b>') + ' · HV <b>' + (x.hv == null ? '—' : num(p(x.hv), 1) + '%') + '</b> · RR <b>' + sgn(p(x.rr), 1) + '</b>' +
+                (x.pfc == null || x.pfp == null || !pmax ? '' : ' · ' + T.prem + ' ' + T.cp[0] + ' <b>' + pnum(x.pfc) + '</b> / ' + T.cp[1] + ' <b>' + pnum(x.pfp) + '</b> ' + T.usd[PU]);
         }
         function draw() {
             view = range ? days.slice(-range) : days;
@@ -444,16 +451,17 @@
                 var el = document.createElement('div');
                 el.className = 'od-chart' + (c.wide ? ' wide' : '');
                 var legend = (c.lines || []).length > 1 ? '<div>' + c.lines.map(function (l) {
-                    return '<span class="' + l[1] + '"><i' + (l[3] ? ' class="dash"' : '') + '></i>' + l[2] + '</span>';
+                    return '<span class="' + l[1] + '"><i' + (l[3] ? ' class="dash"' : c.pair ? ' class="sq"' : '') + '></i>' + l[2] + '</span>';
                 }).join('') + '</div>' : '';
                 el.innerHTML = '<div class="od-ch"><span>' + c.title.replace('γ', G) + '</span>' + legend + '</div>';
                 box.appendChild(el);
                 var W = el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) * 2, H = W < 420 ? Math.round(c.h * 0.8) : c.h;
                 var mL = 2, mR = 40, mT = 14, mB = 18, k = c.k || 1, n = view.length;
                 var keys = c.bars ? [c.bars] : c.lines.map(function (l) { return l[0]; }), vals = [];
-                view.forEach(function (x) { keys.forEach(function (key) { if (x[key] != null) vals.push(x[key] * k); }); });
+                view.forEach(function (x) { keys.forEach(function (key, j) { if (x[key] != null) vals.push(x[key] * k * (c.pair && j ? -1 : 1)); }); });
                 var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
                 if (c.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+                if (c.pair) { hi = Math.max(hi, -lo); lo = -hi; }
                 var pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
                 var X = function (i) { return mL + (W - mL - mR) * (n > 1 ? i / (n - 1) : 0.5); };
                 var Y = function (v) { return mT + (H - mT - mB) * (1 - (v - lo) / (hi - lo)); };
@@ -461,7 +469,7 @@
                 for (var g = 0; g <= 3; g++) {
                     var v = lo + (hi - lo) * g / 3;
                     s += '<line class="grid" x1="' + mL + '" x2="' + (W - mR) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>' +
-                        '<text x="' + (W - mR + 6) + '" y="' + (Y(v) + 3) + '">' + num(v, c.d) + '</text>';
+                        '<text x="' + (W - mR + 6) + '" y="' + (Y(v) + 3) + '">' + num(c.abs ? Math.abs(v) : v, c.d) + '</text>';
                 }
                 if (c.zero) s += '<line x1="' + mL + '" x2="' + (W - mR) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="var(--text-secondary)" stroke-width="1"/>';
                 view.forEach(function (x, i) {
@@ -472,7 +480,16 @@
                 });
                 var step = Math.max(1, Math.ceil(n / (W < 420 ? 4 : c.wide ? 9 : 5)));
                 for (var t = n - 1; t >= 0; t -= step) s += '<text text-anchor="' + (t === n - 1 ? 'end' : 'middle') + '" x="' + X(t) + '" y="' + (H - 4) + '">' + day(view[t].d) + '</text>';
-                if (c.bars) {
+                if (c.pair) {
+                    var pw = Math.max(1.5, (W - mL - mR) / n * 0.62);
+                    view.forEach(function (x, i) {
+                        c.pair.forEach(function (key, j) {
+                            if (!x[key]) return;
+                            var y = Y(x[key] * k * (j ? -1 : 1)), y0 = Y(0);
+                            s += '<rect x="' + (X(i) - pw / 2) + '" y="' + Math.min(y, y0) + '" width="' + pw + '" height="' + Math.max(1, Math.abs(y - y0)) + '" fill="var(--' + (j ? 'bear' : 'bull') + ')" opacity="0.8"/>';
+                        });
+                    });
+                } else if (c.bars) {
                     var bw = Math.max(1.5, (W - mL - mR) / n * 0.62);
                     view.forEach(function (x, i) {
                         if (x[c.bars] == null) return;
@@ -554,6 +571,13 @@
             }), i);
             $('od-contract').hidden = contracts.length < 2;
         }
+        // How far the open interest has moved into the next contract, and how fast.
+        (function () {
+            var box = $('od-roll'); if (!box) return;
+            box.hidden = !data.next || L.nsh == null; if (box.hidden) return;
+            var ch = function (x, i) { return x && x.sym === L.sym && x.nsh != null ? ' · ' + T.rollD[i] + ' <b>' + sgn((L.nsh - x.nsh) * 100, 1) + '</b>' : ''; };
+            box.innerHTML = '<span class="od-roll-bar"><i style="width:' + (100 - L.nsh * 100).toFixed(1) + '%"></i></span><span>' + T.roll(data.next.sym, num(L.nsh * 100, 1)) + ch(P, 0) + ch(W5, 1) + (ch(P, 0) ? ' ' + T.pp : '') + '</span>';
+        })();
         $('od-contract').onclick = function (e) { var b = e.target.closest('button'); if (b) { pick(+b.dataset.i); ladder(); } };
         $('od-mode').onclick = function (e) {
             var b = e.target.closest('button'); if (!b) return;

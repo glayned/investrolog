@@ -163,6 +163,25 @@ class Build(unittest.TestCase):
         # Put 10 and 25 delta, call 25 and 10 delta: the nearest strike that has the IV.
         self.assertEqual(page["smile"], {"2026-11-30": [[3.75, 0.58], [4.0, 0.52], [5.0, 0.55], [5.5, 0.6]]})
 
+    def test_premium_out_of_the_money_and_share_of_the_next_contract(self):
+        db = make_db()
+        last = bto.build(db, "NG")["days"][-1]
+        # A base without option prices has no turnover; the two contracts hold the same interest.
+        self.assertEqual((last["pfc"], last["pfp"], last["nsh"]), (None, None, 0.5))
+        db.execute("ALTER TABLE oi_history ADD COLUMN premium")
+        db.execute("UPDATE oi_history SET premium = 0.1")
+        # The price is 4.79: a call far in the money outweighs the session and is left out.
+        db.executemany("INSERT INTO oi_history VALUES ('NGG27', '2026-11-30', ?, ?, 10, ?, 0.5, ?)",
+                       ((5.0, "Call", 3, 0.2), (2.0, "Call", 500, 2.8), (6.0, "Put", 500, 1.2), (5.5, "Call", 0, 0.05)))
+        db.execute("UPDATE daily_metrics SET total_calls_oi = 6000 WHERE symbol = 'NGH27' AND date = '2026-11-30'")
+        days = bto.build(db, "NG")["days"]
+        # Dollars: volume x price x 10 000 MMBtu; the puts are the two strikes below the price.
+        self.assertEqual((days[-1]["pfc"], days[-1]["pfp"]), (6000, 14000))
+        self.assertEqual((days[-2]["pfc"], days[-2]["pfp"]), (0, 14000))
+        self.assertAlmostEqual(days[-1]["nsh"], 8400 / 12800, places=4)
+        db.execute("UPDATE oi_history SET volume = 0 WHERE date = '2026-11-29'")
+        self.assertEqual(bto.build(db, "NG")["days"][-2]["pfc"], None)
+
     def test_next_contract_without_strikes_is_left_out(self):
         db = make_db()
         db.execute("DELETE FROM oi_history WHERE symbol = 'NGH27'")
