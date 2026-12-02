@@ -38,16 +38,13 @@
 <p>Ваш агент (Claude Code, Cursor и другие программы с поддержкой MCP) может читать матрицу сам: состояние шести рынков на сегодня, изменения за неделю, сводку по опционам и календарь. Только чтение, до 200 запросов в сутки; ключ действует, пока активна подписка.</p>
 <p class="tm-agent-has">Ключ создан <span data-agent-created></span>. Сам ключ показывается один раз — при создании.</p>
 <div class="tm-agent-new">
-<p>Ключ показан один раз: сохраните его сейчас. Не передавайте его другим — запросы считаются на вашу подписку.</p>
-<p class="tm-agent-label">Адрес сервера</p>
+<p>Адрес показан один раз: сохраните его сейчас. Адрес содержит ключ — не передавайте его другим: запросы считаются на вашу подписку.</p>
+<p class="tm-agent-label">Адрес сервера с ключом</p>
 <pre data-agent-url></pre>
-<p class="tm-agent-label">Ключ (заголовок Authorization: Bearer)</p>
-<pre data-agent-key></pre>
 <p class="tm-agent-label">Claude Code — одна команда</p>
 <pre data-agent-cli></pre>
 <p class="tm-agent-label">Cursor и другие программы — запись в файле настроек MCP</p>
 <pre data-agent-json></pre>
-<p>Если программа принимает только адрес, добавьте ключ в его конец: <code>&amp;key=ключ</code>.</p>
 </div>
 <p class="tm-agent-failed" role="status">Не получилось. Попробуйте ещё раз через минуту.</p>
 <button class="btn" data-agent-do="create" type="button"><span class="tm-agent-first">Создать ключ</span><span class="tm-agent-again">Создать новый ключ</span></button>
@@ -85,6 +82,6 @@
 <span class="footer-tagline">Трейдинг, словно симфония чисел.</span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=4"></script>
+<script src="/js/terminal.js?v=5"></script>
 </body>
 </html>

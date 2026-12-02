@@ -54,13 +54,12 @@
             box.querySelector('[data-agent-created]').textContent = made && !isNaN(made) ?
                 made.toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'ru-RU') : '';
             if (answer.key) {
-                var url = API + '?action=mcp';
+                var url = API + '?action=mcp&key=' + encodeURIComponent(answer.key);
                 box.querySelector('[data-agent-url]').textContent = url;
-                box.querySelector('[data-agent-key]').textContent = answer.key;
                 box.querySelector('[data-agent-cli]').textContent =
-                    'claude mcp add --transport http investrolog "' + url + '" --header "Authorization: Bearer ' + answer.key + '"';
+                    'claude mcp add --transport http investrolog "' + url + '"';
                 box.querySelector('[data-agent-json]').textContent = JSON.stringify({ mcpServers: { investrolog: {
-                    url: url, headers: { Authorization: 'Bearer ' + answer.key } } } }, null, 2);
+                    url: url } } }, null, 2);
             }
             box.setAttribute('data-agent', answer.key ? 'new' : answer.agent ? 'has' : 'none');
         }).catch(function () {
