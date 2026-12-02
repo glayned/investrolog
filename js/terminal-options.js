@@ -298,7 +298,8 @@
             var a = cur.profile[selA.value], b = cur.profile[selB.value] || {}, D = (cur.marks || {})[selA.value] || L;
             // The expected range and a margin of a seventh of it on each side.
             var pad = (D.hi - D.lo) / 7, on = function (k, step) { return Math.abs(k / step - Math.round(k / step)) < 1e-6; };
-            var all = Object.keys(a).map(Number).filter(function (k) {
+            // A strike closed since the date of comparison keeps its row.
+            var all = Object.keys(a).concat(Object.keys(b).filter(function (k) { return !a[k]; })).map(Number).filter(function (k) {
                 return k >= D.lo - pad && k <= D.hi + pad && on(k, M.step);
             }).sort(function (x, y) { return y - x; }), ks = all;
             // A long ladder is thinned to a round step (1, 2 or 5 of a decimal order); around the
