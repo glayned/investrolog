@@ -344,7 +344,7 @@
             var head = cur.sym + ' · ' + day(selA.value), gex = function (x) { return x == null ? '—' : '<b class="' + cls(x) + '">' + sgn(m(x), 1) + '</b>'; };
             var was = (cur.marks || {})[selB.value] || {};
             $('od-prof-sub').innerHTML = mode === 1 ?
-                head + ' · Net GEX ' + gex(D.gex) + ' ' + T.mln + ' · ' + T.was + ' ' + gex(was.gex) + ' (' + day(selB.value) + ') · ' + T.walls + ' ' +
+                head + ' · Net GEX ' + gex(((cur.marks || {})[selA.value] || {}).gex) + ' ' + T.mln + ' · ' + T.was + ' ' + gex(was.gex) + ' (' + day(selB.value) + ') · ' + T.walls + ' ' +
                     walls.filter(Boolean).map(function (w) { return num(w[0], KD) + ' (' + gex(w[1] * 1e3) + ')'; }).join(' · ') :
                 mode === 2 ?
                 head + ' · ' + T.vol + ' · ' + T.calls + ' ' + int(tot[4]) + ' · ' + T.puts + ' ' + int(tot[5]) + (tot[4] ? ' · Put/Call ' + num(tot[5] / tot[4], 2) : '') :
