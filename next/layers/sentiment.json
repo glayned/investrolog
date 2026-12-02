@@ -8,8 +8,8 @@
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 53%",
-        "en": "bears 53%"
+        "ru": "медведи 54%",
+        "en": "bears 54%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
@@ -19,12 +19,12 @@
     "CL": {
       "signal": 0,
       "metric": {
-        "ru": "быки 51%",
-        "en": "bulls 51%"
+        "ru": "медведи 52%",
+        "en": "bears 52%"
       },
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
-        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
+        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
       }
     },
     "GC": {
@@ -39,21 +39,21 @@
       }
     },
     "SI": {
-      "signal": 0,
+      "signal": 1,
       "metric": {
-        "ru": "медведи 52%",
-        "en": "bears 52%"
+        "ru": "медведи 57%",
+        "en": "bears 57%"
       },
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
-        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
+        "ru": "Толпа в медвежьей крайности на всплеске обсуждений — контрарный сигнал в пользу роста. Действует сутки.",
+        "en": "The crowd is at a bearish extreme on a surge of comments — a contrarian signal in favour of a rally. Valid for 24 hours."
       }
     },
     "CC": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 66%",
-        "en": "bears 66%"
+        "ru": "медведи 63%",
+        "en": "bears 63%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
