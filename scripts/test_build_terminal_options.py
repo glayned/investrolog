@@ -123,6 +123,29 @@ class Build(unittest.TestCase):
         day = bto.build(db, "NG")["days"][27]
         self.assertAlmostEqual(day["iv2"], day["iv"] - 0.05)
 
+    def test_curve_of_three_contracts_and_volume_of_the_session(self):
+        db = make_db()
+        self.assertNotIn("term", bto.build(db, "NG"))
+        self.assertIsNone(bto.build(db, "NG")["days"][-1]["cv"])
+        for column in ("iv_term_curve", "total_calls_vol", "total_puts_vol"):
+            db.execute(f"ALTER TABLE daily_metrics ADD COLUMN {column}")
+        db.execute("UPDATE daily_metrics SET total_calls_vol = 300, total_puts_vol = 450")
+        curve = json.dumps({"points": [{"symbol": "NGZ26", "iv": 0.9}, {"symbol": "NGG27", "iv": 0.5},
+                                       {"symbol": "NGH27", "iv": 0.45}, {"symbol": "NGJ27", "iv": 0.4},
+                                       {"symbol": "NGK27", "iv": 0.3}]})
+        db.execute("UPDATE daily_metrics SET iv_term_curve = ?", (curve,))
+        # A curve that ends on the front contract, one without it and a broken one are left out.
+        db.execute("UPDATE daily_metrics SET iv_term_curve = ? WHERE date = '2026-11-29'",
+                   (json.dumps({"points": [{"symbol": "NGZ26", "iv": 0.9}, {"symbol": "NGG27", "iv": 0.5}]}),))
+        db.execute("UPDATE daily_metrics SET iv_term_curve = ? WHERE date = '2026-11-28'",
+                   (json.dumps({"points": [{"symbol": "NGZ26", "iv": 0.9}]}),))
+        db.execute("UPDATE daily_metrics SET iv_term_curve = '{' WHERE date = '2026-11-27'")
+        page = bto.build(db, "NG")
+        # The front contract and the two after it, for the last sessions only.
+        self.assertEqual(sorted(page["term"]), ["2026-11-25", "2026-11-26", "2026-11-30"])
+        self.assertEqual(page["term"]["2026-11-30"], [["NGG27", 0.5], ["NGH27", 0.45], ["NGJ27", 0.4]])
+        self.assertEqual((page["days"][-1]["cv"], page["days"][-1]["pv"]), (300, 450))
+
     def test_next_contract_without_strikes_is_left_out(self):
         db = make_db()
         db.execute("DELETE FROM oi_history WHERE symbol = 'NGH27'")

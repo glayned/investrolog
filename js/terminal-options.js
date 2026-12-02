@@ -48,6 +48,11 @@
     function oi(x, thin) { return thin ? int(x) : int(x / 1e3) + ' ' + T.k; }
 
     var T = EN ? {
+        d1: 'day', d5: 'week', pctS: 'pctl', pctOf: function (n) { return 'Share of ' + n + ' sessions at or below the current value'; },
+        cheap: 'cheaper than the actual move', rich: 'dearer than the actual move', rrPuts: 'puts dearer than calls', rrCalls: 'calls dearer than puts', byVol: 'by volume', byOi: 'by OI',
+        termH: 'IV by contract', tBack: ['Backwardation', 'The near contract is dearer: the market prices a move soon.'], tCont: ['Contango', 'The far contracts are dearer: a calm near term.'],
+        tFlat: ['Flat curve', 'The contracts are priced alike.'], tMixed: ['Mixed curve', 'The middle contract stands apart from the other two.'],
+        tGap: function (a, b, x) { return a + ' − ' + b + ': ' + x + ' pts.'; }, tWas: function (x) { return 'A week ago: ' + x + '.'; },
         negGamma: 'negative gamma', posGamma: 'positive gamma', price: 'Price', perSession: 'on the session',
         toPrice: 'to price', prev: 'prev.', mln: 'mln', pct: 'percentile', hv: 'HV 20d', pp: 'pts',
         puts: 'puts', calls: 'calls', k: 'k', putsH: 'Puts', callsH: 'Calls', strike: 'Strike', vs: 'vs',
@@ -70,6 +75,11 @@
         },
         note: function (since) { return 'Percentiles use the front contract history since ' + dayFull(since, 1) + '.'; }
     } : {
+        d1: 'день', d5: 'неделя', pctS: 'перц.', pctOf: function (n) { return 'Доля из ' + n + ' сессий со значением не выше текущего'; },
+        cheap: 'дешевле фактического движения', rich: 'дороже фактического движения', rrPuts: 'путы дороже коллов', rrCalls: 'коллы дороже путов', byVol: 'по объёму', byOi: 'по интересу',
+        termH: 'IV по контрактам', tBack: ['Backwardation', 'Ближний контракт дороже: рынок закладывает движение в ближайшие недели.'], tCont: ['Contango', 'Дальние контракты дороже: ближайшие недели оцениваются спокойнее.'],
+        tFlat: ['Ровная кривая', 'Контракты оценены одинаково.'], tMixed: ['Смешанная кривая', 'Средний контракт выбивается из двух других.'],
+        tGap: function (a, b, x) { return a + ' − ' + b + ': ' + x + ' п.п.'; }, tWas: function (x) { return 'Неделю назад: ' + x + '.'; },
         negGamma: 'отрицательная гамма', posGamma: 'положительная гамма', price: 'Цена', perSession: 'за сессию',
         toPrice: 'к цене', prev: 'пред.', mln: 'млн', pct: 'перцентиль', hv: 'HV 20 дн.', pp: 'п.п.',
         puts: 'путы', calls: 'коллы', k: 'тыс.', putsH: 'Путы', callsH: 'Коллы', strike: 'Страйк', vs: 'против',
@@ -217,19 +227,81 @@
         $('od-regime').textContent = L.gex < 0 ? T.negGamma : T.posGamma;
         $('od-verdict').textContent = T.verdict(L, below) + (L.iv2 == null ? '' : T.term(p(L.iv - L.iv2)));
 
+        // What each figure was a session and five sessions ago, and where it stands in the history.
+        var W5 = days[days.length - 6], hvGap = function (x) { return x.hv == null ? null : x.iv - x.hv; };
+        var pcv = function (x) { return x.cv ? x.pv / x.cv : null; };
+        var val = function (x, f) { return x == null ? null : typeof f === 'function' ? f(x) : x[f]; };
+        // A change that rounds to nothing has no sign.
+        var zero = function (text) { return /[1-9]/.test(text) ? text : text.replace(/^[^0-9]+/, ''); };
+        var ctx = function (f, show, o) {
+            o = o || {};
+            var now = val(L, f), out = '';
+            if (now == null) return '';
+            [[P, T.d1], [W5, T.d5]].forEach(function (w) {
+                var was = val(w[0], f);
+                // A change over a roll compares two contracts: it is not shown for the levels of one.
+                if (was == null || o.same && w[0].sym !== L.sym) return;
+                var d = o.rel ? (now / was - 1) * 100 : now - was;
+                out += '<span>' + w[1] + ' <b class="' + (o.plain ? '' : cls(d)) + '">' + zero(o.rel ? sgn(d, 1) + '%' : show(d)) + '</b></span>';
+            });
+            if (o.pct) {
+                var all = days.map(function (x) { return val(x, f); }).filter(function (v) { return v != null; });
+                var pc = Math.round(100 * all.filter(function (v) { return v <= now; }).length / all.length);
+                out += '<span class="pc" title="' + T.pctOf(all.length) + '">' + T.pctS + ' <b>' + pc + '</b><i><u style="left:' + pc + '%"></u></i></span>';
+            }
+            return out;
+        };
+        var pts = function (d) { return sgn(p(d), 1); }, lvl = function (d) { return sgn(d, KD); };
         var kpis = [
-            [T.price, num(L.px, PD), (L.sym === P.sym ? '<b class="' + cls(L.px - P.px) + '">' + sgn((L.px / P.px - 1) * 100, 1) + '%</b> ' + T.perSession : L.sym)],
-            ['Max Pain', num(L.mp, KD), sgn((L.mp / L.px - 1) * 100, 1) + '% ' + T.toPrice + ' · ' + T.prev + ' ' + num(P.mp, KD)],
-            [G + '-flip', num(L.flip, KD), L.flip == null ? T.noFlip : T.flipSide(below, num(Math.abs(L.px / L.flip - 1) * 100, 1))],
-            ['Net GEX', '<b class="' + cls(L.gex) + '">' + num(m(L.gex), 1) + '</b> ' + T.mln, T.prev + ' ' + num(m(P.gex), 1) + ' ' + T.mln],
-            ['ATM IV', num(p(L.iv), 1) + '%', T.pct + ' ' + L.iv_pct + ' · ' + T.prev + ' ' + num(p(P.iv), 1) + '%'],
-            [T.hv, L.hv == null ? '—' : num(p(L.hv), 1) + '%', L.hv == null ? '' : 'IV − HV ' + sgn(p(L.iv - L.hv), 1) + ' ' + T.pp],
-            ['RR 25Δ', sgn(p(L.rr), 1), T.pct + ' ' + (L.rr_pct == null ? '—' : L.rr_pct) + ' · ' + T.prev + ' ' + sgn(p(P.rr), 1)],
-            ['Put/Call OI', num(L.pc, 2), T.puts + ' ' + oi(L.poi, thin) + ' · ' + T.calls + ' ' + oi(L.coi, thin)]
+            [T.price, num(L.px, PD), L.sym + ' · ' + L.dte + ' ' + T.dte, ctx('px', null, { rel: 1, same: 1 })],
+            ['Max Pain', num(L.mp, KD), sgn((L.mp / L.px - 1) * 100, 1) + '% ' + T.toPrice, ctx('mp', lvl, { same: 1, plain: 1 })],
+            [G + '-flip', num(L.flip, KD), L.flip == null ? T.noFlip : T.flipSide(below, num(Math.abs(L.px / L.flip - 1) * 100, 1)), ctx('flip', lvl, { same: 1, plain: 1 })],
+            ['Net GEX', '<b class="' + cls(L.gex) + '">' + num(m(L.gex), 1) + '</b> ' + T.mln, L.gex < 0 ? T.negGamma : T.posGamma, ctx('gex', function (d) { return sgn(m(d), 1); }, { same: 1, pct: 1, plain: 1 })],
+            ['ATM IV', num(p(L.iv), 1) + '%', L.hv == null ? '' : T.hv + ' ' + num(p(L.hv), 1) + '%' + (L.hv > 0 ? ' · IV/HV ' + num(L.iv / L.hv, 2) : ''), ctx('iv', pts, { pct: 1, plain: 1 })],
+            ['IV − HV', L.hv == null ? '—' : '<b class="' + cls(-(L.iv - L.hv)) + '">' + sgn(p(L.iv - L.hv), 1) + '</b> ' + T.pp, L.hv == null ? '' : L.iv < L.hv ? T.cheap : T.rich, ctx(hvGap, pts, { pct: 1, plain: 1 })],
+            ['RR 25Δ', L.rr == null ? '—' : sgn(p(L.rr), 1), L.rr == null ? '' : L.rr < 0 ? T.rrPuts : T.rrCalls, ctx('rr', pts, { pct: 1, plain: 1 })],
+            ['Put/Call', num(L.pc, 2), T.byOi + (pcv(L) == null ? '' : ' · ' + T.byVol + ' <b>' + num(pcv(L), 2) + '</b>'), ctx('pc', function (d) { return sgn(d, 2); }, { same: 1, pct: 1, plain: 1 })]
         ];
         $('od-kpis').innerHTML = kpis.map(function (k) {
-            return '<div class="od-kpi"><span>' + k[0] + '</span><strong>' + k[1] + '</strong><em>' + k[2] + '</em></div>';
+            return '<div class="od-kpi"><span>' + k[0] + '</span><strong>' + k[1] + '</strong><em>' + k[2] + '</em><div class="od-ctx">' + k[3] + '</div></div>';
         }).join('');
+
+        /* ── IV by contract ── */
+        var term = function (d) {
+            var x = days.filter(function (y) { return y.d === d; })[0], t = (data.term || {})[d];
+            if (!x) return null;
+            // The curve is hung on the ATM IV of the page, so that its first point is the card's figure.
+            if (t && t.length > 1) return t.map(function (q) { return [q[0], x.iv + q[1] - t[0][1]]; });
+            return x.iv2 == null || !data.next || d !== L.d ? null : [[x.sym, x.iv], [data.next.sym, x.iv2]];
+        };
+        var curve = function () {
+            var now = term(L.d), box = $('od-term');
+            box.hidden = !now; if (!now) return;
+            var was = W5 && W5.sym === L.sym ? term(W5.d) : null;
+            // The earlier curve is drawn over the contracts of the current one.
+            if (was) was = was.filter(function (q, i) { return now[i] && now[i][0] === q[0]; });
+            if (was && was.length < 2) was = null;
+            var W = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) * 2, small = W < 520, cw = small ? W : Math.min(360, W * 0.4), H = 120, mT = 22, mB = 22, mX = 34;
+            var vals = now.concat(was || []).map(function (q) { return q[1]; }), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.25 || 0.01;
+            lo -= pad; hi += pad;
+            var X = function (i) { return mX + (cw - mX * 2) * i / (now.length - 1); }, Y = function (v) { return mT + (H - mT - mB) * (1 - (v - lo) / (hi - lo)); };
+            var path = function (c) { return c.map(function (q, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(q[1]).toFixed(1); }).join(''); }, g = '';
+            if (was) g += '<path d="' + path(was) + '" fill="none" stroke="var(--text-secondary)" stroke-width="1.2" stroke-dasharray="4 3"/>';
+            g += '<path class="c-iv" d="' + path(now) + '" fill="none" stroke="currentColor" stroke-width="1.8"/>';
+            now.forEach(function (q, i) {
+                g += '<circle class="c-iv" cx="' + X(i) + '" cy="' + Y(q[1]) + '" r="3" fill="currentColor"/>' +
+                    '<text class="v" text-anchor="middle" x="' + X(i) + '" y="' + (Y(q[1]) - 8) + '">' + num(p(q[1]), 1) + '%</text>' +
+                    '<text text-anchor="middle" x="' + X(i) + '" y="' + (H - 5) + '">' + q[0] + '</text>';
+            });
+            var gap = p(now[0][1] - now[now.length - 1][1]), flat = Math.abs(gap) < 0.3, mono = now.every(function (q, i) { return !i || (q[1] - now[i - 1][1]) * (now[1][1] - now[0][1]) >= 0; });
+            var shape = flat ? T.tFlat : !mono ? T.tMixed : gap > 0 ? T.tBack : T.tCont;
+            var far = now[now.length - 1][0], wgap = was && was.length === now.length ? p(was[0][1] - was[was.length - 1][1]) : null;
+            box.innerHTML = '<div class="od-ch"><span>' + T.termH + '</span>' + (was ? '<div><span class="c-iv"><i></i>' + day(L.d) + '</span><span><i class="dash"></i>' + day(W5.d) + '</span></div>' : '') + '</div>' +
+                '<div class="od-term-b"><svg role="img" aria-label="' + T.termH + '. ' + now.map(function (q) { return q[0] + ' ' + num(p(q[1]), 1) + '%'; }).join(', ') +
+                (was ? '; ' + day(W5.d) + ': ' + was.map(function (q) { return q[0] + ' ' + num(p(q[1]), 1) + '%'; }).join(', ') : '') + '" viewBox="0 0 ' + cw + ' ' + H + '" width="' + cw + '" height="' + H + '">' + g + '</svg>' +
+                '<div><strong>' + shape[0] + '</strong><p>' + shape[1] + '</p><p>' + T.tGap(L.sym, far, sgn(gap, 1)) + (wgap == null ? '' : ' ' + T.tWas(sgn(wgap, 1))) + '</p></div></div>';
+        };
+        curve();
 
         /* ── Levels ── */
         var wallsOf = function (strikes) {
@@ -414,7 +486,7 @@
             e.preventDefault();
         });
         $('od-charts').addEventListener('blur', function () { point(-1); });
-        redraw = function () { levels(); draw(); if (open != null) ladder(); };
+        redraw = function () { curve(); levels(); draw(); if (open != null) ladder(); };
         draw();
 
         /* ── Strike ladder ── */

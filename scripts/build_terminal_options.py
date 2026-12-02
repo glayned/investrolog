@@ -27,6 +27,8 @@ import update_matrix_options as layers
 
 # Markets with a page. The function refuses any other code.
 TICKERS = ("NG", "CL", "GC", "SI", "CC", "KC")
+# Sessions with the IV curve of the nearest contracts: the last one and a week back.
+TERM_SESSIONS = 6
 # The key of the overview of all markets, next to their pages.
 OVERVIEW = "ALL"
 
@@ -157,6 +159,9 @@ def build(db, ticker):
             "lo": _round(row["em_lower"], 4), "hi": _round(row["em_upper"], 4),
             "pc": _round(row["pc_oi_ratio"], 4),
             "coi": row["total_calls_oi"], "poi": row["total_puts_oi"],
+            # The session's volume of calls and puts, for Put/Call by volume.
+            "cv": row["total_calls_vol"] if "total_calls_vol" in row.keys() else None,
+            "pv": row["total_puts_vol"] if "total_puts_vol" in row.keys() else None,
         })
     last = days[-1]
     last["iv_pct"] = layers.percentile([day["iv"] for day in days], last["iv"])
@@ -167,6 +172,20 @@ def build(db, ticker):
             # The contract's own levels on each of its days: before it became the
             # front one, the row in `days` belongs to another contract.
             "profile": _profile(db, last["sym"], held), "marks": _marks(db, last["sym"], held)}
+    # The IV of the front contract and the two after it on the last sessions: the
+    # curve of the page and the same curve a week (five sessions) before.
+    term = {}
+    for date in list(front)[-TERM_SESSIONS:]:
+        try:
+            points = json.loads(front[date]["iv_term_curve"])["points"]
+            place = [point["symbol"] for point in points].index(front[date]["symbol"])
+            term[date] = [[point["symbol"], _round(point["iv"])] for point in points[place:place + 3]]
+        except (TypeError, ValueError, KeyError, IndexError):
+            continue
+        if len(term[date]) < 2:
+            del term[date]
+    if term:
+        page["term"] = term
     after = following.get(last["d"])
     profile = _profile(db, after["symbol"], held) if after is not None else None
     if profile:

@@ -94,7 +94,10 @@ markets are listed in `build_terminal_options.TICKERS`, `terminal_function.OPTIO
 script. A scale under the cards puts the levels of both contracts (expected range, gamma flip, Max Pain,
 call and put walls by GEX) on one axis with the distance from the price. The strike ladder switches between the front contract and the one after it and shows open interest,
 GEX or the session's volume by strike; a row opens the history of its strike over the sessions of the chosen
-contract (open interest, volume, GEX), from the same file. Its numbers are
+contract (open interest, volume, GEX), from the same file. Every card carries the change on a session and on
+five sessions and, where it tells something, the percentile over the history of the file; under the cards is the
+IV of the front contract and the two after it (`term` of the file, the Terminal's `iv_term_curve`), against the
+same curve five sessions before. Its numbers are
 never in the repository or on the site: `update-options.yml` builds them with `scripts/build_terminal_options.py`
 and uploads `terminal/options/<TICKER>.json` to `SUBSCRIBERS_BUCKET` (repository secrets `TERMINAL_S3_BUCKET`,
 `TERMINAL_S3_ACCESS_KEY_ID`, `TERMINAL_S3_SECRET_ACCESS_KEY`: a static key that may write to that bucket; without
