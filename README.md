@@ -103,6 +103,13 @@ counted in `usage/<date>/agent-<hash>.json`, 200 a day, apart from the pages' co
 with four files: `subscribe_function.py`, `terminal_function.py`, `mcp_function.py`, `archive_matrix.py` (the rules of
 the page's consensus). No new settings.
 
+`matrix-subscribe` is released by hand from GitHub: Actions → "Release the site function" → Run workflow, on `main`
+(`.github/workflows/release-function.yml`, `scripts/release_function.py`). The new version takes every setting of
+the current one and replaces the code with the files listed in `release_function.FUNCTIONS`; then the live function
+is asked what a visitor without a sign-in would ask, and the run fails if it answers otherwise. The repository
+secret `SITE_YC_AUTHORIZED_KEY_JSON` is the authorized key (the JSON file) of a service account of the site's cloud
+that may release versions of the function.
+
 `/terminal/options/?m=<TICKER>` (`js/terminal-options.js`) is the subscribers' options page of a market; the
 markets are listed in `build_terminal_options.TICKERS`, `terminal_function.OPTIONS_MARKETS` and `MARKETS` of the
 script. A scale under the cards puts the levels of both contracts (expected range, gamma flip, Max Pain,
