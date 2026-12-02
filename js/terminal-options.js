@@ -244,26 +244,29 @@
                 var d = o.rel ? (now / was - 1) * 100 : now - was;
                 out += '<span>' + w[1] + ' <b class="' + (o.plain ? '' : cls(d)) + '">' + zero(o.rel ? sgn(d, 1) + '%' : show(d)) + '</b></span>';
             });
-            if (o.pct) {
-                var all = days.map(function (x) { return val(x, f); }).filter(function (v) { return v != null; });
-                var pc = Math.round(100 * all.filter(function (v) { return v <= now; }).length / all.length);
-                out += '<span class="pc" title="' + T.pctOf(all.length) + '">' + T.pctS + ' <b>' + pc + '</b><i><u style="left:' + pc + '%"></u></i></span>';
-            }
             return out;
+        };
+        // The place of the figure in the history of the file, for the corner of its card.
+        var rank = function (f) {
+            var now = val(L, f);
+            if (now == null) return '';
+            var all = days.map(function (x) { return val(x, f); }).filter(function (v) { return v != null; });
+            var pc = Math.round(100 * all.filter(function (v) { return v <= now; }).length / all.length);
+            return '<span class="pc" title="' + T.pctOf(all.length) + '">' + T.pctS + ' <b>' + pc + '</b><i><u style="left:' + pc + '%"></u></i></span>';
         };
         var pts = function (d) { return sgn(p(d), 1); }, lvl = function (d) { return sgn(d, KD); };
         var kpis = [
             [T.price, num(L.px, PD), L.sym + ' · ' + L.dte + ' ' + T.dte, ctx('px', null, { rel: 1, same: 1 })],
             ['Max Pain', num(L.mp, KD), sgn((L.mp / L.px - 1) * 100, 1) + '% ' + T.toPrice, ctx('mp', lvl, { same: 1, plain: 1 })],
             [G + '-flip', num(L.flip, KD), L.flip == null ? T.noFlip : T.flipSide(below, num(Math.abs(L.px / L.flip - 1) * 100, 1)), ctx('flip', lvl, { same: 1, plain: 1 })],
-            ['Net GEX', '<b class="' + cls(L.gex) + '">' + num(m(L.gex), 1) + '</b> ' + T.mln, L.gex < 0 ? T.negGamma : T.posGamma, ctx('gex', function (d) { return sgn(m(d), 1); }, { same: 1, pct: 1, plain: 1 })],
-            ['ATM IV', num(p(L.iv), 1) + '%', L.hv == null ? '' : T.hv + ' ' + num(p(L.hv), 1) + '%' + (L.hv > 0 ? ' · IV/HV ' + num(L.iv / L.hv, 2) : ''), ctx('iv', pts, { pct: 1, plain: 1 })],
-            ['IV − HV', L.hv == null ? '—' : '<b class="' + cls(-(L.iv - L.hv)) + '">' + sgn(p(L.iv - L.hv), 1) + '</b> ' + T.pp, L.hv == null ? '' : L.iv < L.hv ? T.cheap : T.rich, ctx(hvGap, pts, { pct: 1, plain: 1 })],
-            ['RR 25Δ', L.rr == null ? '—' : sgn(p(L.rr), 1), L.rr == null ? '' : L.rr < 0 ? T.rrPuts : T.rrCalls, ctx('rr', pts, { pct: 1, plain: 1 })],
-            ['Put/Call', num(L.pc, 2), T.byOi + (pcv(L) == null ? '' : ' · ' + T.byVol + ' <b>' + num(pcv(L), 2) + '</b>'), ctx('pc', function (d) { return sgn(d, 2); }, { same: 1, pct: 1, plain: 1 })]
+            ['Net GEX', '<b class="' + cls(L.gex) + '">' + num(m(L.gex), 1) + '</b> ' + T.mln, L.gex < 0 ? T.negGamma : T.posGamma, ctx('gex', function (d) { return sgn(m(d), 1); }, { same: 1, plain: 1 }), rank('gex')],
+            ['ATM IV', num(p(L.iv), 1) + '%', L.hv == null ? '' : T.hv + ' ' + num(p(L.hv), 1) + '%' + (L.hv > 0 ? ' · IV/HV ' + num(L.iv / L.hv, 2) : ''), ctx('iv', pts, { plain: 1 }), rank('iv')],
+            ['IV − HV', L.hv == null ? '—' : '<b class="' + cls(-(L.iv - L.hv)) + '">' + sgn(p(L.iv - L.hv), 1) + '</b> ' + T.pp, L.hv == null ? '' : L.iv < L.hv ? T.cheap : T.rich, ctx(hvGap, pts, { plain: 1 }), rank(hvGap)],
+            ['RR 25Δ', L.rr == null ? '—' : sgn(p(L.rr), 1), L.rr == null ? '' : L.rr < 0 ? T.rrPuts : T.rrCalls, ctx('rr', pts, { plain: 1 }), rank('rr')],
+            ['Put/Call', num(L.pc, 2), T.byOi + (pcv(L) == null ? '' : ' · ' + T.byVol + ' <b>' + num(pcv(L), 2) + '</b>'), ctx('pc', function (d) { return sgn(d, 2); }, { same: 1, plain: 1 }), rank('pc')]
         ];
         $('od-kpis').innerHTML = kpis.map(function (k) {
-            return '<div class="od-kpi"><span>' + k[0] + '</span><strong>' + k[1] + '</strong><em>' + k[2] + '</em><div class="od-ctx">' + k[3] + '</div></div>';
+            return '<div class="od-kpi"><span class="hd"><span>' + k[0] + '</span>' + (k[4] || '') + '</span><strong>' + k[1] + '</strong><em>' + k[2] + '</em><div class="od-ctx">' + k[3] + '</div></div>';
         }).join('');
 
         /* ── IV by contract ── */
@@ -281,7 +284,7 @@
             // The earlier curve is drawn over the contracts of the current one.
             if (was) was = was.filter(function (q, i) { return now[i] && now[i][0] === q[0]; });
             if (was && was.length < 2) was = null;
-            var W = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) * 2, small = W < 520, cw = small ? W : Math.min(360, W * 0.4), H = 120, mT = 22, mB = 22, mX = 34;
+            var W = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) * 2, small = W < 520, cw = small ? W : Math.min(360, W * 0.4), H = 128, mT = 22, mB = 38, mX = 34;
             var vals = now.concat(was || []).map(function (q) { return q[1]; }), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.25 || 0.01;
             lo -= pad; hi += pad;
             var X = function (i) { return mX + (cw - mX * 2) * i / (now.length - 1); }, Y = function (v) { return mT + (H - mT - mB) * (1 - (v - lo) / (hi - lo)); };
@@ -289,8 +292,10 @@
             if (was) g += '<path d="' + path(was) + '" fill="none" stroke="var(--text-secondary)" stroke-width="1.2" stroke-dasharray="4 3"/>';
             g += '<path class="c-iv" d="' + path(now) + '" fill="none" stroke="currentColor" stroke-width="1.8"/>';
             now.forEach(function (q, i) {
-                g += '<circle class="c-iv" cx="' + X(i) + '" cy="' + Y(q[1]) + '" r="3" fill="currentColor"/>' +
-                    '<text class="v" text-anchor="middle" x="' + X(i) + '" y="' + (Y(q[1]) - 8) + '">' + num(p(q[1]), 1) + '%</text>' +
+                // The figure stands clear of the earlier curve: above both lines, or under its point.
+                var y = Y(q[1]), old = was && was[i] ? Y(was[i][1]) : null, ty = old != null && old < y && y - old < 24 ? y + 17 : y - 8;
+                g += '<circle class="c-iv" cx="' + X(i) + '" cy="' + y + '" r="3" fill="currentColor"/>' +
+                    '<text class="v" text-anchor="middle" x="' + X(i) + '" y="' + ty + '">' + num(p(q[1]), 1) + '%</text>' +
                     '<text text-anchor="middle" x="' + X(i) + '" y="' + (H - 5) + '">' + q[0] + '</text>';
             });
             var gap = p(now[0][1] - now[now.length - 1][1]), flat = Math.abs(gap) < 0.3, mono = now.every(function (q, i) { return !i || (q[1] - now[i - 1][1]) * (now[1][1] - now[0][1]) >= 0; });
@@ -349,7 +354,10 @@
                 var rows = [];
                 ln.items.forEach(function (it) {
                     it.t2 = (it[0] < lo ? '‹ ' : '') + num(it[0], KD) + (it[0] > hi ? ' ›' : '') + ' · ' + sgn((it[0] / ln.D.px - 1) * 100, 1) + '%';
-                    var w = Math.max(it[1].length, it.t2.length) * cw + 10, cx = Math.max(w / 2, Math.min(W - w / 2, X(it[0])));
+                    var w = Math.max(it[1].length, it.t2.length) * cw + 10, cx = X(it[0]), at = X(ln.D.px);
+                    // A label moves off the price line that would cross it.
+                    if (Math.abs(cx - at) < w / 2 + 4) cx = at + (cx < at ? -1 : 1) * (w / 2 + 4);
+                    cx = Math.max(w / 2, Math.min(W - w / 2, cx));
                     var r = 0; while (rows[r] != null && rows[r] > cx - w / 2) r++;
                     rows[r] = cx + w / 2; it.r = r; it.cx = cx;
                 });

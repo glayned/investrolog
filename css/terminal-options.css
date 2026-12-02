@@ -194,18 +194,23 @@ a.ov-row:focus-visible, a.ov-card:focus-visible { outline: 2px solid var(--text-
 /* Context of a card: the change on a session and on a week, the place in the history */
 .od-ctx { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--border); font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary); min-height: 14px; }
 .od-ctx span { white-space: nowrap; }
-.od-ctx b { font-weight: 500; color: var(--text-primary); }
+.od-ctx b { font-weight: 400; color: var(--text-primary); }
 .od-ctx b.up { color: var(--bull); } .od-ctx b.dn { color: var(--bear); }
-.od-ctx .pc { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
-.od-ctx .pc i { position: relative; width: 34px; height: 3px; border-radius: 2px; background: var(--border); }
-.od-ctx .pc u { position: absolute; top: -3px; width: 2px; height: 9px; margin-left: -1px; background: var(--text-primary); }
-.od-kpi em b { color: var(--text-primary); font-weight: 500; }
+.od-kpi .hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.od-kpi .pc { display: inline-flex; align-items: center; gap: 5px; letter-spacing: 0.2px; text-transform: none; white-space: nowrap; }
+.od-kpi .pc b { font-weight: 400; color: var(--text-primary); }
+.od-kpi .pc i { position: relative; width: 34px; height: 3px; border-radius: 2px; background: var(--border); }
+.od-kpi .pc u { position: absolute; top: -3px; width: 2px; height: 9px; margin-left: -1px; background: var(--text-primary); }
+.od-kpi em b { color: var(--text-primary); font-weight: 400; }
+/* The summary under the title is read after the cards, not before them */
+.od .mh-verdict { max-width: 920px; font-size: 14px; line-height: 1.65; color: var(--text-secondary); }
+.od-kpis { margin-top: 14px; }
 /* IV by contract */
 .od-term { margin-top: 4px; }
 .od-term[hidden] { display: none; }
 .od-term-b { display: flex; align-items: center; gap: 28px; }
 .od-term-b svg { width: auto; flex: none; margin-top: 4px; }
-.od-term-b text.v { fill: var(--text-primary); font-size: 11px; }
+.od-term-b text.v { fill: var(--text-primary); font-size: 11px; paint-order: stroke; stroke: var(--card-bg); stroke-width: 4px; stroke-linejoin: round; }
 .od-term-b strong { display: block; font-family: var(--font-mono); font-size: 15px; font-weight: 500; }
 .od-term-b p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
-@media (max-width: 700px) { .od-term-b { flex-direction: column; align-items: stretch; gap: 6px; } .od-ctx .pc { margin-left: 0; } }
+@media (max-width: 700px) { .od-term-b { flex-direction: column; align-items: stretch; gap: 6px; } .od-kpi .pc i { display: none; } }
