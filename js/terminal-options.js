@@ -485,6 +485,8 @@
                         var v = c(r); if (!v) return; var y = Y(v), y0 = Y(0);
                         s += '<rect x="' + (X(i) + (j - cols.length / 2) * bw) + '" y="' + Math.min(y, y0) + '" width="' + bw + '" height="' + Math.max(1, Math.abs(y - y0)) + '" fill="' + (color || 'var(--' + (v < 0 ? 'bear' : 'bull') + ')') + '" opacity="0.85"/>';
                     });
+                    // One session has no line to draw: a point stands for it.
+                    else if (n === 1) s += '<circle cx="' + X(0) + '" cy="' + Y(c(rows[0])) + '" r="2.5" fill="' + color + '"/>';
                     else s += '<path d="' + rows.map(function (r, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(c(r)).toFixed(1); }).join('') + '" fill="none" stroke="' + color + '" stroke-width="1.6" stroke-linejoin="round"/>';
                 });
                 return '<div class="od-sk-ch"><div class="od-ch"><span>' + title + '</span>' + legend + '</div><svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '">' + s + '</svg></div>';
