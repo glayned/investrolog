@@ -103,6 +103,26 @@ class Build(unittest.TestCase):
         self.assertEqual(following["marks"]["2026-11-30"]["mp"], 4.5)
         self.assertEqual(page["days"][-1]["iv2"], page["days"][-1]["iv"])
 
+    def test_next_iv_from_the_spread_when_the_second_contract_has_no_row(self):
+        db = make_db()
+        db.execute("ALTER TABLE daily_metrics ADD COLUMN iv_term_front")
+        db.execute("ALTER TABLE daily_metrics ADD COLUMN iv_term_next")
+        db.execute("UPDATE daily_metrics SET iv_term_front = atm_iv - 0.01, iv_term_next = atm_iv + 0.02")
+        db.execute("DELETE FROM daily_metrics WHERE symbol IN ('NGH27', 'NGZ26') AND date IN ('2026-11-29', '2026-11-30')")
+        db.execute("DELETE FROM daily_metrics WHERE symbol = 'NGH27' AND date = '2026-11-28'")
+        days = {day["d"]: day for day in bto.build(db, "NG")["days"]}
+        # The front contract is the nearest one: its row carries the spread to the next.
+        self.assertAlmostEqual(days["2026-11-30"]["iv2"], days["2026-11-30"]["iv"] + 0.03)
+        # A nearer contract in its expiry week: the spread on the row is not the front one's.
+        self.assertIsNone(days["2026-11-28"]["iv2"])
+        self.assertEqual(days["2026-11-27"]["iv2"], days["2026-11-27"]["iv"])
+        # With a curve of the nearest contracts the next point after the front one is taken.
+        db.execute("ALTER TABLE daily_metrics ADD COLUMN iv_term_curve")
+        db.execute("UPDATE daily_metrics SET iv_term_curve = ? WHERE date = '2026-11-28'", (json.dumps({"points": [
+            {"symbol": "NGZ26", "iv": 0.9}, {"symbol": "NGG27", "iv": 0.5}, {"symbol": "NGH27", "iv": 0.45}]}),))
+        day = bto.build(db, "NG")["days"][27]
+        self.assertAlmostEqual(day["iv2"], day["iv"] - 0.05)
+
     def test_next_contract_without_strikes_is_left_out(self):
         db = make_db()
         db.execute("DELETE FROM oi_history WHERE symbol = 'NGH27'")
