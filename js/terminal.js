@@ -43,6 +43,53 @@
        function answers `agent`: a release without it has nothing to offer. */
     var box = root.querySelector('.tm-agent');
 
+    /* How each agent program takes the address: [where, what to paste, a tip], in Russian and English. */
+    var APPS = {
+        openclaw: [['Команда в терминале', 'Command in a terminal'],
+            function (u) { return 'openclaw mcp add investrolog --url "' + u + '" --transport streamable-http'; },
+            ['Проверка: openclaw mcp doctor investrolog --probe', 'Check: openclaw mcp doctor investrolog --probe']],
+        hermes: [['Файл ~/.hermes/config.yaml', 'File ~/.hermes/config.yaml'],
+            function (u) { return 'mcp_servers:\n  investrolog:\n    url: "' + u + '"'; },
+            ['Затем перезапустите Hermes.', 'Then restart Hermes.']],
+        pi: [['Команда в терминале', 'Command in a terminal'],
+            function (u) { return 'pi mcp add investrolog --url "' + u + '"'; },
+            ['Pi 0.99 и новее. В открытой сессии — /reload.', 'Pi 0.99 or later. In an open session, run /reload.']],
+        opencode: [['Команда в терминале', 'Command in a terminal'],
+            function (u) { return 'opencode mcp add investrolog --global --url "' + u + '"'; },
+            ['Вход по OAuth не нужен: ключ уже в адресе.', 'No OAuth sign-in is needed: the key is in the address.']],
+        deepseek: [['Настройки → MCP → HTTP-сервер', 'Settings → MCP → HTTP server'],
+            function (u) { return u; }, ['', '']],
+        zcode: [['Настройки → MCP Servers → New MCP Server → HTTP', 'Settings → MCP Servers → New MCP Server → HTTP'],
+            function (u) { return u; }, ['', '']],
+        kimi: [['Команда в терминале', 'Command in a terminal'],
+            function (u) { return 'kimi mcp add --transport http investrolog "' + u + '"'; },
+            ['Проверка: kimi mcp test investrolog', 'Check: kimi mcp test investrolog']],
+        cursor: [['Файл ~/.cursor/mcp.json', 'File ~/.cursor/mcp.json'],
+            function (u) { return JSON.stringify({ mcpServers: { investrolog: { url: u } } }, null, 2); }, ['', '']],
+        claude: [['Команда в терминале', 'Command in a terminal'],
+            function (u) { return 'claude mcp add --transport http investrolog "' + u + '"'; }, ['', '']],
+        codex: [['Файл ~/.codex/config.toml', 'File ~/.codex/config.toml'],
+            function (u) { return '[mcp_servers.investrolog]\nurl = "' + u + '"'; }, ['', '']]
+    };
+    var APP = 'ms-terminal-agent-app';
+    var address = '';
+    var picker = box && box.querySelector('[data-agent-app]');
+
+    function setup() {
+        var app = APPS[picker.value] || APPS.openclaw, en = document.documentElement.lang === 'en' ? 1 : 0;
+        box.querySelector('[data-agent-where]').textContent = app[0][en];
+        box.querySelector('[data-agent-setup]').textContent = address ? app[1](address) : '';
+        box.querySelector('[data-agent-tip]').textContent = app[2][en];
+    }
+
+    if (picker) {
+        try { if (APPS[localStorage.getItem(APP)]) picker.value = localStorage.getItem(APP); } catch (e) { /* private mode */ }
+        picker.addEventListener('change', function () {
+            try { localStorage.setItem(APP, picker.value); } catch (e) { /* private mode */ }
+            setup();
+        });
+    }
+
     function agent(what) {
         var session = stored();
         if (!box || !session) return;
@@ -54,12 +101,9 @@
             box.querySelector('[data-agent-created]').textContent = made && !isNaN(made) ?
                 made.toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'ru-RU') : '';
             if (answer.key) {
-                var url = API + '?action=mcp&key=' + encodeURIComponent(answer.key);
-                box.querySelector('[data-agent-url]').textContent = url;
-                box.querySelector('[data-agent-cli]').textContent =
-                    'claude mcp add --transport http investrolog "' + url + '"';
-                box.querySelector('[data-agent-json]').textContent = JSON.stringify({ mcpServers: { investrolog: {
-                    url: url } } }, null, 2);
+                address = API + '?action=mcp&key=' + encodeURIComponent(answer.key);
+                box.querySelector('[data-agent-url]').textContent = address;
+                setup();
             }
             box.setAttribute('data-agent', answer.key ? 'new' : answer.agent ? 'has' : 'none');
         }).catch(function () {

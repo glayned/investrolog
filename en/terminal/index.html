@@ -41,10 +41,22 @@
 <p>The address is shown once: save it now. It contains the key — do not share it: requests count against your subscription.</p>
 <p class="tm-agent-label">Server address with the key</p>
 <pre data-agent-url></pre>
-<p class="tm-agent-label">Claude Code — one command</p>
-<pre data-agent-cli></pre>
-<p class="tm-agent-label">Cursor and other programs — an entry in the MCP settings file</p>
-<pre data-agent-json></pre>
+<p class="tm-agent-label"><label for="tm-agent-app">Program</label></p>
+<select class="tm-agent-app" id="tm-agent-app" data-agent-app>
+<option value="openclaw">OpenClaw</option>
+<option value="hermes">Hermes</option>
+<option value="pi">Pi Agent</option>
+<option value="opencode">OpenCode</option>
+<option value="deepseek">DeepSeek Harness</option>
+<option value="zcode">ZCode</option>
+<option value="kimi">Kimi Code</option>
+<option value="cursor">Cursor</option>
+<option value="claude">Claude Code</option>
+<option value="codex">Codex</option>
+</select>
+<p class="tm-agent-label" data-agent-where></p>
+<pre data-agent-setup></pre>
+<p class="tm-agent-tip" data-agent-tip></p>
 </div>
 <p class="tm-agent-failed" role="status">That did not work. Try again in a minute.</p>
 <button class="btn" data-agent-do="create" type="button"><span class="tm-agent-first">Make a key</span><span class="tm-agent-again">Make a new key</span></button>
@@ -82,6 +94,6 @@
 <span class="footer-tagline">Trading as a symphony of numbers.</span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=5"></script>
+<script src="/js/terminal.js?v=6"></script>
 </body>
 </html>

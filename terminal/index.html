@@ -41,10 +41,22 @@
 <p>Адрес показан один раз: сохраните его сейчас. Адрес содержит ключ — не передавайте его другим: запросы считаются на вашу подписку.</p>
 <p class="tm-agent-label">Адрес сервера с ключом</p>
 <pre data-agent-url></pre>
-<p class="tm-agent-label">Claude Code — одна команда</p>
-<pre data-agent-cli></pre>
-<p class="tm-agent-label">Cursor и другие программы — запись в файле настроек MCP</p>
-<pre data-agent-json></pre>
+<p class="tm-agent-label"><label for="tm-agent-app">Программа</label></p>
+<select class="tm-agent-app" id="tm-agent-app" data-agent-app>
+<option value="openclaw">OpenClaw</option>
+<option value="hermes">Hermes</option>
+<option value="pi">Pi Agent</option>
+<option value="opencode">OpenCode</option>
+<option value="deepseek">DeepSeek Harness</option>
+<option value="zcode">ZCode</option>
+<option value="kimi">Kimi Code</option>
+<option value="cursor">Cursor</option>
+<option value="claude">Claude Code</option>
+<option value="codex">Codex</option>
+</select>
+<p class="tm-agent-label" data-agent-where></p>
+<pre data-agent-setup></pre>
+<p class="tm-agent-tip" data-agent-tip></p>
 </div>
 <p class="tm-agent-failed" role="status">Не получилось. Попробуйте ещё раз через минуту.</p>
 <button class="btn" data-agent-do="create" type="button"><span class="tm-agent-first">Создать ключ</span><span class="tm-agent-again">Создать новый ключ</span></button>
@@ -82,6 +94,6 @@
 <span class="footer-tagline">Трейдинг, словно симфония чисел.</span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=5"></script>
+<script src="/js/terminal.js?v=6"></script>
 </body>
 </html>

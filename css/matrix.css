@@ -843,6 +843,12 @@
     margin-top: 6px; padding: 10px 12px; border: 1px solid var(--border); font: 12px/1.5 var(--font-mono, monospace);
     white-space: pre-wrap; overflow-wrap: anywhere; user-select: all;
 }
+.tm-agent-app {
+    margin-top: 6px; min-width: 240px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 0;
+    background: var(--bg-primary); color: var(--text-primary); font: 13px var(--font-mono); cursor: pointer;
+}
+.tm-agent p.tm-agent-tip { margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+.tm-agent p.tm-agent-tip:empty { display: none; }
 .tm .btn { vertical-align: middle; margin: 20px 10px 0 0; padding: 11px 20px; font-size: 13px; cursor: pointer; }
 .tm .tm-quiet { border-color: transparent; background: none; color: var(--text-secondary); }
 .tm p.tm-status {
