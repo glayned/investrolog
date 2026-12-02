@@ -16,7 +16,7 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
-<link href="/css/matrix.css?v=6" rel="stylesheet"/>
+<link href="/css/matrix.css?v=7" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
@@ -33,6 +33,27 @@
 <p>Вы вошли как подписчик Терминала. Первый закрытый раздел — опционы по шести рынкам матрицы: история показателей и сравнение дней по страйкам.</p>
 <a class="btn" href="/terminal/options/">Опционы</a>
 <button class="btn tm-quiet" data-logout type="button">Выйти</button>
+<section class="tm-agent" data-agent="off">
+<h2>Доступ для ИИ-агента</h2>
+<p>Ваш агент (Claude Code, Cursor и другие программы с поддержкой MCP) может читать матрицу сам: состояние шести рынков на сегодня, изменения за неделю, сводку по опционам и календарь. Только чтение, до 200 запросов в сутки; ключ действует, пока активна подписка.</p>
+<p class="tm-agent-has">Ключ создан <span data-agent-created></span>. Сам ключ показывается один раз — при создании.</p>
+<div class="tm-agent-new">
+<p>Ключ показан один раз: сохраните его сейчас. Не передавайте его другим — запросы считаются на вашу подписку.</p>
+<p class="tm-agent-label">Адрес сервера</p>
+<pre data-agent-url></pre>
+<p class="tm-agent-label">Ключ (заголовок Authorization: Bearer)</p>
+<pre data-agent-key></pre>
+<p class="tm-agent-label">Claude Code — одна команда</p>
+<pre data-agent-cli></pre>
+<p class="tm-agent-label">Cursor и другие программы — запись в файле настроек MCP</p>
+<pre data-agent-json></pre>
+<p>Если программа принимает только адрес, добавьте ключ в его конец: <code>&amp;key=ключ</code>.</p>
+</div>
+<p class="tm-agent-failed" role="status">Не получилось. Попробуйте ещё раз через минуту.</p>
+<button class="btn" data-agent-do="create" type="button"><span class="tm-agent-first">Создать ключ</span><span class="tm-agent-again">Создать новый ключ</span></button>
+<button class="btn tm-quiet tm-agent-revoke" data-agent-do="revoke" type="button">Отменить ключ</button>
+<p class="tm-agent-note">Новый ключ отменяет прежний.</p>
+</section>
 </div>
 <div class="tm-on-ended">
 <p>Подписка на Терминал закончилась <span data-until></span>. Продлите её в боте и откройте сайт заново из раздела «Мой доступ».</p>
@@ -64,6 +85,6 @@
 <span class="footer-tagline">Трейдинг, словно симфония чисел.</span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=3"></script>
+<script src="/js/terminal.js?v=4"></script>
 </body>
 </html>

@@ -322,7 +322,11 @@ def handler(event, context):
     origin = _header(event, "origin")
     if method == "OPTIONS":
         return _answer(204, {}, origin)
-    if action in ("login", "session", "options", "logout"):
+    if action == "mcp":
+        # So does the subscribers' agents' way to the matrix.
+        import mcp_function
+        return mcp_function.handler(event, context)
+    if action in ("login", "session", "options", "logout", "agent"):
         # The private section's sign-in shares this function: the cloud's
         # limit on the number of functions is used up.
         import terminal_function

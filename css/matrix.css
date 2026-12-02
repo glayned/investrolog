@@ -827,6 +827,22 @@
 .tm[data-state="down"] > .tm-on-down { display: block; }
 .tm:not([data-state="loading"]) > .tm-on-loading { display: none; }
 .tm-on-loading { color: var(--text-secondary); }
+.tm-agent { margin-top: 44px; padding-top: 24px; border-top: 1px solid var(--border); }
+.tm-agent[data-agent="off"] { display: none; }
+.tm-agent h2 { font-size: 18px; }
+.tm-agent > p, .tm-agent > div > p { margin-top: 14px; }
+.tm-agent:not([data-agent="has"]) > .tm-agent-has,
+.tm-agent:not([data-agent="new"]) > .tm-agent-new,
+.tm-agent:not([data-agent="failed"]) > .tm-agent-failed,
+.tm-agent[data-agent="none"] .tm-agent-again, .tm-agent[data-agent="none"] > .tm-agent-revoke,
+.tm-agent[data-agent="none"] > .tm-agent-note,
+.tm-agent:not([data-agent="none"]) .tm-agent-first { display: none; }
+.tm-agent[data-busy] .btn { opacity: .5; cursor: default; }
+.tm-agent p.tm-agent-label, .tm-agent-note { font-size: 12px; color: var(--text-secondary); }
+.tm-agent pre {
+    margin-top: 6px; padding: 10px 12px; border: 1px solid var(--border); font: 12px/1.5 var(--font-mono, monospace);
+    white-space: pre-wrap; overflow-wrap: anywhere; user-select: all;
+}
 .tm .btn { vertical-align: middle; margin: 20px 10px 0 0; padding: 11px 20px; font-size: 13px; cursor: pointer; }
 .tm .tm-quiet { border-color: transparent; background: none; color: var(--text-secondary); }
 .tm p.tm-status {

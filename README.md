@@ -92,6 +92,17 @@ same bucket; a third closes the oldest, `?action=logout` closes one), and gets 2
 count and the hashed networks of each day stay in `usage/<date>/`, which nothing deletes — it is the record of a
 shared sign-in. Releasing this version signs everyone out once: sessions issued before it carry no sign-in id.
 
+`scripts/mcp_function.py` lets a subscriber's AI agent read the matrix: an MCP server (Streamable HTTP, no sessions,
+read-only) behind `matrix-subscribe?action=mcp`. The subscriber makes a key on `/terminal/` (`?action=agent` of
+`terminal_function.py`; one key per subscriber, a new one or "revoke" stops the old one; only its id is kept, in
+`agents/` of `SUBSCRIBERS_BUCKET`) and gives the agent's program the address and the key, in
+`Authorization: Bearer` or in `&key=`. Six tools: `market_state`, `market`, `week_dynamics`, `calendar` (the public
+files of the live site) and `options_overview`, `options_market` (the subscribers' options files, cut down to the
+day's numbers and levels, without the strikes). Every call of a tool asks the bot about the subscription and is
+counted in `usage/<date>/agent-<hash>.json`, 200 a day, apart from the pages' count. Release `matrix-subscribe`
+with four files: `subscribe_function.py`, `terminal_function.py`, `mcp_function.py`, `archive_matrix.py` (the rules of
+the page's consensus). No new settings.
+
 `/terminal/options/?m=<TICKER>` (`js/terminal-options.js`) is the subscribers' options page of a market; the
 markets are listed in `build_terminal_options.TICKERS`, `terminal_function.OPTIONS_MARKETS` and `MARKETS` of the
 script. A scale under the cards puts the levels of both contracts (expected range, gamma flip, Max Pain,
