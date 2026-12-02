@@ -4,6 +4,7 @@ import hmac
 import io
 import json
 import os
+import pathlib
 import unittest
 import urllib.error
 from types import SimpleNamespace
@@ -205,6 +206,12 @@ class Usage(unittest.TestCase):
             self.assertEqual(self.options(now=NOW + dt.timedelta(days=1))["result"], "ok")
             # The sign-in itself still answers: the page says what happened.
             self.assertEqual(tf.resume(self.session, NOW, self.bucket, lambda user_id: ACTIVE, SESSION)["result"], "ok")
+
+    def test_pages_name_the_limit_of_the_function(self):
+        root = pathlib.Path(__file__).resolve().parents[1]
+        for page, text in (("terminal/options/index.html", "предел — %d в сутки"),
+                           ("en/terminal/options/index.html", "the limit is %d a day")):
+            self.assertIn(text % tf.DAILY_REQUESTS, (root / page).read_text(encoding="utf-8"))
 
     def test_networks_kept_are_bounded(self):
         for n in range(tf.NETWORKS_KEPT + 5):

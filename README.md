@@ -88,7 +88,7 @@ function asks the bot's `/site/subscription` what the subscription covers, on ev
 `matrix-subscribe` with both files. Its extra settings: `SITE_SHARED_SECRET` (the same value as in the bot),
 `SESSION_SECRET` (changing it signs everyone out), `BOT_API_URL` (the bot's API Gateway); used one-time links
 are marked in `limits/logins/` of `SUBSCRIBERS_BUCKET`. A subscriber keeps two sign-ins at a time (`sessions/` of the
-same bucket; a third closes the oldest, `?action=logout` closes one), and gets 300 answers with data a day: the
+same bucket; a third closes the oldest, `?action=logout` closes one), and gets 200 answers with data a day: the
 count and the hashed networks of each day stay in `usage/<date>/`, which nothing deletes — it is the record of a
 shared sign-in. Releasing this version signs everyone out once: sessions issued before it carry no sign-in id.
 

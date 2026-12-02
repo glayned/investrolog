@@ -58,7 +58,8 @@ SESSION_TTL = dt.timedelta(days=30)
 # Sign-ins a subscriber keeps at once: a phone and a computer.
 MAX_SESSIONS = 2
 # Answers with data a subscriber gets in a day. Opening a page is one; the files change twice a day.
-DAILY_REQUESTS = 300
+# The pages name the number in their "limit" message.
+DAILY_REQUESTS = 200
 # Networks remembered per subscriber and day.
 NETWORKS_KEPT = 20
 # Products of the bot that open the private part of the site. A separate
