@@ -51,6 +51,7 @@
         negGamma: 'negative gamma', posGamma: 'positive gamma', price: 'Price', perSession: 'on the session',
         toPrice: 'to price', prev: 'prev.', mln: 'mln', pct: 'percentile', hv: 'HV 20d', pp: 'pts',
         puts: 'puts', calls: 'calls', k: 'k', putsH: 'Puts', callsH: 'Calls', strike: 'Strike', vs: 'vs',
+        skHint: 'Click a row for the history of the strike', skN: 'sessions', skPeak: 'peak', skClose: 'Close', skOi: 'Open interest', skVol: 'Volume per session', skNote: 'Solid line — {a}, dashed — {b}: the two dates chosen above. The figures are the interest on {a} and its change since {b}.',
         emLo: 'Range low', emHi: 'Range high', cw: 'Call wall', pw: 'Put wall', lvNote: 'distance from the price', volIn: 'thin strip — volume of', outline: 'bright end — added, outline — as of', grew: 'Largest OI increase', fell: 'Largest OI decrease', date: 'Date',
         chPrice: 'Price, Max Pain and γ-flip', chVol: 'ATM IV and HV, %', next: 'next contract', modes: ['OI', 'GEX', 'Volume'], dte: 'd', gexH: 'mln', was: 'was', walls: 'walls', vol: 'session volume', contract: 'Contract: the share is of the open interest of the two contracts', view: 'What the ladder shows', term: function (x) { return ' Front-contract IV is ' + num(Math.abs(x), 1) + ' pts ' + (x > 0 ? 'above' : 'below') + ' the next one.'; }, noFlip: 'not determined',
         ov: {
@@ -72,6 +73,7 @@
         negGamma: 'отрицательная гамма', posGamma: 'положительная гамма', price: 'Цена', perSession: 'за сессию',
         toPrice: 'к цене', prev: 'пред.', mln: 'млн', pct: 'перцентиль', hv: 'HV 20 дн.', pp: 'п.п.',
         puts: 'путы', calls: 'коллы', k: 'тыс.', putsH: 'Путы', callsH: 'Коллы', strike: 'Страйк', vs: 'против',
+        skHint: 'Нажмите на строку — история страйка', skN: 'сессий', skPeak: 'максимум', skClose: 'Закрыть', skOi: 'Открытый интерес', skVol: 'Объём за сессию', skNote: 'Сплошная линия — {a}, пунктир — {b}: две даты, выбранные выше. Числа в строке — интерес на {a} и изменение с {b}.',
         emLo: 'Низ диапазона', emHi: 'Верх диапазона', cw: 'Стена коллов', pw: 'Стена путов', lvNote: 'расстояние от цены', volIn: 'тонкая полоска — объём за', outline: 'яркий край — прирост, контур — было', grew: 'Наибольший прирост OI', fell: 'Наибольшее снижение OI', date: 'Дата',
         chPrice: 'Цена, Max Pain и γ-flip', chVol: 'ATM IV и HV, %', next: 'след. контракт', modes: ['Интерес', 'GEX', 'Объём'], dte: 'дн.', gexH: 'млн', was: 'было', walls: 'стены', vol: 'объём за сессию', contract: 'Контракт: доля — от открытого интереса двух контрактов', view: 'Что показывает лестница', term: function (x) { return ' Ближний контракт по IV ' + (x > 0 ? 'дороже' : 'дешевле') + ' следующего на ' + num(Math.abs(x), 1) + ' п.п.'; }, noFlip: 'не определён',
         ov: {
@@ -412,7 +414,7 @@
             e.preventDefault();
         });
         $('od-charts').addEventListener('blur', function () { point(-1); });
-        redraw = function () { levels(); draw(); };
+        redraw = function () { levels(); draw(); if (open != null) ladder(); };
         draw();
 
         /* ── Strike ladder ── */
@@ -455,6 +457,70 @@
         };
         tabs('od-mode', T.view, T.modes, mode);
         pick(0);
+        // The history of one strike over the sessions of the chosen contract, opened by its row.
+        var open = null;
+        function detail(k) {
+            var W0 = $('od-ladder').clientWidth - parseFloat(getComputedStyle($('od-ladder')).paddingLeft) * 2 - 22, wide = W0 > 700;
+            var W = wide ? Math.floor((W0 - 28) / 3) : W0, H = 104, mR = 38, mT = 8, mB = 16, n = dates.length;
+            var rows = dates.map(function (d) { var r = cur.profile[d][String(k)] || []; return [r[0] || 0, r[1] || 0, r[2] || 0, r[3] || 0, (r[4] || 0) / 1e3]; });
+            // A file of the earlier format has no GEX by strike.
+            var gex = dates.some(function (d) { return (cur.profile[d][String(k)] || [])[4] != null; }), top = Math.max.apply(null, rows.map(function (r) { return Math.abs(r[4]); }));
+            var X = function (i) { return 2 + (W - 2 - mR) * (n > 1 ? i / (n - 1) : 0.5); };
+            var ia = dates.indexOf(selA.value), ib = dates.indexOf(selB.value);
+            var short = function (v) { var x = Math.abs(v); return x >= 1e6 ? num(v / 1e6, 1) + 'M' : x >= 1e4 ? num(v / 1e3, 0) + 'k' : x >= 1e3 ? num(v / 1e3, 1) + 'k' : num(v, 0); };
+            var chart = function (title, legend, cols, bars, fmt, names) {
+                var vals = []; rows.forEach(function (r) { cols.forEach(function (c) { vals.push(c(r)); }); });
+                var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals)); if (hi === lo) hi = lo + 1;
+                var Y = function (v) { return mT + (H - mT - mB) * (1 - (v - lo) / (hi - lo)); }, s = '';
+                [lo, hi].concat(lo < 0 && hi > 0 ? [0] : []).forEach(function (v) {
+                    s += '<line class="grid" x1="2" x2="' + (W - mR) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text x="' + (W - mR + 5) + '" y="' + (Y(v) + 3) + '">' + fmt(v) + '</text>';
+                });
+                if (ib >= 0 && ib !== ia) s += '<line class="roll" x1="' + X(ib) + '" x2="' + X(ib) + '" y1="' + mT + '" y2="' + (H - mB) + '"/>';
+                if (ia >= 0) s += '<line x1="' + X(ia) + '" x2="' + X(ia) + '" y1="' + mT + '" y2="' + (H - mB) + '" stroke="var(--text-secondary)" stroke-width="1"/>';
+                s += '<text x="2" y="' + (H - 3) + '">' + day(dates[0]) + '</text><text text-anchor="end" x="' + (W - mR) + '" y="' + (H - 3) + '">' + day(dates[n - 1]) + '</text>';
+                var bw = Math.max(1.5, (W - mR) / n * 0.7 / cols.length);
+                cols.forEach(function (c, j) {
+                    var color = bars === 2 ? null : 'var(--' + (j ? 'bear' : 'bull') + ')';
+                    if (bars) rows.forEach(function (r, i) {
+                        var v = c(r); if (!v) return; var y = Y(v), y0 = Y(0);
+                        s += '<rect x="' + (X(i) + (j - cols.length / 2) * bw) + '" y="' + Math.min(y, y0) + '" width="' + bw + '" height="' + Math.max(1, Math.abs(y - y0)) + '" fill="' + (color || 'var(--' + (v < 0 ? 'bear' : 'bull') + ')') + '" opacity="0.85"/>';
+                    });
+                    // One session has no line to draw: a point stands for it.
+                    else if (n === 1) s += '<circle cx="' + X(0) + '" cy="' + Y(c(rows[0])) + '" r="2.5" fill="' + color + '"/>';
+                    else s += '<path d="' + rows.map(function (r, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(c(r)).toFixed(1); }).join('') + '" fill="none" stroke="' + color + '" stroke-width="1.6" stroke-linejoin="round"/>';
+                });
+                return '<div class="od-sk-ch"><div class="od-ch"><span>' + title + '</span>' + legend + '</div><svg role="img" aria-label="' + title + '. ' + rows.map(function (r, i) {
+                    // The values of every session, for a reader who does not see the chart.
+                    return day(dates[i]) + ': ' + cols.map(function (c, j) { return (names ? names[j] + ' ' : '') + fmt2(c(r)); }).join(', ');
+                }).join('; ') + '" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '">' + s + '</svg></div>';
+            };
+            // GEX by strike is kept in thousands: three decimals of a million lose nothing.
+            var fmt2 = function (v) { return v === Math.round(v) ? int(v) : num(v, 3); }, cp = [T.calls, T.puts];
+            var lg = '<div><span class="bull"><i></i>' + T.calls + '</span><span class="bear"><i></i>' + T.puts + '</span></div>';
+            var now = rows[ia] || rows[n - 1], was = rows[ib] || [0, 0];
+            var peak = function (j) { var b = 0; rows.forEach(function (r, i) { if (r[j] > rows[b][j]) b = i; }); return int(rows[b][j]) + ' (' + day(dates[b]) + ')'; };
+            var line = function (name, j) {
+                var d = now[j] - was[j];
+                return '<p><span>' + name + '</span><b>' + int(now[j]) + '</b><b class="' + cls(d) + '">' + (d ? sint(d) : '0') + '</b><span>' + T.skPeak + ' ' + peak(j) + '</span></p>';
+            };
+            return '<div class="od-sk"><div class="od-sk-h"><b>' + T.strike + ' ' + num(k, KD) + '</b><span>' + cur.sym + ' · ' + n + ' ' + T.skN + ', ' + day(dates[0]) + ' – ' + day(dates[n - 1]) +
+                '</span><button type="button" class="od-sk-x" aria-label="' + T.skClose + '">×</button></div>' +
+                '<div class="od-sk-s">' + line(T.calls, 0) + line(T.puts, 1) + '</div>' +
+                '<div class="od-sk-g">' + chart(T.skOi, lg, [function (r) { return r[0]; }, function (r) { return r[1]; }], 0, short, cp) +
+                chart(T.skVol, '', [function (r) { return r[2]; }, function (r) { return r[3]; }], 1, short, cp) +
+                (gex ? chart('GEX, ' + T.mln, '', [function (r) { return r[4]; }], 2, function (v) { return num(v, top < 10 ? 2 : 0); }) : '') + '</div>' +
+                '<p class="od-sk-n">' + T.skNote.split('{a}').join(day(selA.value)).split('{b}').join(day(selB.value)) + '</p></div>';
+        }
+        var toggle = function (e) {
+            if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+            var row = e.target.closest('.od-lrow.act'), x = e.target.closest('.od-sk-x');
+            if (!row && !x) return;
+            if (e.type === 'keydown') e.preventDefault();
+            var k = x ? open : +row.dataset.k;
+            open = !x && open !== k ? k : null; ladder();
+            var el = $('od-ladder').querySelector('.od-lrow[data-k="' + k + '"]'); if (el) el.focus({ preventScroll: true });
+        };
+        $('od-ladder').addEventListener('click', toggle); $('od-ladder').addEventListener('keydown', toggle);
         function ladder() {
             var a = cur.profile[selA.value], b = cur.profile[selB.value] || {}, D = (cur.marks || {})[selA.value] || L;
             // The expected range and a margin of a seventh of it on each side.
@@ -477,12 +543,16 @@
             var ww = wallsOf(a), W2 = [ww[0] && ww[0][0], ww[1] && ww[1][0]];
             if (mode < 2) W2.forEach(function (k) { if (k != null && ks.indexOf(k) < 0 && k >= D.lo - pad && k <= D.hi + pad) ks.push(k); });
             ks.sort(function (x, y) { return y - x; });
+            if (ks.indexOf(open) < 0) open = null;
             var get = function (o, k) { return o[String(k)] || o[k.toString()] || [0, 0, 0, 0, 0]; };
             var max = 1; ks.forEach(function (k) { var x = get(a, k), y = get(b, k); max = mode === 1 ? Math.max(max, Math.abs(x[4] || 0), Math.abs(y[4] || 0)) : mode === 2 ? Math.max(max, x[2], x[3]) : Math.max(max, x[0], x[1], y[0], y[1], volBox.checked ? x[2] : 0, volBox.checked ? x[3] : 0); });
             var tags = [[D.mp, 'Max Pain ' + num(D.mp, KD), ''], [D.flip, G + '-flip ' + num(D.flip, KD), ''], [D.px, T.price + ' ' + num(D.px, PD), ' px']]
                 .filter(function (t) { return t[0] != null; }).sort(function (x, y) { return y[0] - x[0]; });
             var hd = mode === 1 ? ['', '−', T.strike, '+', T.gexH] : ['Δ', T.putsH, T.strike, T.callsH, mode === 2 ? '' : 'Δ'];
             var h = '<div class="od-lrow hd"><span class="d l">' + (mode === 2 ? '' : hd[0]) + '</span><span style="text-align:right">' + hd[1] + '</span><span class="k">' + hd[2] + '</span><span>' + hd[3] + '</span><span class="d">' + hd[4] + '</span></div>';
+            var rowOpen = function (k, extra) {
+                return '<div class="od-lrow act' + extra + (k === open ? ' open' : '') + '" data-k="' + k + '" role="button" tabindex="0" aria-expanded="' + (k === open) + '">';
+            };
             ks.forEach(function (k) {
                 while (tags.length && tags[0][0] >= k - 1e-9) { var t = tags.shift(); h += '<div class="od-tag' + t[2] + '">' + t[1] + '</div>'; }
                 var x = get(a, k), y = get(b, k), dc = x[0] - y[0], dp = x[1] - y[1], g = x[4] || 0, g0 = y[4] || 0;
@@ -494,14 +564,15 @@
                         (volBox.checked && vol ? '<b class="vol" style="width:' + (vol / max * 100) + '%"></b>' : '') + '</span>';
                 };
                 var wall = mode === 2 ? '' : k === W2[0] ? ' cw' : k === W2[1] ? ' pw' : '';
-                if (mode === 1) h += '<div class="od-lrow' + wall + '"><span class="d l"></span>' + bar('p', Math.max(0, -g), Math.max(0, -g0)) + '<span class="k">' + num(k, KD) + '</span>' +
+                if (mode === 1) h += rowOpen(k, wall) + '<span class="d l"></span>' + bar('p', Math.max(0, -g), Math.max(0, -g0)) + '<span class="k">' + num(k, KD) + '</span>' +
                     bar('c', Math.max(0, g), Math.max(0, g0)) + '<span class="d ' + cls(g) + '">' + (g ? sgn(g / 1e3, Math.abs(g) < 1e3 ? 2 : 1) : '') + '</span></div>';
-                else if (mode === 2) h += '<div class="od-lrow"><span class="d l">' + (x[3] ? int(x[3]) : '') + '</span>' + bar('p', x[3]) + '<span class="k">' + num(k, KD) + '</span>' +
+                else if (mode === 2) h += rowOpen(k, '') + '<span class="d l">' + (x[3] ? int(x[3]) : '') + '</span>' + bar('p', x[3]) + '<span class="k">' + num(k, KD) + '</span>' +
                     bar('c', x[2]) + '<span class="d">' + (x[2] ? int(x[2]) : '') + '</span></div>';
-                else h += '<div class="od-lrow' + wall + '"><span class="d l ' + cls(dp) + '">' + (dp ? sint(dp) : '') + '</span>' + bar('p', x[1], y[1], x[3]) + '<span class="k">' + num(k, KD) + '</span>' +
+                else h += rowOpen(k, wall) + '<span class="d l ' + cls(dp) + '">' + (dp ? sint(dp) : '') + '</span>' + bar('p', x[1], y[1], x[3]) + '<span class="k">' + num(k, KD) + '</span>' +
                     bar('c', x[0], y[0], x[2]) + '<span class="d ' + cls(dc) + '">' + (dc ? sint(dc) : '') + '</span></div>';
+                if (k === open) h += detail(k);
             });
-            $('od-ladder').innerHTML = h;
+            $('od-ladder').innerHTML = h + '<p class="od-sk-hint">' + T.skHint + '</p>';
             $('od-vol-wrap').hidden = mode !== 0;
             var tot = [0, 0, 0, 0, 0, 0], ch = [], walls = [null, null];
             // A strike that is on one of the two dates only has gone to zero or come from it.
