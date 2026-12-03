@@ -2,20 +2,9 @@
   "schema": 1,
   "layer": "calendar",
   "source": "InvestroLog Calendar",
-  "report_date": "2026-12-02",
-  "valid_until": "2026-12-10",
+  "report_date": "2026-12-03",
+  "valid_until": "2026-12-11",
   "events": [
-    {
-      "title": {
-        "ru": "EIA: запасы нефти",
-        "en": "EIA crude stocks"
-      },
-      "asset": {
-        "ru": "Нефть",
-        "en": "Crude Oil"
-      },
-      "at": "2026-12-02T15:30:00Z"
-    },
     {
       "title": {
         "ru": "EIA: запасы газа",
