@@ -1,0 +1,312 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "captured_at": "2026-12-03T22:05:53Z",
+  "layers": {
+    "cot": {
+      "votes": true,
+      "report_date": "2026-11-24"
+    },
+    "options": {
+      "votes": true,
+      "report_date": "2026-12-02"
+    },
+    "sentiment": {
+      "votes": true,
+      "report_date": "2026-12-03"
+    },
+    "flow": {
+      "votes": true,
+      "report_date": "2026-12-03"
+    },
+    "levels": {
+      "votes": true,
+      "report_date": "2026-12-03"
+    },
+    "moex": {
+      "votes": false,
+      "report_date": "2026-12-02"
+    },
+    "vol": {
+      "votes": false,
+      "report_date": "2026-12-02"
+    }
+  },
+  "regime": {
+    "report_date": "2026-12-03",
+    "regime": "neutral",
+    "curve": "contango",
+    "vix_percentile": 54
+  },
+  "markets": {
+    "NG": {
+      "cells": {
+        "cot": {
+          "signal": 1,
+          "metric": "p0"
+        },
+        "options": {
+          "signal": 1,
+          "metric": "RR p97"
+        },
+        "sentiment": {
+          "signal": 0,
+          "metric": {
+            "ru": "медведи 59%",
+            "en": "bears 59%"
+          }
+        },
+        "flow": {
+          "signal": 0,
+          "metric": "×19.0"
+        },
+        "levels": {
+          "signal": 1,
+          "metric": "> VWAP"
+        },
+        "moex": {
+          "level": 0,
+          "metric": {
+            "ru": "ЮЛ p33",
+            "en": "INST p33"
+          }
+        },
+        "vol": {
+          "level": 2,
+          "metric": "IV p90"
+        }
+      },
+      "consensus": {
+        "bull": 3,
+        "bear": 0,
+        "lead": 3,
+        "total": 5,
+        "dir": "bull",
+        "aligned": false
+      }
+    },
+    "CL": {
+      "cells": {
+        "cot": {
+          "signal": 1,
+          "metric": "p5"
+        },
+        "options": {
+          "signal": 0,
+          "metric": "RR p31"
+        },
+        "sentiment": {
+          "signal": 0,
+          "metric": {
+            "ru": "быки 63%",
+            "en": "bulls 63%"
+          }
+        },
+        "flow": {
+          "signal": -1,
+          "metric": "×7.9"
+        },
+        "levels": {
+          "signal": 0,
+          "metric": {
+            "ru": "у VWAP",
+            "en": "at VWAP"
+          }
+        },
+        "moex": {
+          "level": 0,
+          "metric": {
+            "ru": "ЮЛ p73",
+            "en": "INST p73"
+          }
+        },
+        "vol": {
+          "level": 0,
+          "metric": "IV p4"
+        }
+      },
+      "consensus": {
+        "bull": 1,
+        "bear": 1,
+        "lead": 1,
+        "total": 5,
+        "dir": "flat",
+        "aligned": false
+      }
+    },
+    "GC": {
+      "cells": {
+        "cot": {
+          "signal": 0,
+          "metric": "p44"
+        },
+        "options": {
+          "signal": -1,
+          "metric": "RR p22"
+        },
+        "sentiment": {
+          "signal": 1,
+          "metric": {
+            "ru": "быки 55%",
+            "en": "bulls 55%"
+          }
+        },
+        "flow": {
+          "signal": 0,
+          "metric": "×14.6"
+        },
+        "levels": {
+          "signal": 1,
+          "metric": "> VWAP"
+        },
+        "moex": {
+          "level": 2,
+          "metric": {
+            "ru": "ЮЛ p100",
+            "en": "INST p100"
+          }
+        },
+        "vol": {
+          "level": 2,
+          "metric": "IV p86"
+        }
+      },
+      "consensus": {
+        "bull": 2,
+        "bear": 1,
+        "lead": 2,
+        "total": 5,
+        "dir": "bull",
+        "aligned": false
+      }
+    },
+    "SI": {
+      "cells": {
+        "cot": {
+          "signal": 1,
+          "metric": "p11"
+        },
+        "options": {
+          "signal": -1,
+          "metric": "RR p20"
+        },
+        "sentiment": {
+          "signal": 1
+        },
+        "flow": {
+          "signal": 1,
+          "metric": "×17.1"
+        },
+        "levels": {
+          "signal": 1,
+          "metric": "> VWAP"
+        },
+        "moex": {
+          "level": 2,
+          "metric": {
+            "ru": "ЮЛ p8",
+            "en": "INST p8"
+          }
+        },
+        "vol": {
+          "level": 2,
+          "metric": "IV p84"
+        }
+      },
+      "consensus": {
+        "bull": 4,
+        "bear": 1,
+        "lead": 4,
+        "total": 5,
+        "dir": "bull",
+        "aligned": false
+      }
+    },
+    "CC": {
+      "cells": {
+        "cot": {
+          "signal": 1,
+          "metric": "p12"
+        },
+        "options": {
+          "signal": 0,
+          "metric": "RR p32"
+        },
+        "sentiment": {
+          "signal": 0,
+          "metric": {
+            "ru": "медведи 58%",
+            "en": "bears 58%"
+          }
+        },
+        "flow": {
+          "signal": -1,
+          "metric": "×7.9"
+        },
+        "levels": {
+          "signal": 0,
+          "metric": {
+            "ru": "у VWAP",
+            "en": "at VWAP"
+          }
+        },
+        "moex": {
+          "level": 1,
+          "metric": {
+            "ru": "ЮЛ p80",
+            "en": "INST p80"
+          }
+        },
+        "vol": {
+          "level": 0,
+          "metric": "IV p25"
+        }
+      },
+      "consensus": {
+        "bull": 1,
+        "bear": 1,
+        "lead": 1,
+        "total": 5,
+        "dir": "flat",
+        "aligned": false
+      }
+    },
+    "KC": {
+      "cells": {
+        "cot": {
+          "signal": 1,
+          "metric": "p13"
+        },
+        "options": {
+          "signal": 0,
+          "metric": "RR p49"
+        },
+        "sentiment": null,
+        "flow": {
+          "signal": 1,
+          "metric": "×5.5"
+        },
+        "levels": null,
+        "moex": {
+          "level": 0,
+          "metric": {
+            "ru": "ЮЛ p38",
+            "en": "INST p38"
+          }
+        },
+        "vol": {
+          "level": 0,
+          "metric": "IV p4"
+        }
+      },
+      "consensus": {
+        "bull": 2,
+        "bear": 0,
+        "lead": 2,
+        "total": 3,
+        "dir": "bull",
+        "aligned": false
+      }
+    }
+  }
+}
