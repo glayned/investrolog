@@ -8,28 +8,6 @@
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "быки 53%",
-        "en": "bulls 53%"
-      },
-      "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
-        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
-      }
-    },
-    "CL": {
-      "signal": 0,
-      "metric": {
-        "ru": "медведи 72%",
-        "en": "bears 72%"
-      },
-      "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
-        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
-      }
-    },
-    "GC": {
-      "signal": 0,
-      "metric": {
         "ru": "медведи 52%",
         "en": "bears 52%"
       },
@@ -38,7 +16,18 @@
         "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
       }
     },
-    "SI": {
+    "CL": {
+      "signal": 0,
+      "metric": {
+        "ru": "медведи 65%",
+        "en": "bears 65%"
+      },
+      "note": {
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
+        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
+      }
+    },
+    "GC": {
       "signal": 1,
       "metric": {
         "ru": "медведи 53%",
@@ -47,6 +36,17 @@
       "note": {
         "ru": "Толпа в медвежьей крайности на всплеске обсуждений — контрарный сигнал в пользу роста. Действует сутки.",
         "en": "The crowd is at a bearish extreme on a surge of comments — a contrarian signal in favour of a rally. Valid for 24 hours."
+      }
+    },
+    "SI": {
+      "signal": 0,
+      "metric": {
+        "ru": "медведи 51%",
+        "en": "bears 51%"
+      },
+      "note": {
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
+        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
       }
     },
     "CC": {
