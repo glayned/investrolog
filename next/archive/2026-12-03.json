@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-03",
-  "captured_at": "2026-12-03T12:26:10Z",
+  "captured_at": "2026-12-03T13:06:28Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -102,8 +102,8 @@
           "signal": 0
         },
         "flow": {
-          "signal": 0,
-          "metric": "×4.5"
+          "signal": -1,
+          "metric": "×7.9"
         },
         "levels": {
           "signal": 0,
@@ -123,10 +123,10 @@
       },
       "consensus": {
         "bull": 1,
-        "bear": 0,
+        "bear": 1,
         "lead": 1,
         "total": 5,
-        "dir": "bull",
+        "dir": "flat",
         "aligned": false
       }
     },
