@@ -47,13 +47,10 @@
     },
     "KC": {
       "signal": 0,
-      "metric": {
-        "ru": "тихо",
-        "en": "quiet"
-      },
+      "metric": "×4.0",
       "note": {
-        "ru": "За сутки всплесков объёма не было.",
-        "en": "No volume spikes over the last day."
+        "ru": "Всплесков объёма за сутки: 2, перевеса одной стороны нет; крупнейший — ×4.0 к среднему объёму.",
+        "en": "Volume spikes over the last day: 2, neither side dominates; the largest was ×4.0 the average volume."
       }
     }
   }
