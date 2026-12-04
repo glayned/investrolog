@@ -149,6 +149,15 @@ class PagesTest(unittest.TestCase):
             for day in ("", *(f"{weekday(n).isoformat()}/" for n in range(4)))
         })
 
+    def test_journal_note_explains_sessions_and_contract_rolls(self):
+        pages = self.build(archive(NG=[BULL, NONE]), {"NG": sessions(1.5)})
+        self.assertRegex(pages["track/index.html"], r'<p class="mh-note">[^<]*1 и 5 торговых сессий рынка; '
+                         r'праздники пропускаем\.[^<]*по самому торгуемому контракту без скачка при его смене'
+                         r'[^<]*от непрерывного графика\.')
+        self.assertRegex(pages["en/track/index.html"], r'<p class="mh-note">[^<]*1 and 5 trading sessions '
+                         r'[^<]*skipping holidays\.[^<]*most traded contract and exclude roll gaps'
+                         r'[^<]*from a continuous futures chart\.')
+
     def test_rate_appears_with_thirty_results(self):
         # 30 one-day episodes of one market, every second day; each next session goes with the signal
         signals = [BULL if n % 2 == 0 else NONE for n in range(70)]
