@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-04",
-  "captured_at": "2026-12-04T09:25:56Z",
+  "captured_at": "2026-12-04T10:06:19Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -17,7 +17,7 @@
     },
     "flow": {
       "votes": true,
-      "report_date": "2026-12-03"
+      "report_date": "2026-12-04"
     },
     "levels": {
       "votes": true,
@@ -154,10 +154,7 @@
         },
         "levels": {
           "signal": 0,
-          "metric": {
-            "ru": "у VWAP",
-            "en": "at VWAP"
-          }
+          "metric": "< VWAP"
         },
         "moex": {
           "level": 2,
@@ -199,7 +196,7 @@
         },
         "flow": {
           "signal": 0,
-          "metric": "×20.5"
+          "metric": "×22.1"
         },
         "levels": {
           "signal": 0,
