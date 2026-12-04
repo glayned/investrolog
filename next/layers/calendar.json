@@ -2,17 +2,9 @@
   "schema": 1,
   "layer": "calendar",
   "source": "InvestroLog Calendar",
-  "report_date": "2026-12-03",
-  "valid_until": "2026-12-11",
+  "report_date": "2026-12-04",
+  "valid_until": "2026-12-12",
   "events": [
-    {
-      "title": {
-        "ru": "EIA: запасы газа",
-        "en": "EIA gas storage"
-      },
-      "asset": "NG",
-      "at": "2026-12-03T15:30:00Z"
-    },
     {
       "title": {
         "ru": "Занятость США (NFP)",
@@ -34,6 +26,17 @@
         "en": "Crude Oil"
       },
       "at": "2026-12-04T18:00:00Z"
+    },
+    {
+      "title": {
+        "ru": "Отчёт COT",
+        "en": "COT report"
+      },
+      "asset": {
+        "ru": "все рынки",
+        "en": "all markets"
+      },
+      "at": "2026-12-04T20:30:00Z"
     }
   ]
 }
