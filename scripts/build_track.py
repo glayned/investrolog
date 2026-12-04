@@ -82,8 +82,10 @@ TEXT = {
         "no_data": "нет данных",
         "empty": "Эпизодов согласия пока нет: журнал пополняется, когда слои сходятся.",
         "table_note": (
-            "Зелёным — изменение в сторону сигнала, красным — против. Изменение считается от закрытия дня, когда "
-            "согласие появилось, по закрытиям торговых сессий рынка. Текущий день попадает в журнал после закрытия."
+            "Зелёным — изменение в сторону сигнала, красным — против. От закрытия дня сигнала отсчитываем "
+            "1 и 5 торговых сессий рынка; праздники пропускаем. Дневные изменения считаем по самому торгуемому "
+            "контракту без скачка при его смене, поэтому итог может отличаться от непрерывного графика. "
+            "Текущий день попадает в журнал после закрытия."
         ),
         "dates_kicker": "Матрица на дату",
         "dates": "Матрица на дату",
@@ -139,9 +141,10 @@ TEXT = {
         "no_data": "no data",
         "empty": "No consensus episodes yet: the journal grows when the layers align.",
         "table_note": (
-            "Green is a change with the signal, red is against it. The change is measured from the close of the day "
-            "consensus appeared, over the closes of the market's trading sessions. The current day enters the journal "
-            "once it is finished."
+            "Green is a change with the signal, red is against it. We count 1 and 5 trading sessions for each market "
+            "from the signal day's close, skipping holidays. Daily changes use the most traded contract and exclude "
+            "roll gaps, so results can differ from a continuous futures chart. The current day enters the journal "
+            "after the close."
         ),
         "dates_kicker": "Matrix by date",
         "dates": "Matrix by date",
