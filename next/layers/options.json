@@ -2,55 +2,55 @@
   "schema": 1,
   "layer": "options",
   "source": "Settle",
-  "report_date": "2026-12-02",
-  "valid_until": "2026-12-07",
+  "report_date": "2026-12-03",
+  "valid_until": "2026-12-08",
   "cells": {
     "NG": {
       "signal": 1,
-      "metric": "RR p97",
+      "metric": "RR p99",
       "note": {
-        "ru": "Скос сдвинут к колам сильнее обычного. Risk reversal 25Δ — 97-й перцентиль за 115 торг. дн. Колы дороже путов. Цена ниже gamma flip: короткая гамма, движения усиливаются. Путов к колам по открытому интересу: 1.1.",
-        "en": "Skew leans towards calls more than usual. 25Δ risk reversal is at percentile 97 of 115 sessions. Calls are priced above puts. Price is below the gamma flip: short gamma, moves get amplified. Put/call open interest ratio: 1.1."
+        "ru": "Скос сдвинут к колам сильнее обычного. Risk reversal 25Δ — 99-й перцентиль за 116 торг. дн. Колы дороже путов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 1.0.",
+        "en": "Skew leans towards calls more than usual. 25Δ risk reversal is at percentile 99 of 116 sessions. Calls are priced above puts. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 1.0."
       }
     },
     "CL": {
       "signal": 0,
-      "metric": "RR p31",
+      "metric": "RR p34",
       "note": {
-        "ru": "Скос около своей нормы. Risk reversal 25Δ — 31-й перцентиль за 118 торг. дн. Колы дороже путов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 0.9.",
-        "en": "Skew is near its usual level. 25Δ risk reversal is at percentile 31 of 118 sessions. Calls are priced above puts. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 0.9."
+        "ru": "Скос около своей нормы. Risk reversal 25Δ — 34-й перцентиль за 119 торг. дн. Колы дороже путов. Цена ниже gamma flip: короткая гамма, движения усиливаются. Путов к колам по открытому интересу: 0.9.",
+        "en": "Skew is near its usual level. 25Δ risk reversal is at percentile 34 of 119 sessions. Calls are priced above puts. Price is below the gamma flip: short gamma, moves get amplified. Put/call open interest ratio: 0.9."
       }
     },
     "GC": {
-      "signal": -1,
-      "metric": "RR p22",
+      "signal": 0,
+      "metric": "RR p35",
       "note": {
-        "ru": "Скос сдвинут к путам сильнее обычного. Risk reversal 25Δ — 22-й перцентиль за 115 торг. дн. Путы дороже колов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 0.6.",
-        "en": "Skew leans towards puts more than usual. 25Δ risk reversal is at percentile 22 of 115 sessions. Puts are priced above calls. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 0.6."
+        "ru": "Скос около своей нормы. Risk reversal 25Δ — 35-й перцентиль за 116 торг. дн. Путы дороже колов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 0.6.",
+        "en": "Skew is near its usual level. 25Δ risk reversal is at percentile 35 of 116 sessions. Puts are priced above calls. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 0.6."
       }
     },
     "SI": {
-      "signal": -1,
-      "metric": "RR p20",
+      "signal": 0,
+      "metric": "RR p39",
       "note": {
-        "ru": "Скос сдвинут к путам сильнее обычного. Risk reversal 25Δ — 20-й перцентиль за 115 торг. дн. Путы дороже колов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 0.4.",
-        "en": "Skew leans towards puts more than usual. 25Δ risk reversal is at percentile 20 of 115 sessions. Puts are priced above calls. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 0.4."
+        "ru": "Скос около своей нормы. Risk reversal 25Δ — 39-й перцентиль за 116 торг. дн. Путы дороже колов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 0.4.",
+        "en": "Skew is near its usual level. 25Δ risk reversal is at percentile 39 of 116 sessions. Puts are priced above calls. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 0.4."
       }
     },
     "CC": {
       "signal": 0,
-      "metric": "RR p32",
+      "metric": "RR p60",
       "note": {
-        "ru": "Скос около своей нормы. Risk reversal 25Δ — 32-й перцентиль за 114 торг. дн. Колы дороже путов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 0.4.",
-        "en": "Skew is near its usual level. 25Δ risk reversal is at percentile 32 of 114 sessions. Calls are priced above puts. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 0.4."
+        "ru": "Скос около своей нормы. Risk reversal 25Δ — 60-й перцентиль за 115 торг. дн. Колы дороже путов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 0.3.",
+        "en": "Skew is near its usual level. 25Δ risk reversal is at percentile 60 of 115 sessions. Calls are priced above puts. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 0.3."
       }
     },
     "KC": {
       "signal": 0,
-      "metric": "RR p49",
+      "metric": "RR p50",
       "note": {
-        "ru": "Скос около своей нормы. Risk reversal 25Δ — 49-й перцентиль за 100 торг. дн. Колы дороже путов. Цена ниже gamma flip: короткая гамма, движения усиливаются. Путов к колам по открытому интересу: 1.3.",
-        "en": "Skew is near its usual level. 25Δ risk reversal is at percentile 49 of 100 sessions. Calls are priced above puts. Price is below the gamma flip: short gamma, moves get amplified. Put/call open interest ratio: 1.3."
+        "ru": "Скос около своей нормы. Risk reversal 25Δ — 50-й перцентиль за 101 торг. дн. Колы дороже путов. Цена ниже gamma flip: короткая гамма, движения усиливаются. Путов к колам по открытому интересу: 1.3.",
+        "en": "Skew is near its usual level. 25Δ risk reversal is at percentile 50 of 101 sessions. Calls are priced above puts. Price is below the gamma flip: short gamma, moves get amplified. Put/call open interest ratio: 1.3."
       }
     }
   }
