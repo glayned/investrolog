@@ -17,13 +17,17 @@
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
 <link href="/css/matrix.css?v=7" rel="stylesheet"/>
+<link href="/css/terminal-showcase.css?v=1" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
 <main class="policy tm" data-state="loading" id="terminal">
-<nav class="policy-nav">
+<nav class="policy-nav tm-nav">
+<div class="tm-nav-links">
 <a href="/en/">← Matrix</a>
 <a href="/terminal/" hreflang="ru" lang="ru">RU</a>
+</div>
+<button class="tm-theme-btn" data-theme-toggle type="button">Light</button>
 </nav>
 <span class="cmx-detail-kicker">DiTrade Terminal · private section</span>
 <h1>Private section</h1>
@@ -76,9 +80,166 @@
 <button class="btn tm-quiet" data-logout type="button">Sign out</button>
 </div>
 <div class="tm-on-guest">
-<p>This section is for DiTrade Terminal subscribers. The site has no sign-up or payment of its own: you sign in with a one-time link from the bot.</p>
-<p>In the bot, open “My access” and press “Open site”.</p>
-<a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Open the bot</a>
+<div class="tms">
+<section class="tms-hero">
+<div>
+<span class="tms-kicker">DiTrade Terminal · InvestroLog × DataMatrix</span>
+<h1 class="tms-title">Private terminal and options module for traders</h1>
+<p class="tms-lead">A live Telegram terminal with intraday notes and a trader community — paired with a private web section featuring interactive options across six commodity markets and MCP access for your AI agent.</p>
+<ul class="tms-facts">
+<li>6 matrix markets · NG, CL, GC, SI, CC, KC</li>
+<li>Options levels and strike history · Settle, CFTC, MOEX</li>
+<li>Personal MCP key for 16 AI apps · up to 200 requests/day</li>
+</ul>
+<div class="tms-actions">
+<a class="btn tms-btn-primary" href="#plans">Choose access</a>
+<a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Already subscribed · Sign in</a>
+</div>
+<p class="tms-login-hint">Sign in to the site with a one-time link from @DiTradeApp: “My access” → “Open site”.</p>
+</div>
+<div class="tms-media">
+<div class="tms-video-frame">
+<video autoplay muted loop playsinline preload="metadata" poster="/terminal/promo-poster.jpg" aria-label="DiTrade Terminal options module preview">
+<source src="/terminal/promo.mp4" type="video/mp4"/>
+</video>
+</div>
+<p class="tms-video-cap">Options module preview · muted</p>
+</div>
+</section>
+
+<section class="tms-section">
+<div class="tms-section-head">
+<div>
+<h2>What is inside</h2>
+<p class="tms-section-sub">Two workspaces that can be subscribed to separately or combined in a bundle.</p>
+</div>
+</div>
+<div class="tms-inside-grid">
+<article class="tms-card">
+<span class="tms-card-tag">Core product · Telegram</span>
+<h3>DiTrade <span class="tms-diamond" aria-hidden="true">◆</span> Terminal (group + chat)</h3>
+<p>The live workspace for daily market analysis, intraday updates, and scenario discussion with fellow traders.</p>
+<ul class="tms-list">
+<li>Live summaries of key levels, order flow, and scheduled events</li>
+<li>Options maps and open-interest shifts throughout the session</li>
+<li>Private trader chat without market noise</li>
+</ul>
+</article>
+<article class="tms-card">
+<span class="tms-card-tag">Add-on · Web workspace</span>
+<h3>Private web section (Options + MCP)</h3>
+<p>Browser-based options analytics and programmatic access to matrix data for your AI agent.</p>
+<ul class="tms-list">
+<li>Interactive options across 6 markets: metric history and day-to-day strike comparison</li>
+<li>Personal MCP server for Claude, ChatGPT, Cursor, Codex, Hermes, and 11 more apps</li>
+<li>Backup analytics channel in the browser, up to 2 devices at once</li>
+</ul>
+</article>
+</div>
+</section>
+
+<section class="tms-section" id="plans">
+<div class="tms-section-head">
+<div>
+<h2>Plans</h2>
+<p class="tms-section-sub">Longer terms give the lowest monthly cost and lock in the rate for the full period.</p>
+</div>
+<div class="tms-periods" role="group" aria-label="Billing period">
+<button class="tms-period-btn" data-period="1" aria-pressed="true" type="button">1 mo</button>
+<button class="tms-period-btn" data-period="3" aria-pressed="false" type="button">3 mo<span class="tms-period-save">−17%</span></button>
+<button class="tms-period-btn" data-period="6" aria-pressed="false" type="button">6 mo<span class="tms-period-save">−25%</span></button>
+<button class="tms-period-btn" data-period="12" aria-pressed="false" type="button">12 mo<span class="tms-period-save">−38%</span></button>
+</div>
+</div>
+
+<div class="tms-plans">
+<article class="tms-plan" data-plan="site">
+<div class="tms-plan-head">
+<h3>Site</h3>
+</div>
+<p class="tms-plan-desc">Private options section and personal MCP key for your AI agent — without the Telegram group.</p>
+<div class="tms-price-row">
+<span class="tms-price" data-plan-price>1 000 ₽</span>
+<span class="tms-price-period" data-plan-period>/ 30 days</span>
+</div>
+<div class="tms-price-meta" data-plan-meta></div>
+<ul class="tms-list">
+<li>Options across 6 markets (history + strikes)</li>
+<li>MCP access for 16 AI programs</li>
+<li>Up to 2 devices at once</li>
+<li class="tms-list-muted">No private Telegram group or chat</li>
+</ul>
+<a class="btn" data-plan-cta href="https://t.me/DiTradeApp?start=buy_s1" rel="noopener noreferrer" target="_blank">Get Site access</a>
+</article>
+
+<article class="tms-plan tms-plan-featured" data-plan="bundle">
+<div class="tms-plan-head">
+<h3>Site + Telegram</h3>
+<span class="tms-badge">Best value</span>
+</div>
+<p class="tms-plan-desc">Full access: live Telegram terminal, community chat, web options module, and MCP.</p>
+<div class="tms-price-row">
+<span class="tms-price" data-plan-price>2 500 ₽</span>
+<span class="tms-price-period" data-plan-period>/ 30 days</span>
+</div>
+<div class="tms-price-meta" data-plan-meta>Save 500 ₽/mo vs separate plans</div>
+<ul class="tms-list">
+<li>Private DiTrade <span class="tms-diamond" aria-hidden="true">◆</span> Terminal in Telegram</li>
+<li>Private trader chat</li>
+<li>Options across 6 markets on the site</li>
+<li>MCP access for 16 AI programs</li>
+</ul>
+<a class="btn tms-btn-primary" data-plan-cta href="https://t.me/DiTradeApp?start=buy_b1" rel="noopener noreferrer" target="_blank">Get full access</a>
+</article>
+
+<article class="tms-plan" data-plan="tg">
+<div class="tms-plan-head">
+<h3>Telegram group</h3>
+</div>
+<p class="tms-plan-desc">The core live product: DiTrade <span class="tms-diamond" aria-hidden="true">◆</span> Terminal channel and private trader chat.</p>
+<div class="tms-price-row">
+<span class="tms-price" data-plan-price>2 000 ₽</span>
+<span class="tms-price-period" data-plan-period>/ 30 days</span>
+</div>
+<div class="tms-price-meta" data-plan-meta></div>
+<ul class="tms-list">
+<li>Live Telegram terminal</li>
+<li>Private trader chat and market notes</li>
+<li>Existing group subscribers currently keep site access</li>
+</ul>
+<a class="btn" data-plan-cta href="https://t.me/DiTradeApp?start=buy_m1" rel="noopener noreferrer" target="_blank">Get Telegram access</a>
+</article>
+</div>
+
+<p class="tms-plans-note">Checkout is handled via @DiTradeApp (bank card, SBP, crypto). Access activates automatically right after confirmation.</p>
+</section>
+
+<section class="tms-section">
+<div class="tms-section-head">
+<div>
+<h2>FAQ</h2>
+</div>
+</div>
+<div class="tms-faq">
+<details>
+<summary>How do I sign in after payment?</summary>
+<p>Right after payment, @DiTradeApp sends an “Open site” button with a one-time link valid for 10 minutes. Anytime later, you can request a fresh link in the bot via “My access” → “Open site”. Up to 2 devices stay signed in at once.</p>
+</details>
+<details>
+<summary>What is the difference between Site, Telegram group, and the bundle?</summary>
+<p>“Telegram group” gives you the live DiTrade <span class="tms-diamond" aria-hidden="true">◆</span> Terminal and private chat. “Site” unlocks only the web options module across six markets and MCP access for your AI agent. “Site + Telegram” combines both and saves 500 ₽ per month.</p>
+</details>
+<details>
+<summary>How do renewals and cancellations work?</summary>
+<p>There are no automatic recurring charges: each payment covers the exact term (30, 90, 180, or 365 days). A few days before expiry, the bot sends a reminder with a one-tap renewal button; if you do not renew, access ends on its own.</p>
+</details>
+<details>
+<summary>What data sources are used and what does the tool not promise?</summary>
+<p>Analytics are built on Settle, CFTC, and MOEX market data. The terminal and options module help structure market context and decisions; they are not investment advice and do not guarantee returns.</p>
+</details>
+</div>
+</section>
+</div>
 </div>
 <div class="tm-on-expired">
 <p>This sign-in link has already been used or has expired. It works once and lasts 10 minutes.</p>
@@ -100,6 +261,6 @@
 <span class="footer-tagline">Trading as a symphony of numbers.</span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=8"></script>
+<script src="/js/terminal.js?v=9"></script>
 </body>
 </html>

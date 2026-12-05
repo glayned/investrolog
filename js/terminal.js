@@ -188,8 +188,91 @@
         } else if (event.target.closest('[data-retry]')) {
             if (pending) { location.hash = 'login=' + pending; pending = null; }
             start();
+        } else if (event.target.closest('[data-period]')) {
+            setPeriod(event.target.closest('[data-period]').getAttribute('data-period'));
+        } else if (event.target.closest('[data-theme-toggle]')) {
+            toggleTheme();
         }
     });
 
+    /* Guest showcase: tariff period switcher & theme toggle. */
+    var PLANS = {
+        site:   { 1: ['s1', 1000],  3: ['s3', 2500],  6: ['s6', 4500],   12: ['s12', 7900] },
+        bundle: { 1: ['b1', 2500],  3: ['b3', 6200],  6: ['b6', 11200],  12: ['b12', 18900] },
+        tg:     { 1: ['m1', 2000],  3: ['m3', 4900],  6: ['m6', 8900],   12: ['m12', 14900] }
+    };
+    var PERIOD_LABELS = {
+        ru: { 1: '/ 30 дней', 3: '/ 90 дней', 6: '/ 180 дней', 12: '/ 365 дней' },
+        en: { 1: '/ 30 days', 3: '/ 90 days', 6: '/ 180 days', 12: '/ 365 days' }
+    };
+
+    function fmtRub(n) {
+        return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0₽';
+    }
+
+    function setPeriod(months) {
+        var m = Number(months) || 1;
+        var en = document.documentElement.lang === 'en';
+        var labels = en ? PERIOD_LABELS.en : PERIOD_LABELS.ru;
+        root.querySelectorAll('[data-period]').forEach(function (btn) {
+            btn.setAttribute('aria-pressed', Number(btn.getAttribute('data-period')) === m ? 'true' : 'false');
+        });
+        root.querySelectorAll('[data-plan]').forEach(function (card) {
+            var key = card.getAttribute('data-plan');
+            var info = PLANS[key] && PLANS[key][m];
+            if (!info) return;
+            var code = info[0], price = info[1], base = PLANS[key][1][1];
+            var priceEl = card.querySelector('[data-plan-price]');
+            var periodEl = card.querySelector('[data-plan-period]');
+            var metaEl = card.querySelector('[data-plan-meta]');
+            var ctaEl = card.querySelector('[data-plan-cta]');
+            if (priceEl) priceEl.textContent = fmtRub(price);
+            if (periodEl) periodEl.textContent = labels[m] || '';
+            if (metaEl) {
+                if (m === 1) {
+                    metaEl.textContent = key === 'bundle' ?
+                        (en ? 'Save 500 ₽/mo vs separate plans' : 'Экономия 500 ₽/мес против раздельной покупки') : '';
+                } else {
+                    var perMonth = Math.round(price / m);
+                    var pct = Math.round((1 - price / (base * m)) * 100);
+                    metaEl.textContent = en ?
+                        fmtRub(perMonth) + '/mo · −' + pct + '%' :
+                        fmtRub(perMonth) + '/мес · −' + pct + '%';
+                }
+            }
+            if (ctaEl) ctaEl.setAttribute('href', 'https://t.me/DiTradeApp?start=buy_' + code);
+        });
+    }
+
+    function syncThemeButton() {
+        var btn = root.querySelector('[data-theme-toggle]');
+        if (!btn) return;
+        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        var en = document.documentElement.lang === 'en';
+        btn.textContent = dark ? (en ? 'Light' : 'Светлая') : (en ? 'Dark' : 'Тёмная');
+    }
+
+    function toggleTheme() {
+        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (dark) {
+            document.documentElement.removeAttribute('data-theme');
+            if (meta) meta.setAttribute('content', '#ffffff');
+            try { localStorage.setItem('ms-theme', 'light'); } catch (e) {}
+        } else {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            if (meta) meta.setAttribute('content', '#080808');
+            try { localStorage.setItem('ms-theme', 'dark'); } catch (e) {}
+        }
+        syncThemeButton();
+    }
+
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        var video = root.querySelector('.tms-video-frame video');
+        if (video) { video.removeAttribute('autoplay'); video.pause(); }
+    }
+
+    syncThemeButton();
+    setPeriod(1);
     start();
 })();
