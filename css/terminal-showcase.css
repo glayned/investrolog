@@ -18,27 +18,18 @@
     gap: 16px;
 }
 
-.tm-nav-links {
+.tm-nav-controls {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
 }
 
-.tm-theme-btn {
-    background: none;
-    border: 1px solid var(--border);
-    color: var(--text-secondary);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.6px;
-    padding: 4px 10px;
-    cursor: pointer;
-    transition: border-color 0.2s ease, color 0.2s ease;
+.tm-nav .language-switcher a {
+    font-size: 10px;
 }
 
-.tm-theme-btn:hover {
-    border-color: var(--text-primary);
-    color: var(--text-primary);
+.tm-nav .language-link.active {
+    color: var(--bg-primary);
 }
 
 /* Showcase sections */
@@ -128,10 +119,19 @@
     border-color: var(--text-primary);
 }
 
+.tm a.btn.tms-btn-primary::before,
+.tm button.btn.tms-btn-primary::before {
+    background: var(--signal-accent);
+}
+
 .tm a.btn.tms-btn-primary:hover,
 .tm button.btn.tms-btn-primary:hover {
-    background: var(--signal-accent);
     border-color: var(--signal-accent);
+    color: #ffffff;
+}
+
+[data-theme="dark"] .tm a.btn.tms-btn-primary:hover,
+[data-theme="dark"] .tm button.btn.tms-btn-primary:hover {
     color: #080808;
 }
 

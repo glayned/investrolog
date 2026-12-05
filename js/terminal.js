@@ -246,14 +246,6 @@
         });
     }
 
-    function syncThemeButton() {
-        var btn = root.querySelector('[data-theme-toggle]');
-        if (!btn) return;
-        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-        var en = document.documentElement.lang === 'en';
-        btn.textContent = dark ? (en ? 'Light' : 'Светлая') : (en ? 'Dark' : 'Тёмная');
-    }
-
     function toggleTheme() {
         var dark = document.documentElement.getAttribute('data-theme') === 'dark';
         var meta = document.querySelector('meta[name="theme-color"]');
@@ -266,7 +258,6 @@
             if (meta) meta.setAttribute('content', '#080808');
             try { localStorage.setItem('ms-theme', 'dark'); } catch (e) {}
         }
-        syncThemeButton();
     }
 
     var demoVideo = root.querySelector('.tms-video-frame video');
@@ -299,7 +290,6 @@
         syncVideoButton();
     }
 
-    syncThemeButton();
     setPeriod(1);
     start();
 })();
