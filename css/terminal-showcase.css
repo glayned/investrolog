@@ -175,6 +175,28 @@
     object-fit: cover;
 }
 
+.tms-video-toggle {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 2;
+    background: rgba(8, 8, 8, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #f0f0f0;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 5px 9px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.tms-video-toggle:hover {
+    border-color: var(--signal-accent);
+    background: rgba(8, 8, 8, 0.94);
+}
+
 .tms-video-cap {
     margin-top: 10px;
     font-family: var(--font-mono);
