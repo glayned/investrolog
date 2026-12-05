@@ -17,13 +17,17 @@
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
 <link href="/css/matrix.css?v=7" rel="stylesheet"/>
+<link href="/css/terminal-showcase.css?v=1" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
 <main class="policy tm" data-state="loading" id="terminal">
-<nav class="policy-nav">
+<nav class="policy-nav tm-nav">
+<div class="tm-nav-links">
 <a href="/">← Матрица</a>
 <a href="/en/terminal/" hreflang="en" lang="en">EN</a>
+</div>
+<button class="tm-theme-btn" data-theme-toggle type="button">Светлая</button>
 </nav>
 <span class="cmx-detail-kicker">DiTrade Terminal · закрытый раздел</span>
 <h1>Закрытый раздел</h1>
@@ -76,9 +80,167 @@
 <button class="btn tm-quiet" data-logout type="button">Выйти</button>
 </div>
 <div class="tm-on-guest">
-<p>Раздел открыт подписчикам DiTrade Terminal. Отдельной регистрации и оплаты на сайте нет: вход — по одноразовой ссылке из бота.</p>
-<p>В боте откройте «Мой доступ» и нажмите «Открыть сайт».</p>
-<a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Открыть бота</a>
+<div class="tms">
+<section class="tms-hero">
+<div>
+<span class="tms-kicker">DiTrade Terminal · InvestroLog × DataMatrix</span>
+<h1 class="tms-title">Закрытый терминал и опционный модуль для трейдеров</h1>
+<p class="tms-lead">Оперативный терминал в закрытой Telegram-группе с разборами и сообществом трейдеров — плюс закрытый раздел сайта с интерактивными опционами по шести рынкам и доступом для ИИ-агента по MCP.</p>
+<ul class="tms-facts">
+<li>6 рынков матрицы · NG, CL, GC, SI, CC, KC</li>
+<li>Опционные уровни и история по страйкам · Settle, CFTC, MOEX</li>
+<li>Личный MCP-ключ для 16 ИИ-программ · до 200 запросов в сутки</li>
+</ul>
+<div class="tms-actions">
+<a class="btn tms-btn-primary" href="#plans">Выбрать доступ</a>
+<a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Уже есть подписка · Войти</a>
+</div>
+<p class="tms-login-hint">Вход на сайт — по одноразовой ссылке из бота @DiTradeApp: «Мой доступ» → «Открыть сайт».</p>
+</div>
+<div class="tms-media">
+<div class="tms-video-frame">
+<video autoplay muted loop playsinline preload="metadata" poster="/terminal/promo-poster.jpg" aria-label="Демонстрация опционного модуля DiTrade Terminal">
+<source src="/terminal/promo.mp4" type="video/mp4"/>
+</video>
+<button class="tms-video-toggle" data-video-toggle type="button" aria-label="Пауза или воспроизведение видео">Пауза</button>
+</div>
+<p class="tms-video-cap">Демонстрация опционного модуля · без звука</p>
+</div>
+</section>
+
+<section class="tms-section">
+<div class="tms-section-head">
+<div>
+<h2>Что внутри</h2>
+<p class="tms-section-sub">Два формата работы, которые можно подключить по отдельности или вместе.</p>
+</div>
+</div>
+<div class="tms-inside-grid">
+<article class="tms-card">
+<span class="tms-card-tag">Основной продукт · Telegram</span>
+<h3>DiTrade <span class="tms-diamond" aria-hidden="true">◆</span> Terminal (группа + чат)</h3>
+<p>Оперативная рабочая среда для ежедневного анализа рынка и обсуждения сценариев в закрытом комьюнити трейдеров.</p>
+<ul class="tms-list">
+<li>Оперативные сводки по ключевым уровням, потоку и событиям</li>
+<li>Опционные карты и изменения открытого интереса в течение дня</li>
+<li>Закрытый чат трейдеров без инфошума</li>
+</ul>
+</article>
+<article class="tms-card">
+<span class="tms-card-tag">Дополнение · Веб-кабинет</span>
+<h3>Закрытый раздел сайта (Опционы + MCP)</h3>
+<p>Аналитический раздел прямо в браузере и программный доступ к данным матрицы для вашего ИИ-агента.</p>
+<ul class="tms-list">
+<li>Интерактивные опционы по 6 рынкам: история показателей и сравнение дней по страйкам</li>
+<li>Личный MCP-сервер для Claude, ChatGPT, Cursor, Codex, Hermes и ещё 11 программ</li>
+<li>Запасной канал аналитики в браузере, до 2 устройств одновременно</li>
+</ul>
+</article>
+</div>
+</section>
+
+<section class="tms-section" id="plans">
+<div class="tms-section-head">
+<div>
+<h2>Тарифы</h2>
+<p class="tms-section-sub">Годовые планы дают максимальную экономию и фиксируют цену на весь срок.</p>
+</div>
+<div class="tms-periods" role="group" aria-label="Период подписки">
+<button class="tms-period-btn" data-period="1" aria-pressed="true" type="button">1 мес</button>
+<button class="tms-period-btn" data-period="3" aria-pressed="false" type="button">3 мес<span class="tms-period-save">−17%</span></button>
+<button class="tms-period-btn" data-period="6" aria-pressed="false" type="button">6 мес<span class="tms-period-save">−25%</span></button>
+<button class="tms-period-btn" data-period="12" aria-pressed="false" type="button">12 мес<span class="tms-period-save">−38%</span></button>
+</div>
+</div>
+
+<div class="tms-plans">
+<article class="tms-plan" data-plan="site">
+<div class="tms-plan-head">
+<h3>Сайт</h3>
+</div>
+<p class="tms-plan-desc">Закрытый раздел опционов и личный MCP-ключ для ИИ-агента — без Telegram-группы.</p>
+<div class="tms-price-row">
+<span class="tms-price" data-plan-price>1 000 ₽</span>
+<span class="tms-price-period" data-plan-period>/ 30 дней</span>
+</div>
+<div class="tms-price-meta" data-plan-meta></div>
+<ul class="tms-list">
+<li>Опционы по 6 рынкам (история + страйки)</li>
+<li>MCP-доступ для 16 ИИ-программ</li>
+<li>До 2 устройств одновременно</li>
+<li class="tms-list-muted">Без закрытой Telegram-группы и чата</li>
+</ul>
+<a class="btn" data-plan-cta href="https://t.me/DiTradeApp?start=buy_s1" rel="noopener noreferrer" target="_blank">Подключить Сайт</a>
+</article>
+
+<article class="tms-plan tms-plan-featured" data-plan="bundle">
+<div class="tms-plan-head">
+<h3>Сайт + Telegram</h3>
+<span class="tms-badge">Выгодно</span>
+</div>
+<p class="tms-plan-desc">Полный доступ: оперативный терминал в Telegram, чат сообщества, опционы на сайте и MCP.</p>
+<div class="tms-price-row">
+<span class="tms-price" data-plan-price>2 500 ₽</span>
+<span class="tms-price-period" data-plan-period>/ 30 дней</span>
+</div>
+<div class="tms-price-meta" data-plan-meta>Экономия 500 ₽/мес против раздельной покупки</div>
+<ul class="tms-list">
+<li>Закрытый Telegram-терминал DiTrade <span class="tms-diamond" aria-hidden="true">◆</span> Terminal</li>
+<li>Закрытый чат трейдеров</li>
+<li>Опционы по 6 рынкам на сайте</li>
+<li>MCP-доступ для 16 ИИ-программ</li>
+</ul>
+<a class="btn tms-btn-primary" data-plan-cta href="https://t.me/DiTradeApp?start=buy_b1" rel="noopener noreferrer" target="_blank">Подключить всё</a>
+</article>
+
+<article class="tms-plan" data-plan="tg">
+<div class="tms-plan-head">
+<h3>Telegram-группа</h3>
+</div>
+<p class="tms-plan-desc">Основной оперативный продукт: канал DiTrade <span class="tms-diamond" aria-hidden="true">◆</span> Terminal и закрытый чат трейдеров.</p>
+<div class="tms-price-row">
+<span class="tms-price" data-plan-price>2 000 ₽</span>
+<span class="tms-price-period" data-plan-period>/ 30 дней</span>
+</div>
+<div class="tms-price-meta" data-plan-meta></div>
+<ul class="tms-list">
+<li>Оперативный терминал в Telegram</li>
+<li>Закрытый чат трейдеров и разборы</li>
+<li>Доступ к сайту для подписчиков группы пока сохраняется</li>
+</ul>
+<a class="btn" data-plan-cta href="https://t.me/DiTradeApp?start=buy_m1" rel="noopener noreferrer" target="_blank">Подключить Telegram</a>
+</article>
+</div>
+
+<p class="tms-plans-note">Оплата проходит через бота @DiTradeApp (банковская карта, СБП, криптовалюта). После подтверждения оплаты доступ открывается автоматически.</p>
+</section>
+
+<section class="tms-section">
+<div class="tms-section-head">
+<div>
+<h2>Вопросы и ответы</h2>
+</div>
+</div>
+<div class="tms-faq">
+<details>
+<summary>Как войти в закрытый раздел после оплаты?</summary>
+<p>После оплаты бот @DiTradeApp сразу пришлёт кнопку «Открыть сайт» с одноразовой ссылкой (действует 10 минут). В дальнейшем новую ссылку можно в любой момент запросить в боте через «Мой доступ» → «Открыть сайт». Одновременно работают до 2 устройств.</p>
+</details>
+<details>
+<summary>Чем отличается «Сайт» от «Telegram-группы» и бандла?</summary>
+<p>«Telegram-группа» — это оперативный терминал DiTrade <span class="tms-diamond" aria-hidden="true">◆</span> Terminal и закрытый чат трейдеров. «Сайт» открывает только веб-раздел с опционами по шести рынкам и MCP-доступом для ИИ-агента. Бандл «Сайт + Telegram» объединяет оба формата со скидкой 500 ₽ в месяц.</p>
+</details>
+<details>
+<summary>Как устроено продление и отмена?</summary>
+<p>Автоматических списаний нет: подписка действует ровно оплаченный срок (30, 90, 180 или 365 дней). За несколько дней до окончания бот пришлёт напоминание с кнопкой продления — если не продлевать, доступ закроется сам.</p>
+</details>
+<details>
+<summary>Какие данные используются и чего инструмент не обещает?</summary>
+<p>Аналитика строится на рыночных данных Settle, CFTC и MOEX. Терминал и опционный модуль помогают структурировать картину рынка и принимать взвешенные решения, но не являются индивидуальной инвестиционной рекомендацией и не гарантируют доходность.</p>
+</details>
+</div>
+</section>
+</div>
 </div>
 <div class="tm-on-expired">
 <p>Ссылка для входа уже использована или устарела. Она одноразовая и действует 10 минут.</p>
@@ -100,6 +262,6 @@
 <span class="footer-tagline">Трейдинг, словно симфония чисел.</span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=8"></script>
+<script src="/js/terminal.js?v=9"></script>
 </body>
 </html>

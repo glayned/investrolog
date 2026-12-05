@@ -228,6 +228,10 @@ class Access(unittest.TestCase):
         old = {"product": "ditrade_terminal", "active": False, "expires_at": "2028-01-01T00:00:00Z"}
         self.assertEqual(tf.access([old, *ACTIVE]), {"active": True, "expires_at": "2027-01-14T09:30:00Z"})
 
+    def test_site_terminal_opens_the_site(self):
+        site_only = [{"product": "site_terminal", "active": True, "expires_at": "2027-03-01T00:00:00Z"}]
+        self.assertEqual(tf.access(site_only), {"active": True, "expires_at": "2027-03-01T00:00:00Z"})
+
 
 class Handler(unittest.TestCase):
     def call(self, action, body, method="POST"):
