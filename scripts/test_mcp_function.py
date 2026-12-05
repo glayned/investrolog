@@ -294,7 +294,8 @@ class Handler(unittest.TestCase):
         self.assertEqual(self.post({"jsonrpc": "2.0", "method": "notifications/initialized"})["statusCode"], 202)
         result = json.loads(self.rpc("tools/call", {"name": "options_overview"})["body"])["result"]
         self.assertEqual(json.loads(result["content"][0]["text"])["markets"][0]["contract"], "GCF27")
-        used = self.bucket.get(f"usage/2026-12-02/agent-{tf._owner(SESSION, 42)}.json")
+        today = dt.datetime.now(dt.timezone.utc).date().isoformat()
+        used = self.bucket.get(f"usage/{today}/agent-{tf._owner(SESSION, 42)}.json")
         self.assertEqual(used["count"], 1)
 
     def test_key_in_the_address(self):
