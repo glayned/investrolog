@@ -16,7 +16,7 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
-<link href="/css/matrix.css?v=8" rel="stylesheet"/>
+<link href="/css/matrix.css?v=9" rel="stylesheet"/>
 <link href="/css/terminal-showcase.css?v=2" rel="stylesheet"/>
 </head>
 <body>
@@ -85,6 +85,12 @@
 <button class="btn tm-quiet tm-agent-revoke" data-agent-do="revoke" type="button">Отменить ключ</button>
 <p class="tm-agent-note">Новый ключ отменяет прежний.</p>
 </section>
+</div>
+<div class="tm-on-ended">
+<p>Подписка на Терминал закончилась <span data-until></span>. Продлите её в боте и откройте сайт заново из раздела «Мой доступ».</p>
+<a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Продлить в боте</a>
+<button class="btn tm-quiet" data-logout type="button">Выйти</button>
+</div>
 <section class="tm-agent tm-email" data-email="none">
 <h2>Резервный вход по e-mail</h2>
 <p>Если Telegram недоступен, на сайт можно войти по ссылке из письма. Привяжите адрес один раз, пока вы вошли: подписка и срок останутся теми же.</p>
@@ -99,12 +105,6 @@
 <button class="btn tm-quiet tm-email-remove" data-email-remove type="button">Отвязать адрес</button>
 <p class="tm-agent-note">Адрес нужен только для входа: рассылок на него нет. Вход по письму занимает одно из двух устройств. <a href="/privacy/">Политика данных</a>.</p>
 </section>
-</div>
-<div class="tm-on-ended">
-<p>Подписка на Терминал закончилась <span data-until></span>. Продлите её в боте и откройте сайт заново из раздела «Мой доступ».</p>
-<a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Продлить в боте</a>
-<button class="btn tm-quiet" data-logout type="button">Выйти</button>
-</div>
 <div class="tm-on-guest">
 <div class="tms">
 <section class="tms-hero">

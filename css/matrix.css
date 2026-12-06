@@ -852,6 +852,7 @@
 .tm .btn { vertical-align: middle; margin: 20px 10px 0 0; padding: 11px 20px; font-size: 13px; cursor: pointer; }
 .tm-email:not([data-email="has"]) > .tm-email-has,
 .tm-email:not([data-email="has"]) > .tm-email-remove { display: none; }
+.tm:not([data-state="ok"]):not([data-state="ended"]) > .tm-email { display: none; }
 .tm-email form { margin-top: 14px; max-width: 460px; }
 .tm-mail { margin-top: 18px; max-width: 460px; }
 .tm-mail-lead { margin-bottom: 10px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
