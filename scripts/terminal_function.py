@@ -108,6 +108,8 @@ BIND_TTL = dt.timedelta(hours=1)
 # ask for in a day.
 DAILY_LETTERS = 40
 DAILY_BINDS = 5
+# Sign-in letters one address gets in a day.
+DAILY_PER_ADDRESS = 6
 
 LETTERS = {
     "ru": {
@@ -293,6 +295,13 @@ def _address(secret, email):
     return hmac.new(secret.encode("utf-8"), f"email.{email.lower()}".encode("utf-8"), hashlib.sha256).hexdigest()[:32]
 
 
+def _mailbox(value):
+    """The address as letters go to it and as it is hashed: in lower case, so
+    the mailbox that confirmed is the one that gets the links."""
+    address = sub.normalize_email(value)
+    return address.lower() if address else None
+
+
 def _hint(email):
     local, _, domain = email.rpartition("@")
     return f"{local[:1]}•••@{domain}"
@@ -337,12 +346,14 @@ def email(token, do, address, lang, now, bucket, send, session_secret):
     if do == "remove":
         _unlink(bucket, session_secret, user_id)
     elif do == "set":
-        address = sub.normalize_email(address)
+        address = _mailbox(address)
         if not address:
             return {"result": "invalid"}
         ident = _address(session_secret, address)
         key = f"limits/binds/{ident}.json"
-        if not _recent(bucket.get(key), now):
+        asked = bucket.get(key) or {}
+        # Another account's recent request does not stand in for this one's: its link is not ours.
+        if asked.get("account") != user_id or not _recent(asked, now):
             if not sub._count(bucket, f"limits/{now:%Y-%m-%d}/bind-{_owner(session_secret, user_id)}.json", DAILY_BINDS):
                 return {"result": "limit"}
             if not sub._count(bucket, f"limits/{now:%Y-%m-%d}/terminal-letters.json", DAILY_LETTERS):
@@ -382,7 +393,7 @@ def bind(token, now, bucket, session_secret):
 def signin(address, lang, source, now, bucket, send, shared_secret, session_secret):
     """Send a login link to the address if an account has it. The answer is
     the same either way."""
-    address = sub.normalize_email(address)
+    address = _mailbox(address)
     if not address:
         return {"result": "invalid"}
     origin = hashlib.sha256(f"{now:%Y-%m-%d}:{source}".encode("utf-8")).hexdigest()[:32]
@@ -392,6 +403,12 @@ def signin(address, lang, source, now, bucket, send, shared_secret, session_secr
     account = (bucket.get(f"accounts/email/{ident}.json") or {}).get("account")
     key = f"limits/signins/{ident}.json"
     if account is None or _recent(bucket.get(key), now):
+        return {"result": "ok"}
+    # The account's own record decides: an address it no longer names does not sign in.
+    if (bucket.get(f"accounts/{_owner(session_secret, account)}.json") or {}).get("email") != ident:
+        return {"result": "ok"}
+    # One mailbox cannot use up the day of everyone's letters.
+    if not sub._count(bucket, f"limits/{now:%Y-%m-%d}/signin-{ident}.json", DAILY_PER_ADDRESS):
         return {"result": "ok"}
     if not sub._count(bucket, f"limits/{now:%Y-%m-%d}/terminal-letters.json", DAILY_LETTERS):
         print("signin: the day's letters are used up")

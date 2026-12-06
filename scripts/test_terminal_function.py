@@ -131,18 +131,18 @@ class Email(unittest.TestCase):
         self.assertEqual(self.signin(), {"result": "ok"})
         self.assertEqual(len(self.letters), 1)
         self.assertIn("https://investrolog.pro/terminal/#bind=", self.letters[0][1])
-        self.assertEqual(self.bound(), {"result": "ok", "email": "T•••@mail.ru"})
-        self.assertEqual(tf.resume(self.session, NOW, self.bucket, lambda _: ACTIVE, SESSION)["email"], "T•••@mail.ru")
+        self.assertEqual(self.bound(), {"result": "ok", "email": "t•••@mail.ru"})
+        self.assertEqual(tf.resume(self.session, NOW, self.bucket, lambda _: ACTIVE, SESSION)["email"], "t•••@mail.ru")
 
     def test_letter_signs_in_like_the_bot(self):
         self.bound()
         self.assertEqual(self.signin("TRADER@mail.ru"), {"result": "ok"})
-        self.assertEqual(self.letters[-1][0], "TRADER@mail.ru")
+        self.assertEqual(self.letters[-1][0], "trader@mail.ru")  # the mailbox that confirmed
         token = self.link("login")
         asked = []
         answer = tf.login(token, NOW, self.bucket, lambda user_id: asked.append(user_id) or ACTIVE,
                           SHARED, SESSION, Login.claim)
-        self.assertEqual((answer["result"], asked, answer["email"]), ("ok", [42], "T•••@mail.ru"))
+        self.assertEqual((answer["result"], asked, answer["email"]), ("ok", [42], "t•••@mail.ru"))
         self.assertEqual(tf.login(token, NOW, self.bucket, lambda _: ACTIVE, SHARED, SESSION, Login.claim),
                          {"result": "expired"})
         late = NOW + tf.MAIL_LOGIN_TTL + dt.timedelta(seconds=1)
@@ -169,6 +169,27 @@ class Email(unittest.TestCase):
         self.assertEqual(self.signin(source="10.0.0.3", now=later), {"result": "ok"})
         self.assertEqual(self.set("new@mail.ru", now=later), {"result": "limit"})
         self.assertEqual(len(self.letters), 2)
+
+    def test_one_mailbox_cannot_use_up_the_day(self):
+        self.bound()
+        for number in range(tf.DAILY_PER_ADDRESS + 2):
+            self.signin(source=f"10.0.{number}.1", now=NOW + dt.timedelta(minutes=11 * number))
+        self.assertEqual(len(self.letters), 1 + tf.DAILY_PER_ADDRESS)
+
+    def test_another_accounts_request_is_not_ours(self):
+        other = signed_in(self.bucket, user_id=7)
+        self.set(session=other)
+        self.set()
+        self.assertEqual(len(self.letters), 2)
+        self.assertEqual(tf.bind(self.link("bind", 0), NOW, self.bucket, SESSION), {"result": "expired"})
+        self.assertEqual(tf.bind(self.link("bind"), NOW, self.bucket, SESSION)["result"], "ok")
+        self.assertIsNotNone(tf.linked(self.bucket, SESSION, 42))
+
+    def test_address_the_account_does_not_name_does_not_sign_in(self):
+        self.bound()
+        self.bucket.put(f"accounts/email/{tf._address(SESSION, 'left@mail.ru')}.json", {"account": 42})
+        self.signin("left@mail.ru")
+        self.assertEqual(len(self.letters), 1)
 
     def test_account_cannot_flood_strangers(self):
         for number in range(tf.DAILY_BINDS):
