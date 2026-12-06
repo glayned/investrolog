@@ -90,7 +90,10 @@ function asks the bot's `/site/subscription` what the subscription covers, on ev
 are marked in `limits/logins/` of `SUBSCRIBERS_BUCKET`. A subscriber keeps two sign-ins at a time (`sessions/` of the
 same bucket; a third closes the oldest, `?action=logout` closes one), and gets 200 answers with data a day: the
 count and the hashed networks of each day stay in `usage/<date>/`, which nothing deletes — it is the record of a
-shared sign-in. Releasing this version signs everyone out once: sessions issued before it carry no sign-in id.
+shared sign-in. A signed-in subscriber can link one e-mail address (`?action=email`, confirmed by a letter,
+`?action=bind`) and later sign in without Telegram: `?action=signin` sends a login link signed like the bot's. The
+links are kept in `accounts/` of the bucket as keyed hashes, without the address; the form answers the same for
+known and unknown addresses; 40 letters a day, apart from the mailing's 150. Releasing this version signs everyone out once: sessions issued before it carry no sign-in id.
 
 `scripts/mcp_function.py` lets a subscriber's AI agent read the matrix: an MCP server (Streamable HTTP, no sessions,
 read-only) behind `matrix-subscribe?action=mcp`. The subscriber makes a key on `/terminal/` (`?action=agent` of

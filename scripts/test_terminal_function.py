@@ -104,6 +104,119 @@ class Login(unittest.TestCase):
         self.assertEqual(self.login(token)["result"], "ok")
 
 
+class Email(unittest.TestCase):
+    def setUp(self):
+        self.bucket = FakeBucket()
+        self.letters = []
+        self.session = signed_in(self.bucket)
+
+    def send(self, to, subject, plain, page):
+        self.letters.append((to, plain))
+
+    def link(self, name, letter=-1):
+        return self.letters[letter][1].split(f"#{name}=")[1].split()[0]
+
+    def set(self, address="Trader@Mail.RU", session=None, now=NOW, lang="ru"):
+        return tf.email(session or self.session, "set", address, lang, now, self.bucket, self.send, SESSION)
+
+    def signin(self, address="trader@mail.ru", source="10.0.0.1", now=NOW):
+        return tf.signin(address, "ru", source, now, self.bucket, self.send, SHARED, SESSION)
+
+    def bound(self):
+        self.set()
+        return tf.bind(self.link("bind"), NOW, self.bucket, SESSION)
+
+    def test_address_is_linked_only_after_its_letter(self):
+        self.assertEqual(self.set(), {"result": "ok", "email": None, "sent": True})
+        self.assertEqual(self.signin(), {"result": "ok"})
+        self.assertEqual(len(self.letters), 1)
+        self.assertIn("https://investrolog.pro/terminal/#bind=", self.letters[0][1])
+        self.assertEqual(self.bound(), {"result": "ok", "email": "T•••@mail.ru"})
+        self.assertEqual(tf.resume(self.session, NOW, self.bucket, lambda _: ACTIVE, SESSION)["email"], "T•••@mail.ru")
+
+    def test_letter_signs_in_like_the_bot(self):
+        self.bound()
+        self.assertEqual(self.signin("TRADER@mail.ru"), {"result": "ok"})
+        self.assertEqual(self.letters[-1][0], "TRADER@mail.ru")
+        token = self.link("login")
+        asked = []
+        answer = tf.login(token, NOW, self.bucket, lambda user_id: asked.append(user_id) or ACTIVE,
+                          SHARED, SESSION, Login.claim)
+        self.assertEqual((answer["result"], asked, answer["email"]), ("ok", [42], "T•••@mail.ru"))
+        self.assertEqual(tf.login(token, NOW, self.bucket, lambda _: ACTIVE, SHARED, SESSION, Login.claim),
+                         {"result": "expired"})
+        late = NOW + tf.MAIL_LOGIN_TTL + dt.timedelta(seconds=1)
+        self.signin(now=late)
+        self.assertEqual(tf.login(self.link("login"), late + tf.MAIL_LOGIN_TTL + dt.timedelta(seconds=1), self.bucket,
+                                  lambda _: ACTIVE, SHARED, SESSION, Login.claim), {"result": "expired"})
+
+    def test_form_does_not_tell_whose_addresses_are_here(self):
+        self.bound()
+        self.assertEqual(self.signin("stranger@mail.ru"), self.signin())
+        self.assertEqual([to for to, _ in self.letters[1:]], ["trader@mail.ru"])
+        self.assertEqual(self.signin("not an address"), {"result": "invalid"})
+
+    def test_letters_are_limited(self):
+        self.bound()
+        self.signin()
+        self.signin(source="10.0.0.2")
+        self.assertEqual(len(self.letters), 2)  # one per address in ten minutes
+        for _ in range(sub.PER_SOURCE_HOURLY - 1):
+            self.signin("stranger@mail.ru")
+        self.assertEqual(self.signin("stranger@mail.ru"), {"result": "limit"})
+        later = NOW + dt.timedelta(minutes=11)
+        self.bucket.put(f"limits/{later:%Y-%m-%d}/terminal-letters.json", {"count": tf.DAILY_LETTERS})
+        self.assertEqual(self.signin(source="10.0.0.3", now=later), {"result": "ok"})
+        self.assertEqual(self.set("new@mail.ru", now=later), {"result": "limit"})
+        self.assertEqual(len(self.letters), 2)
+
+    def test_account_cannot_flood_strangers(self):
+        for number in range(tf.DAILY_BINDS):
+            self.assertEqual(self.set(f"a{number}@mail.ru")["result"], "ok")
+        self.assertEqual(self.set("one-more@mail.ru"), {"result": "limit"})
+        self.set("a0@mail.ru")
+        self.assertEqual(len(self.letters), tf.DAILY_BINDS)
+
+    def test_confirmation_link(self):
+        self.set()
+        token = self.link("bind")
+        self.assertEqual(tf.bind(token[:-2] + "xx", NOW, self.bucket, SESSION), {"result": "expired"})
+        self.assertEqual(tf.bind(token, NOW + tf.BIND_TTL + dt.timedelta(seconds=1), self.bucket, SESSION),
+                         {"result": "expired"})
+        self.assertEqual(tf.bind(token, NOW, self.bucket, SESSION)["result"], "ok")
+        # Opened again after the address was removed, it does not bring it back.
+        tf.email(self.session, "remove", None, "ru", NOW, self.bucket, self.send, SESSION)
+        self.assertEqual(tf.bind(token, NOW, self.bucket, SESSION), {"result": "expired"})
+        self.signin()
+        self.assertEqual(len(self.letters), 1)
+
+    def test_one_address_per_account_and_one_account_per_address(self):
+        self.bound()
+        self.set("second@mail.ru")
+        tf.bind(self.link("bind"), NOW, self.bucket, SESSION)
+        self.signin()
+        self.assertEqual(len(self.letters), 2)  # the first address no longer signs in
+        # Another account confirms the same address: it moves there.
+        other = signed_in(self.bucket, user_id=7)
+        later = NOW + dt.timedelta(minutes=11)
+        self.set("second@mail.ru", session=other, now=later)
+        tf.bind(self.link("bind"), later, self.bucket, SESSION)
+        self.assertIsNone(tf.linked(self.bucket, SESSION, 42))
+        self.signin("second@mail.ru", now=later)
+        self.assertEqual(tf.read_login(SHARED, self.link("login"), later)[0], 7)
+
+    def test_needs_a_sign_in_and_stores_no_address(self):
+        self.assertEqual(self.set(session="session.42.1.x.y"), {"result": "expired"})
+        self.assertEqual(self.set("nope"), {"result": "invalid"})
+        self.bound()
+        self.assertFalse(any("trader" in key.lower() + value.lower() for key, value in self.bucket.objects.items()))
+        self.assertFalse(any("42" in key for key in self.bucket.objects))
+
+    def test_english_letter_leads_to_the_english_page(self):
+        self.set(lang="en")
+        self.assertIn("https://investrolog.pro/en/terminal/#bind=", self.letters[0][1])
+
+
 class Session(unittest.TestCase):
     def setUp(self):
         self.bucket = FakeBucket()
@@ -253,7 +366,8 @@ class Handler(unittest.TestCase):
                 self.assertEqual(json.loads(request.data), {"user_id": 42})
                 return io.BytesIO(json.dumps({"user_id": 42, "subscriptions": ACTIVE}).encode())
             self.assertTrue(url.startswith((sub.STORAGE_URL + "/private/limits/logins/",
-                                            sub.STORAGE_URL + "/private/sessions/")), url)
+                                            sub.STORAGE_URL + "/private/sessions/",
+                                            sub.STORAGE_URL + "/private/accounts/")), url)
             self.assertEqual(request.get_header("X-yacloud-subjecttoken"), "iam")
             if method == "GET" and url in stored:
                 return io.BytesIO(stored[url])

@@ -326,10 +326,10 @@ def handler(event, context):
         # So does the subscribers' agents' way to the matrix.
         import mcp_function
         return mcp_function.handler(event, context)
-    if action in ("login", "session", "options", "logout", "agent"):
+    import terminal_function
+    if action in terminal_function.ACTIONS:
         # The private section's sign-in shares this function: the cloud's
         # limit on the number of functions is used up.
-        import terminal_function
         return terminal_function.handler(event, context)
 
     iam_token = context.token["access_token"]
