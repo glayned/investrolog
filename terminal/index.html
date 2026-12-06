@@ -16,7 +16,7 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
-<link href="/css/matrix.css?v=7" rel="stylesheet"/>
+<link href="/css/matrix.css?v=9" rel="stylesheet"/>
 <link href="/css/terminal-showcase.css?v=2" rel="stylesheet"/>
 </head>
 <body>
@@ -42,6 +42,7 @@
 </nav>
 <span class="cmx-detail-kicker">DiTrade Terminal · закрытый раздел</span>
 <h1>Закрытый раздел</h1>
+<p class="tm-notice" data-notice role="status"></p>
 <p class="tm-on-loading" role="status">Проверяем доступ…</p>
 <div class="tm-on-ok">
 <p class="tm-status"><span class="tm-dot"></span>Терминал · доступ до <span data-until></span></p>
@@ -90,6 +91,20 @@
 <a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Продлить в боте</a>
 <button class="btn tm-quiet" data-logout type="button">Выйти</button>
 </div>
+<section class="tm-agent tm-email" data-email="none">
+<h2>Резервный вход по e-mail</h2>
+<p>Если Telegram недоступен, на сайт можно войти по ссылке из письма. Привяжите адрес один раз, пока вы вошли: подписка и срок останутся теми же.</p>
+<p class="tm-email-has">Привязан адрес <span data-email-hint></span>. Чтобы сменить его, укажите новый.</p>
+<form data-email-set novalidate>
+<div class="subscribe-row">
+<input aria-label="E-mail" autocomplete="email" class="order-input subscribe-input" inputmode="email" maxlength="254" placeholder="you@example.com" type="email"/>
+<button class="btn" type="submit">Привязать</button>
+</div>
+</form>
+<p class="subscribe-status" data-mail-status role="status"></p>
+<button class="btn tm-quiet tm-email-remove" data-email-remove type="button">Отвязать адрес</button>
+<p class="tm-agent-note">Адрес нужен только для входа: рассылок на него нет. Вход по письму занимает одно из двух устройств. <a href="/privacy/">Политика данных</a>.</p>
+</section>
 <div class="tm-on-guest">
 <div class="tms">
 <section class="tms-hero">
@@ -106,7 +121,15 @@
 <a class="btn tms-btn-primary" href="#plans">Выбрать доступ</a>
 <a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Уже есть подписка · Войти</a>
 </div>
-<p class="tms-login-hint">Вход на сайт — по одноразовой ссылке из бота @DiTradeApp: «Мой доступ» → «Открыть сайт».</p>
+<p class="tms-login-hint">Вход на сайт — по одноразовой ссылке из бота @DiTradeApp: «Мой доступ» → «Открыть сайт», либо по ссылке из письма.</p>
+<form aria-label="Вход по e-mail" class="tm-mail" data-signin novalidate>
+<p class="tm-mail-lead">Нет доступа к Telegram? Войдите по e-mail, который привязали в кабинете.</p>
+<div class="subscribe-row">
+<input aria-label="E-mail" autocomplete="email" class="order-input subscribe-input" inputmode="email" maxlength="254" placeholder="you@example.com" type="email"/>
+<button class="btn" type="submit">Получить ссылку</button>
+</div>
+<p class="subscribe-status" data-mail-status role="status"></p>
+</form>
 </div>
 <div class="tms-media">
 <div class="tms-video-frame">
@@ -235,7 +258,7 @@
 <div class="tms-faq">
 <details>
 <summary>Как войти в закрытый раздел после оплаты?</summary>
-<p>После оплаты бот @DiTradeApp сразу пришлёт кнопку «Открыть сайт» с одноразовой ссылкой (действует 10 минут). В дальнейшем новую ссылку можно в любой момент запросить в боте через «Мой доступ» → «Открыть сайт». Одновременно работают до 2 устройств.</p>
+<p>После оплаты бот @DiTradeApp сразу пришлёт кнопку «Открыть сайт» с одноразовой ссылкой (действует 10 минут). В дальнейшем новую ссылку можно в любой момент запросить в боте через «Мой доступ» → «Открыть сайт». Одновременно работают до 2 устройств. В кабинете можно привязать e-mail и входить по ссылке из письма, если Telegram недоступен.</p>
 </details>
 <details>
 <summary>Чем отличается «Сайт» от «Telegram-группы» и бандла?</summary>
@@ -255,13 +278,29 @@
 </div>
 <div class="tm-on-expired">
 <p>Ссылка для входа уже использована или устарела. Она одноразовая и действует 10 минут.</p>
-<p>Запросите новую в боте: «Мой доступ» → «Открыть сайт».</p>
+<p>Запросите новую в боте: «Мой доступ» → «Открыть сайт» — или по e-mail ниже.</p>
 <a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Открыть бота</a>
+<form aria-label="Вход по e-mail" class="tm-mail" data-signin novalidate>
+<p class="tm-mail-lead">Нет доступа к Telegram? Войдите по e-mail, который привязали в кабинете.</p>
+<div class="subscribe-row">
+<input aria-label="E-mail" autocomplete="email" class="order-input subscribe-input" inputmode="email" maxlength="254" placeholder="you@example.com" type="email"/>
+<button class="btn" type="submit">Получить ссылку</button>
+</div>
+<p class="subscribe-status" data-mail-status role="status"></p>
+</form>
 </div>
 <div class="tm-on-replaced">
 <p>Этот вход закрыт: с вашей подпиской вошли на других устройствах. Одновременно действуют два входа, новый закрывает самый старый.</p>
 <p>Чтобы войти здесь снова, запросите ссылку в боте: «Мой доступ» → «Открыть сайт».</p>
 <a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Открыть бота</a>
+<form aria-label="Вход по e-mail" class="tm-mail" data-signin novalidate>
+<p class="tm-mail-lead">Нет доступа к Telegram? Войдите по e-mail, который привязали в кабинете.</p>
+<div class="subscribe-row">
+<input aria-label="E-mail" autocomplete="email" class="order-input subscribe-input" inputmode="email" maxlength="254" placeholder="you@example.com" type="email"/>
+<button class="btn" type="submit">Получить ссылку</button>
+</div>
+<p class="subscribe-status" data-mail-status role="status"></p>
+</form>
 </div>
 <div class="tm-on-down">
 <p>Не удалось проверить подписку. Попробуйте ещё раз через минуту.</p>
@@ -273,6 +312,6 @@
 <span class="footer-tagline"><a href="/offer/">Оферта и реквизиты</a> · <a href="/privacy/">Политика данных</a> · <a href="mailto:denis.davydov@investrolog.pro">denis.davydov@investrolog.pro</a> · <a href="tel:+79781233686">+7 978 123-36-86</a></span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=10"></script>
+<script src="/js/terminal.js?v=11"></script>
 </body>
 </html>

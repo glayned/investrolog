@@ -1,9 +1,9 @@
-/* Private section: sign-in with a one-time link from the Telegram bot.
+/* Private section: sign-in with a one-time link from the Telegram bot or from a letter.
    The function behind API is scripts/terminal_function.py. */
 (function () {
     'use strict';
 
-    // The `matrix-subscribe` cloud function: it passes `login`, `session`, `logout` and `agent` to terminal_function.py.
+    // The `matrix-subscribe` cloud function: it passes `login`, `session`, `logout`, `agent`, `email`, `bind` and `signin` to terminal_function.py.
     var API = 'https://functions.yandexcloud.net/d4e10a35209hoff21u3p';
     var KEY = 'ms-terminal-session';
     var root = document.getElementById('terminal');
@@ -139,6 +139,58 @@
         });
     }
 
+    /* Sign-in by e-mail: the address of the account in the cabinet, the form for those without Telegram. */
+    var SAID = {
+        sent: ['Если адрес привязан к подписке, письмо со ссылкой уже отправлено. Проверьте почту и папку «Спам».',
+               'If the address is linked to a subscription, a letter with a link is on its way. Check your inbox and spam.'],
+        confirm: ['Письмо отправлено. Откройте ссылку из него, чтобы привязать адрес.',
+                  'Letter sent. Open the link in it to link the address.'],
+        invalid: ['Проверьте адрес.', 'Check the address.'],
+        limit: ['Слишком много запросов. Попробуйте позже.', 'Too many requests. Try again later.'],
+        down: ['Не получилось. Попробуйте ещё раз через минуту.', 'It did not work. Try again in a minute.'],
+        bound: ['Адрес привязан: теперь на сайт можно войти по письму.', 'Address linked: you can now sign in by letter.'],
+        stale: ['Ссылка из письма устарела. Запросите новую в кабинете.', 'The link from the letter has expired. Ask for a new one in your account.'],
+        removed: ['Адрес отвязан.', 'Address unlinked.']
+    };
+    var card = root.querySelector('[data-email]');
+
+    function say(el, what, bad) {
+        if (!el) return;
+        el.textContent = what ? SAID[what][document.documentElement.lang === 'en' ? 1 : 0] : '';
+        el.classList.toggle('is-error', !!bad);
+        el.classList.toggle('is-ok', !!what && !bad);
+    }
+
+    function mail(hint) {
+        if (!card) return;
+        card.setAttribute('data-email', hint ? 'has' : 'none');
+        card.querySelector('[data-email-hint]').textContent = hint || '';
+    }
+
+    function send(form, action, payload, done) {
+        var status = form.closest('[data-email]') ? card.querySelector('[data-mail-status]') : form.querySelector('[data-mail-status]');
+        if (form.hasAttribute('data-busy')) return;
+        form.setAttribute('data-busy', '');
+        payload.lang = document.documentElement.lang === 'en' ? 'en' : 'ru';
+        ask(action, payload).then(function (answer) {
+            if (answer.result === 'ok') { say(status, done); form.reset(); }
+            else if (answer.result === 'invalid' || answer.result === 'limit') say(status, answer.result, true);
+            else settle(answer, 'guest');
+        }).catch(function () { say(status, 'down', true); })
+            .then(function () { form.removeAttribute('data-busy'); });
+    }
+
+    root.addEventListener('submit', function (event) {
+        var form = event.target, address = (form.querySelector('input[type="email"]') || {}).value || '';
+        if (form.matches('[data-signin]')) {
+            event.preventDefault();
+            send(form, 'signin', { email: address }, 'sent');
+        } else if (form.matches('[data-email-set]')) {
+            event.preventDefault();
+            send(form, 'email', { session: stored(), 'do': 'set', email: address }, 'confirm');
+        }
+    });
+
     function settle(answer, missing) {
         if (answer.result !== 'ok') {
             stored('');
@@ -146,6 +198,7 @@
             return show(answer.reason === 'replaced' ? 'replaced' : missing);
         }
         if (answer.session) stored(answer.session);
+        mail(answer.email);
         show(answer.access.active ? 'ok' : 'ended', answer.access);
         if (answer.access.active) agent();
     }
@@ -157,6 +210,15 @@
         if (match) history.replaceState(null, '', location.pathname);
         // Before the function is released there is nothing to ask: the page explains how sign-in works.
         if (!API) return show('guest');
+        var bind = /^#bind=([\w.-]+)$/.exec(location.hash);
+        if (bind) {
+            history.replaceState(null, '', location.pathname);
+            var notice = root.querySelector('[data-notice]');
+            return ask('bind', { token: bind[1] })
+                .then(function (answer) { say(notice, answer.result === 'ok' ? 'bound' : 'stale', answer.result !== 'ok'); })
+                .catch(function () { say(notice, 'down', true); })
+                .then(resume);
+        }
         if (match) {
             return ask('login', { token: match[1] }).then(function (answer) {
                 // A link opened twice by someone already signed in falls back to their session.
@@ -183,6 +245,12 @@
             if (session) ask('logout', { session: session }).catch(function () { /* it expires by itself */ });
             stored('');
             show('guest');
+        } else if (event.target.closest('[data-email-remove]')) {
+            ask('email', { session: stored(), 'do': 'remove' }).then(function (answer) {
+                if (answer.result !== 'ok') return settle(answer, 'guest');
+                mail(answer.email);
+                say(card.querySelector('[data-mail-status]'), 'removed');
+            }).catch(function () { say(card.querySelector('[data-mail-status]'), 'down', true); });
         } else if (event.target.closest('[data-agent-do]')) {
             if (!box.hasAttribute('data-busy')) agent(event.target.closest('[data-agent-do]').getAttribute('data-agent-do'));
         } else if (event.target.closest('[data-retry]')) {

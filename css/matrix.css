@@ -850,6 +850,15 @@
 .tm-agent p.tm-agent-tip { margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
 .tm-agent p.tm-agent-tip:empty { display: none; }
 .tm .btn { vertical-align: middle; margin: 20px 10px 0 0; padding: 11px 20px; font-size: 13px; cursor: pointer; }
+.tm-email:not([data-email="has"]) > .tm-email-has,
+.tm-email:not([data-email="has"]) > .tm-email-remove { display: none; }
+.tm:not([data-state="ok"]):not([data-state="ended"]) > .tm-email { display: none; }
+.tm-email form { margin-top: 14px; max-width: 460px; }
+.tm-mail { margin-top: 18px; max-width: 460px; }
+.tm-mail-lead { margin-bottom: 10px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.tm-notice { margin: 14px 0; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.4px; color: var(--bull); }
+.tm-notice.is-error { color: var(--bear); }
+.tm-notice:empty { display: none; }
 .tm .tm-quiet { border-color: transparent; background: none; color: var(--text-secondary); }
 .tm p.tm-status {
     display: flex;

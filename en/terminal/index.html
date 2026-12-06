@@ -16,7 +16,7 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
-<link href="/css/matrix.css?v=7" rel="stylesheet"/>
+<link href="/css/matrix.css?v=9" rel="stylesheet"/>
 <link href="/css/terminal-showcase.css?v=2" rel="stylesheet"/>
 </head>
 <body>
@@ -42,6 +42,7 @@
 </nav>
 <span class="cmx-detail-kicker">DiTrade Terminal · private section</span>
 <h1>Private section</h1>
+<p class="tm-notice" data-notice role="status"></p>
 <p class="tm-on-loading" role="status">Checking access…</p>
 <div class="tm-on-ok">
 <p class="tm-status"><span class="tm-dot"></span>Terminal · access until <span data-until></span></p>
@@ -90,6 +91,20 @@
 <a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Renew in the bot</a>
 <button class="btn tm-quiet" data-logout type="button">Sign out</button>
 </div>
+<section class="tm-agent tm-email" data-email="none">
+<h2>Backup sign-in by e-mail</h2>
+<p>If Telegram is unavailable, you can sign in with a link from a letter. Link an address once while you are signed in: the subscription and its term stay the same.</p>
+<p class="tm-email-has">Linked address: <span data-email-hint></span>. To change it, enter a new one.</p>
+<form data-email-set novalidate>
+<div class="subscribe-row">
+<input aria-label="E-mail" autocomplete="email" class="order-input subscribe-input" inputmode="email" maxlength="254" placeholder="you@example.com" type="email"/>
+<button class="btn" type="submit">Link address</button>
+</div>
+</form>
+<p class="subscribe-status" data-mail-status role="status"></p>
+<button class="btn tm-quiet tm-email-remove" data-email-remove type="button">Unlink address</button>
+<p class="tm-agent-note">The address is used for sign-in only: no mailings. Signing in by letter takes one of the two devices. <a href="/en/privacy/">Privacy policy</a>.</p>
+</section>
 <div class="tm-on-guest">
 <div class="tms">
 <section class="tms-hero">
@@ -106,7 +121,15 @@
 <a class="btn tms-btn-primary" href="#plans">Choose access</a>
 <a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Already subscribed · Sign in</a>
 </div>
-<p class="tms-login-hint">Sign in to the site with a one-time link from @DiTradeApp: “My access” → “Open site”.</p>
+<p class="tms-login-hint">Sign in to the site with a one-time link from @DiTradeApp: “My access” → “Open site”, or with a link from a letter.</p>
+<form aria-label="Sign in by e-mail" class="tm-mail" data-signin novalidate>
+<p class="tm-mail-lead">No access to Telegram? Sign in with the e-mail you linked in your account.</p>
+<div class="subscribe-row">
+<input aria-label="E-mail" autocomplete="email" class="order-input subscribe-input" inputmode="email" maxlength="254" placeholder="you@example.com" type="email"/>
+<button class="btn" type="submit">Send me a link</button>
+</div>
+<p class="subscribe-status" data-mail-status role="status"></p>
+</form>
 </div>
 <div class="tms-media">
 <div class="tms-video-frame">
@@ -235,7 +258,7 @@
 <div class="tms-faq">
 <details>
 <summary>How do I sign in after payment?</summary>
-<p>Right after payment, @DiTradeApp sends an “Open site” button with a one-time link valid for 10 minutes. Anytime later, you can request a fresh link in the bot via “My access” → “Open site”. Up to 2 devices stay signed in at once.</p>
+<p>Right after payment, @DiTradeApp sends an “Open site” button with a one-time link valid for 10 minutes. Anytime later, you can request a fresh link in the bot via “My access” → “Open site”. Up to 2 devices stay signed in at once. In your account you can link an e-mail and sign in with a link from a letter if Telegram is unavailable.</p>
 </details>
 <details>
 <summary>What is the difference between Site, Telegram group, and the bundle?</summary>
@@ -257,11 +280,27 @@
 <p>This sign-in link has already been used or has expired. It works once and lasts 10 minutes.</p>
 <p>Ask for a new one in the bot: “My access” → “Open site”.</p>
 <a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Open the bot</a>
+<form aria-label="Sign in by e-mail" class="tm-mail" data-signin novalidate>
+<p class="tm-mail-lead">No access to Telegram? Sign in with the e-mail you linked in your account.</p>
+<div class="subscribe-row">
+<input aria-label="E-mail" autocomplete="email" class="order-input subscribe-input" inputmode="email" maxlength="254" placeholder="you@example.com" type="email"/>
+<button class="btn" type="submit">Send me a link</button>
+</div>
+<p class="subscribe-status" data-mail-status role="status"></p>
+</form>
 </div>
 <div class="tm-on-replaced">
 <p>This sign-in is closed: your subscription was used to sign in on other devices. Two sign-ins work at a time, and a new one closes the oldest.</p>
 <p>To sign in here again, ask for a link in the bot: “My access” → “Open site”.</p>
 <a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Open the bot</a>
+<form aria-label="Sign in by e-mail" class="tm-mail" data-signin novalidate>
+<p class="tm-mail-lead">No access to Telegram? Sign in with the e-mail you linked in your account.</p>
+<div class="subscribe-row">
+<input aria-label="E-mail" autocomplete="email" class="order-input subscribe-input" inputmode="email" maxlength="254" placeholder="you@example.com" type="email"/>
+<button class="btn" type="submit">Send me a link</button>
+</div>
+<p class="subscribe-status" data-mail-status role="status"></p>
+</form>
 </div>
 <div class="tm-on-down">
 <p>Could not check the subscription. Try again in a minute.</p>
@@ -273,6 +312,6 @@
 <span class="footer-tagline"><a href="/en/offer/">Offer &amp; details</a> · <a href="/en/privacy/">Privacy policy</a> · <a href="mailto:denis.davydov@investrolog.pro">denis.davydov@investrolog.pro</a> · <a href="tel:+79781233686">+7 978 123-36-86</a></span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=10"></script>
+<script src="/js/terminal.js?v=11"></script>
 </body>
 </html>
