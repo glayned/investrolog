@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-07",
-  "captured_at": "2026-12-07T03:45:57Z",
+  "captured_at": "2026-12-07T04:05:55Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -21,7 +21,7 @@
     },
     "levels": {
       "votes": true,
-      "report_date": "2026-12-06"
+      "report_date": "2026-12-07"
     },
     "moex": {
       "votes": false,
@@ -204,11 +204,8 @@
           }
         },
         "flow": {
-          "signal": 0,
-          "metric": {
-            "ru": "тихо",
-            "en": "quiet"
-          }
+          "signal": 1,
+          "metric": "×3.5"
         },
         "levels": {
           "signal": 1,
@@ -217,8 +214,8 @@
         "moex": {
           "level": 1,
           "metric": {
-            "ru": "ЮЛ p22",
-            "en": "INST p22"
+            "ru": "ЮЛ p19",
+            "en": "INST p19"
           }
         },
         "vol": {
@@ -227,9 +224,9 @@
         }
       },
       "consensus": {
-        "bull": 2,
+        "bull": 3,
         "bear": 0,
-        "lead": 2,
+        "lead": 3,
         "total": 5,
         "dir": "bull",
         "aligned": false
@@ -259,8 +256,8 @@
         "moex": {
           "level": 0,
           "metric": {
-            "ru": "ЮЛ p44",
-            "en": "INST p44"
+            "ru": "ЮЛ p58",
+            "en": "INST p58"
           }
         },
         "vol": {
