@@ -2,9 +2,9 @@
   "schema": 1,
   "layer": "vix",
   "source": "VIX Term Structure",
-  "report_date": "2026-12-06",
-  "valid_until": "2026-12-10",
+  "report_date": "2026-12-07",
+  "valid_until": "2026-12-11",
   "regime": "stress",
   "curve": "spot_stress",
-  "vix_percentile": 74
+  "vix_percentile": 79
 }

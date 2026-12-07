@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-07",
-  "captured_at": "2026-12-07T21:26:14Z",
+  "captured_at": "2026-12-07T21:46:13Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -33,10 +33,10 @@
     }
   },
   "regime": {
-    "report_date": "2026-12-06",
+    "report_date": "2026-12-07",
     "regime": "stress",
     "curve": "spot_stress",
-    "vix_percentile": 74
+    "vix_percentile": 79
   },
   "markets": {
     "NG": {
@@ -203,10 +203,7 @@
         },
         "levels": {
           "signal": 0,
-          "metric": {
-            "ru": "у VWAP",
-            "en": "at VWAP"
-          }
+          "metric": "< VWAP"
         },
         "moex": {
           "level": 1,
