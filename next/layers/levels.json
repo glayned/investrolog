@@ -2,12 +2,12 @@
   "schema": 1,
   "layer": "levels",
   "source": "Market Desk",
-  "report_date": "2026-12-05",
-  "valid_until": "2026-12-08",
+  "report_date": "2026-12-06",
+  "valid_until": "2026-12-09",
   "cells": {
     "NG": {
       "signal": 0,
-      "metric": "> VWAP",
+      "metric": "< VWAP",
       "note": {
         "ru": "Направленного внутридневного режима нет: рынок в диапазоне или сигналы расходятся.",
         "en": "No directional intraday regime: the market is ranging or the signals disagree."
