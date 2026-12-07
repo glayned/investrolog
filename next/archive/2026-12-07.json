@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-07",
-  "captured_at": "2026-12-07T11:46:24Z",
+  "captured_at": "2026-12-07T12:26:13Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -52,8 +52,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "медведи 57%",
-            "en": "bears 57%"
+            "ru": "быки 58%",
+            "en": "bulls 58%"
           }
         },
         "flow": {
@@ -96,11 +96,7 @@
           "metric": "RR p20"
         },
         "sentiment": {
-          "signal": 0,
-          "metric": {
-            "ru": "быки 62%",
-            "en": "bulls 62%"
-          }
+          "signal": 0
         },
         "flow": {
           "signal": 0,
