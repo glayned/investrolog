@@ -26,40 +26,34 @@
     },
     "GC": {
       "signal": -1,
-      "metric": "×6.8",
+      "metric": "×7.1",
       "note": {
-        "ru": "Всплесков объёма за сутки: 8, перевес на стороне продажи; крупнейший — ×6.8 к среднему объёму.",
-        "en": "Volume spikes over the last day: 8, the balance favours sellers; the largest was ×6.8 the average volume."
+        "ru": "Всплесков объёма за сутки: 11, перевес на стороне продажи; крупнейший — ×7.1 к среднему объёму.",
+        "en": "Volume spikes over the last day: 11, the balance favours sellers; the largest was ×7.1 the average volume."
       }
     },
     "SI": {
       "signal": 0,
       "metric": "×22.6",
       "note": {
-        "ru": "Всплесков объёма за сутки: 20, перевеса одной стороны нет; крупнейший — ×22.6 к среднему объёму.",
-        "en": "Volume spikes over the last day: 20, neither side dominates; the largest was ×22.6 the average volume."
+        "ru": "Всплесков объёма за сутки: 21, перевеса одной стороны нет; крупнейший — ×22.6 к среднему объёму.",
+        "en": "Volume spikes over the last day: 21, neither side dominates; the largest was ×22.6 the average volume."
       }
     },
     "CC": {
       "signal": 0,
-      "metric": {
-        "ru": "тихо",
-        "en": "quiet"
-      },
+      "metric": "×5.3",
       "note": {
-        "ru": "За сутки всплесков объёма не было.",
-        "en": "No volume spikes over the last day."
+        "ru": "Всплесков объёма за сутки: 1, перевеса одной стороны нет; крупнейший — ×5.3 к среднему объёму.",
+        "en": "Volume spikes over the last day: 1, neither side dominates; the largest was ×5.3 the average volume."
       }
     },
     "KC": {
       "signal": 0,
-      "metric": {
-        "ru": "тихо",
-        "en": "quiet"
-      },
+      "metric": "×4.7",
       "note": {
-        "ru": "За сутки всплесков объёма не было.",
-        "en": "No volume spikes over the last day."
+        "ru": "Всплесков объёма за сутки: 2, перевеса одной стороны нет; крупнейший — ×4.7 к среднему объёму.",
+        "en": "Volume spikes over the last day: 2, neither side dominates; the largest was ×4.7 the average volume."
       }
     }
   }
