@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-08",
-  "captured_at": "2026-12-08T00:06:20Z",
+  "captured_at": "2026-12-08T00:26:06Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -188,7 +188,11 @@
           "metric": "RR p36"
         },
         "sentiment": {
-          "signal": 0
+          "signal": 0,
+          "metric": {
+            "ru": "быки 56%",
+            "en": "bulls 56%"
+          }
         },
         "flow": {
           "signal": 0,
