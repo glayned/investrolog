@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-08",
-  "captured_at": "2026-12-08T04:05:53Z",
+  "captured_at": "2026-12-08T04:26:14Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -13,7 +13,7 @@
     },
     "sentiment": {
       "votes": true,
-      "report_date": "2026-12-07"
+      "report_date": "2026-12-08"
     },
     "flow": {
       "votes": true,
@@ -25,7 +25,7 @@
     },
     "moex": {
       "votes": false,
-      "report_date": "2026-12-04"
+      "report_date": "2026-12-07"
     },
     "vol": {
       "votes": false,
@@ -52,8 +52,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "быки 54%",
-            "en": "bulls 54%"
+            "ru": "быки 59%",
+            "en": "bulls 59%"
           }
         },
         "flow": {
@@ -67,8 +67,8 @@
         "moex": {
           "level": 0,
           "metric": {
-            "ru": "ЮЛ p45",
-            "en": "INST p45"
+            "ru": "ЮЛ p26",
+            "en": "INST p26"
           }
         },
         "vol": {
@@ -98,8 +98,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "быки 60%",
-            "en": "bulls 60%"
+            "ru": "быки 52%",
+            "en": "bulls 52%"
           }
         },
         "flow": {
@@ -113,8 +113,8 @@
         "moex": {
           "level": 0,
           "metric": {
-            "ru": "ЮЛ p36",
-            "en": "INST p36"
+            "ru": "ЮЛ p39",
+            "en": "INST p39"
           }
         },
         "vol": {
@@ -144,8 +144,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "быки 60%",
-            "en": "bulls 60%"
+            "ru": "быки 59%",
+            "en": "bulls 59%"
           }
         },
         "flow": {
@@ -159,8 +159,8 @@
         "moex": {
           "level": 2,
           "metric": {
-            "ru": "ЮЛ p99",
-            "en": "INST p99"
+            "ru": "ЮЛ p98",
+            "en": "INST p98"
           }
         },
         "vol": {
@@ -190,8 +190,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "быки 64%",
-            "en": "bulls 64%"
+            "ru": "быки 60%",
+            "en": "bulls 60%"
           }
         },
         "flow": {
@@ -284,8 +284,8 @@
         "moex": {
           "level": 0,
           "metric": {
-            "ru": "ЮЛ p50",
-            "en": "INST p50"
+            "ru": "ЮЛ p59",
+            "en": "INST p59"
           }
         },
         "vol": {
