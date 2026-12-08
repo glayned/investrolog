@@ -2,8 +2,8 @@
   "schema": 1,
   "layer": "calendar",
   "source": "InvestroLog Calendar",
-  "report_date": "2026-12-07",
-  "valid_until": "2026-12-15",
+  "report_date": "2026-12-08",
+  "valid_until": "2026-12-16",
   "events": [
     {
       "title": {
