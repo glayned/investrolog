@@ -220,15 +220,19 @@ def finish(bucket, iam, order_id, now, send, session_secret, shared_secret):
         owner = record.get("owner") or owner_for_paid(bucket, session_secret, ident, now)
         record["owner"] = owner
         bucket.put(path, record)
-        if bot({**data, "claim": owner}, status=True)["status"] != "paid":
-            raise RuntimeError("checkout grant not completed")
         mailbox = bucket.get(mail_path) if age < MAIL_TTL else None
         address = crypt(iam, order_id, mailbox["ciphertext"], decrypt=True) if mailbox else None
         if address and terminal._address(session_secret, address) != ident:
             raise RuntimeError("checkout address mismatch")
         reverse = f"accounts/{terminal._owner(session_secret, owner)}.json"
+        claim = {**data, "claim": owner}
         if terminal.is_site_account(owner):
             hint = terminal._hint(address) if address else (bucket.get(reverse) or {}).get("hint")
+            if hint:
+                claim["hint"] = hint  # the bot's admin tells website accounts apart by it
+        if bot(claim, status=True)["status"] != "paid":
+            raise RuntimeError("checkout grant not completed")
+        if terminal.is_site_account(owner):
             bucket.put(reverse, {"email": ident, "hint": hint, "linked_at": sub._stamp(now)})
         canonical = bucket.get(f"accounts/email/{ident}.json") or {}
         if (address and canonical.get("account") == owner

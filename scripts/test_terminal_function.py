@@ -100,6 +100,7 @@ class Checkout(unittest.TestCase):
                 if owner is None:
                     owner = data["claim"]
                 self.assertEqual(data["claim"], owner)
+                self.assertEqual(data["hint"], "t•••@example.com")
             return {"status": "paid" if owner else "verified"}
 
         context = SimpleNamespace(token={"access_token": "iam"})
@@ -322,6 +323,17 @@ class Email(unittest.TestCase):
         self.assertIn("https://investrolog.pro/terminal/#bind=", self.letters[0][1])
         self.assertEqual(self.bound(), {"result": "ok", "email": "t•••@mail.ru"})
         self.assertEqual(tf.resume(self.session, NOW, self.bucket, lambda _: ACTIVE, SESSION)["email"], "t•••@mail.ru")
+
+    def test_admin_finds_the_account_by_its_address(self):
+        self.assertEqual(tf.account("trader@mail.ru", self.bucket, SESSION), {"result": "unknown"})
+        self.bound()
+        found = tf.account(" Trader@Mail.RU ", self.bucket, SESSION)
+        self.assertEqual(found["hint"], "t•••@mail.ru")
+        self.assertEqual(tf.resume(self.session, NOW, self.bucket, lambda _: ACTIVE, SESSION)["email"], found["hint"])
+        self.assertEqual(tf.account("other@mail.ru", self.bucket, SESSION), {"result": "unknown"})
+        self.assertEqual(tf.account("not an address", self.bucket, SESSION), {"result": "unknown"})
+        tf.email(self.session, "remove", None, "ru", NOW, self.bucket, self.send, SESSION)
+        self.assertEqual(tf.account("trader@mail.ru", self.bucket, SESSION), {"result": "unknown"})
 
     def test_letter_signs_in_like_the_bot(self):
         self.bound()
@@ -695,6 +707,25 @@ class Handler(unittest.TestCase):
         self.assertEqual(self.call("pay", "{}")[0], 404)
         self.assertEqual(self.call("login", "not json")[0], 400)
         self.assertEqual(self.call("login", "[]")[0], 400)
+
+    def test_account_lookup_is_for_the_bot_only(self):
+        env = {"SITE_SHARED_SECRET": SHARED, "SESSION_SECRET": SESSION, "SUBSCRIBERS_BUCKET": "test"}
+        event = {"httpMethod": "POST", "queryStringParameters": {"action": "account"},
+                 "headers": {"X-Site-Checkout-Secret": "wrong"}, "body": json.dumps({"email": "a@b.ru"})}
+        with mock.patch.object(sub, "Bucket") as bucket:
+            for secret in (None, "checkout"):
+                with mock.patch.dict(os.environ, env):
+                    os.environ.pop("SITE_CHECKOUT_SECRET", None)
+                    if secret:
+                        os.environ["SITE_CHECKOUT_SECRET"] = secret
+                    self.assertEqual(tf.handler(event, None)["statusCode"], 403)
+                    self.assertEqual(tf.handler({**event, "headers": {}}, None)["statusCode"], 403)
+            bucket.assert_not_called()
+            bucket.return_value = FakeBucket()
+            event["headers"] = {"x-site-checkout-secret": "checkout"}
+            with mock.patch.dict(os.environ, {**env, "SITE_CHECKOUT_SECRET": "checkout"}):
+                answer = tf.handler(event, SimpleNamespace(token={"access_token": "iam"}))
+            self.assertEqual(json.loads(answer["body"]), {"ok": True, "result": "unknown"})
 
     def test_cors_for_the_site_only(self):
         self.assertEqual(self.call("x", "", method="OPTIONS")[2]["Access-Control-Allow-Origin"],
