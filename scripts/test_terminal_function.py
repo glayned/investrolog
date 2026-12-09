@@ -180,6 +180,32 @@ class Checkout(unittest.TestCase):
                 self.assertEqual(self.bucket.get(tc.ORDERS + order + ".json"), {"status": "link"})
                 send.assert_called_once()
 
+    def test_guest_telegram_link_is_shown_while_the_letter_is_retried(self):
+        now = dt.datetime.now(dt.timezone.utc)
+        with mock.patch.object(tc, "crypt", return_value="ciphertext"), \
+                mock.patch.dict(os.environ, {"SITE_CHECKOUT_TELEGRAM": "1"}), \
+                mock.patch.object(tc, "bot", return_value={"url": "https://pay.example"}) as bot:
+            self.start(now, tariff="m1")
+        order = bot.call_args.args[0]["order_id"]
+        path = tc.ORDERS + order + ".json"
+        with mock.patch.object(tc, "crypt", return_value="trader@example.com"), \
+                mock.patch.object(tc, "bot", return_value={"status": "verified"}):
+            with self.assertRaises(OSError):
+                tc.finish(self.bucket, "iam", order, now, mock.Mock(side_effect=OSError), SESSION, SHARED)
+            self.assertEqual(self.bucket.get(path)["status"], "link")
+            self.assertIsNotNone(self.bucket.get(tc.QUEUE + order + ".json"))
+            send = mock.Mock()
+            tc.finish(self.bucket, "iam", order, now + dt.timedelta(minutes=3), send, SESSION, SHARED)
+            send.assert_called_once()
+        self.assertEqual(self.bucket.get(path), {"status": "link"})
+        self.assertIsNone(self.bucket.get(tc.QUEUE + order + ".json"))
+
+    def test_guest_telegram_order_opened_in_the_bot_before_the_letter_sends_nothing(self):
+        order, send, claims = self.telegram_order(lambda data, *, status: {"status": "paid"})
+        self.assertEqual(claims, [None])
+        self.assertEqual(self.bucket.get(tc.ORDERS + order + ".json"), {"status": "paid"})
+        send.assert_not_called()
+
     def test_paid_allocation_reuses_existing_account_and_concurrent_winner(self):
         path = f"accounts/email/{self.ident}.json"
         self.bucket.put(path, {"account": 42})

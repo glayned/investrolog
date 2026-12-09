@@ -406,7 +406,7 @@
     var CHECKOUT = {
         pending: ['Проверяем оплату. Если вы закроете эту страницу, письмо со ссылкой всё равно придёт на почту.', 'Checking payment. If you paid by email, the letter with your link will arrive even if you close this page.'],
         link: ['Оплата получена. Остался один шаг: откройте бота, он включит подписку на вашем аккаунте Telegram и пришлёт приглашение. Эта же ссылка отправлена на почту.', 'Payment received. One step left: open the bot, it activates the subscription on your Telegram account and sends the invite. The same link was sent to your email.'],
-        paid: ['Оплата получена. Если покупали по e-mail, проверьте почту.', 'Payment received. If you bought by email, check your inbox.'],
+        paid: ['Оплата получена. Для «Сайта» ссылка для входа придёт на почту, подписку Telegram подтвердит бот @DiTradeApp.', 'Payment received. For Website access the sign-in link arrives by email; a Telegram subscription is confirmed by the @DiTradeApp bot.'],
         expired: ['Счёт истёк. Если деньги списались, обратитесь в поддержку.', 'The invoice expired. If you were charged, contact support.'],
         unknown: ['Этот заказ не найден.', 'This order was not found.'],
         closed: ['Этот счёт закрыт. Выберите срок и создайте новый.', 'This invoice is closed. Select a period and create a new one.'],

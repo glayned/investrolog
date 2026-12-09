@@ -169,7 +169,7 @@ def finish(bucket, iam, order_id, now, send, session_secret, shared_secret):
     path = f"{ORDERS}{order_id}.json"
     record, etag = bucket.read(path)
     queue = f"{QUEUE}{order_id}.json"
-    if not record or record["status"] in ("paid", "link"):
+    if not record or record["status"] == "paid" or "created" not in record:
         bucket.delete(queue)
         return
     if record.get("lease", 0) > now.timestamp():
@@ -195,8 +195,8 @@ def finish(bucket, iam, order_id, now, send, session_secret, shared_secret):
         # already signs in to, or the one that opens the order's link in the bot.
         ident = record["email"]
         owner = (bucket.get(f"accounts/email/{ident}.json") or {}).get("account")
-        granted = False
-        if owner and not terminal.is_site_account(owner):
+        granted = status == "paid"  # already opened in the bot
+        if not granted and owner and not terminal.is_site_account(owner):
             try:
                 granted = bot({**data, "claim": owner}, status=True)["status"] == "paid"
             except urllib.error.HTTPError as error:
@@ -204,6 +204,8 @@ def finish(bucket, iam, order_id, now, send, session_secret, shared_secret):
                     raise
         mailbox = bucket.get(mail_path) if age < MAIL_TTL else None
         if not granted and mailbox:
+            # The page shows the bot link at once; the letter may still be retried.
+            bucket.put(path, {**record, "status": "link"})
             address = crypt(iam, order_id, mailbox["ciphertext"], decrypt=True)
             if terminal._address(session_secret, address) != ident:
                 raise RuntimeError("checkout address mismatch")
