@@ -48,7 +48,7 @@ one. The key is shown once and is not stored. The agent's requests are counted
 apart from the pages', in `usage/<date>/agent-<hash>.json`.
 
 An account is the number subscriptions are kept under in the bot. Today it is
-the Telegram id; numbers from 2**60 are left for accounts opened on the site
+the Telegram id; numbers from 2**52 up to 2**53 are used for accounts opened on the site
 without Telegram, so a session, a key and an address never need to know which
 kind they belong to. An account has at most one e-mail address, for signing in
 without Telegram. `email` with `do: "set"` sends a letter to the address
@@ -329,11 +329,18 @@ def linked(bucket, secret, user_id):
     return (bucket.get(f"accounts/{_owner(secret, user_id)}.json") or {}).get("hint")
 
 
+def is_site_account(user_id):
+    return (1 << 52) <= user_id < (1 << 53)
+
+
 def _unlink(bucket, secret, user_id):
     place = f"accounts/{_owner(secret, user_id)}.json"
     kept = bucket.get(place) or {}
     if kept.get("email"):
-        bucket.delete(f"accounts/email/{kept['email']}.json")
+        path = f"accounts/email/{kept['email']}.json"
+        current, etag = bucket.read(path)
+        if (current or {}).get("account") == user_id:
+            bucket.replace(path, {}, etag)
         bucket.put(place, {})
 
 
@@ -343,6 +350,8 @@ def email(token, do, address, lang, now, bucket, send, session_secret):
     user_id, refused = _visitor(token, now, bucket, session_secret)
     if refused:
         return refused
+    if is_site_account(user_id) and do in ("remove", "set"):
+        return {"result": "protected", "email": linked(bucket, session_secret, user_id)}
     if do == "remove":
         _unlink(bucket, session_secret, user_id)
     elif do == "set":
@@ -379,11 +388,20 @@ def bind(token, now, bucket, session_secret):
     asked = bucket.get(f"limits/binds/{ident}.json") or {}
     if asked.get("account") != user_id:
         return {"result": "expired"}
-    was = (bucket.get(f"accounts/email/{ident}.json") or {}).get("account")
+    if is_site_account(user_id):
+        return {"result": "protected"}
+    path = f"accounts/email/{ident}.json"
+    previous, etag = bucket.read(path)
+    was = (previous or {}).get("account")
+    if was is not None and is_site_account(was):
+        return {"result": "protected"}
+    if not bucket.replace(path, {"account": user_id, "linked_at": sub._stamp(now)}, etag):
+        return {"result": "expired"}
     if was is not None and was != user_id:
         bucket.put(f"accounts/{_owner(session_secret, was)}.json", {})
-    _unlink(bucket, session_secret, user_id)
-    bucket.put(f"accounts/email/{ident}.json", {"account": user_id, "linked_at": sub._stamp(now)})
+    old = bucket.get(f"accounts/{_owner(session_secret, user_id)}.json") or {}
+    if old.get("email") != ident:
+        _unlink(bucket, session_secret, user_id)
     bucket.put(f"accounts/{_owner(session_secret, user_id)}.json",
                {"email": ident, "hint": asked.get("hint"), "linked_at": sub._stamp(now)})
     bucket.delete(f"limits/binds/{ident}.json")
@@ -501,7 +519,8 @@ def agent(token, do, now, bucket, subscriptions, session_secret):
     return answer
 
 
-ACTIONS = ("login", "session", "options", "logout", "agent", "email", "bind", "signin")
+ACTIONS = ("login", "session", "options", "logout", "agent", "email", "bind", "signin",
+           "checkout-config", "checkout-start", "checkout-status")
 
 
 def handler(event, context):
@@ -515,6 +534,8 @@ def handler(event, context):
         return sub._answer(404, {"ok": False, "error": "unknown"}, origin)
     try:
         raw = event.get("body") or ""
+        if action.startswith("checkout-") and len(raw) > 4096:
+            raise ValueError
         if event.get("isBase64Encoded"):
             raw = base64.b64decode(raw).decode("utf-8")
         payload = json.loads(raw)
@@ -538,7 +559,10 @@ def handler(event, context):
 
     try:
         bucket = sub.Bucket(os.environ["SUBSCRIBERS_BUCKET"], context.token["access_token"])
-        if action == "email":
+        if action.startswith("checkout-"):
+            import terminal_checkout
+            answer = terminal_checkout.public(action, payload, source, lang, now, bucket, context)
+        elif action == "email":
             answer = email(payload.get("session", ""), payload.get("do"), payload.get("email"), lang, now,
                            bucket, send, session_secret)
         elif action == "bind":
@@ -561,4 +585,7 @@ def handler(event, context):
         # No Telegram id in the log: only the kind of failure.
         print(f"{action} failed: {type(error).__name__}")
         return sub._answer(502, {"ok": False, "error": "unavailable"}, origin)
-    return sub._answer(200, {"ok": True, **answer}, origin)
+    result = sub._answer(200, {"ok": True, **answer}, origin)
+    if action.startswith("checkout-"):
+        result["headers"]["Cache-Control"] = "no-store"
+    return result

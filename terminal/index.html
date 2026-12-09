@@ -306,12 +306,31 @@
 <p>Не удалось проверить подписку. Попробуйте ещё раз через минуту.</p>
 <button class="btn" data-retry type="button">Повторить</button>
 </div>
+<section id="web-checkout" data-checkout hidden>
+<h2>Оплата на сайте</h2>
+<p data-checkout-status role="status"></p>
+<form class="tm-mail" data-checkout-form hidden>
+<label data-checkout-mail>Ваш e-mail для входа
+<input class="order-input" type="email" autocomplete="email" maxlength="254" required/>
+</label>
+<label>Тариф <select name="product">
+<option value="s">Сайт</option><option value="m">Telegram</option><option value="b">Сайт + Telegram</option>
+</select></label>
+<label>Срок <select name="period">
+<option value="1">30 дней</option><option value="3">90 дней</option>
+<option value="6">180 дней</option><option value="12">365 дней</option>
+</select></label>
+<button class="btn" type="submit">Оплатить</button>
+<p>Продолжая, вы принимаете <a href="/offer/">оферту</a>. <a href="/privacy/">Политика данных</a>.</p>
+<p data-checkout-bot><a href="https://t.me/DiTradeApp" rel="noopener noreferrer">Telegram и бандл — в боте</a>.</p>
+</form>
+</section>
 </main>
 <footer>
 <span>© 2026 InvestroLog × DataMatrix · ИНН 774332568101</span>
 <span class="footer-tagline"><a href="/offer/">Оферта и реквизиты</a> · <a href="/privacy/">Политика данных</a> · <a href="mailto:denis.davydov@investrolog.pro">denis.davydov@investrolog.pro</a> · <a href="tel:+79781233686">+7 978 123-36-86</a></span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=11"></script>
+<script src="/js/terminal.js?v=13"></script>
 </body>
 </html>

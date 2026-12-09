@@ -23,6 +23,15 @@ class FakeBucket:
         self.puts += 1
         self.objects[key] = json.dumps(value)
 
+    def read(self, key):
+        return self.get(key), self.objects.get(key)
+
+    def replace(self, key, value, etag):
+        if self.objects.get(key) != etag:
+            return False
+        self.put(key, value)
+        return True
+
     def delete(self, key):
         del self.objects[key]
 

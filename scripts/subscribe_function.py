@@ -169,20 +169,35 @@ class Bucket:
         self.headers = {"X-YaCloud-SubjectToken": iam_token}
 
     def get(self, key):
+        return self.read(key)[0]
+
+    def read(self, key):
         request = urllib.request.Request(self.base + key, headers=self.headers)
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT_SEC) as response:
-                return json.loads(response.read())
+                return json.loads(response.read()), getattr(response, "headers", {}).get("ETag")
         except urllib.error.HTTPError as error:
             if error.code == 404:
-                return None
+                return None, None
             raise
 
     def put(self, key, value):
+        self._put(key, value, {})
+
+    def replace(self, key, value, etag):
+        try:
+            self._put(key, value, {"If-Match": etag} if etag else {"If-None-Match": "*"})
+            return True
+        except urllib.error.HTTPError as error:
+            if error.code in (409, 412):
+                return False
+            raise
+
+    def _put(self, key, value, condition):
         request = urllib.request.Request(
             self.base + key, method="PUT",
             data=json.dumps(value, ensure_ascii=False).encode("utf-8"),
-            headers={**self.headers, "Content-Type": "application/json"})
+            headers={**self.headers, "Content-Type": "application/json", **condition})
         with urllib.request.urlopen(request, timeout=TIMEOUT_SEC):
             pass
 
@@ -320,6 +335,9 @@ def handler(event, context):
     query = event.get("queryStringParameters") or {}
     action = query.get("action", "")
     origin = _header(event, "origin")
+    import terminal_checkout
+    if terminal_checkout.timer_event(event):
+        return terminal_checkout.tick(context, now)
     if method == "OPTIONS":
         return _answer(204, {}, origin)
     if action == "mcp":

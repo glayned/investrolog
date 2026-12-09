@@ -17,6 +17,7 @@
                 until.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })) : '';
         root.querySelectorAll('[data-until]').forEach(function (el) { el.textContent = text; });
         root.setAttribute('data-state', state);
+        checkoutViewer(state === 'ok' || state === 'ended' ? stored() : '');
     }
 
     function stored(value) {
@@ -150,7 +151,8 @@
         down: ['Не получилось. Попробуйте ещё раз через минуту.', 'It did not work. Try again in a minute.'],
         bound: ['Адрес привязан: теперь на сайт можно войти по письму.', 'Address linked: you can now sign in by letter.'],
         stale: ['Ссылка из письма устарела. Запросите новую в кабинете.', 'The link from the letter has expired. Ask for a new one in your account.'],
-        removed: ['Адрес отвязан.', 'Address unlinked.']
+        removed: ['Адрес отвязан.', 'Address unlinked.'],
+        protected: ['Этот адрес нужен для входа. Его нельзя отвязать.', 'This address is required for sign-in and cannot be unlinked.']
     };
     var card = root.querySelector('[data-email]');
 
@@ -215,7 +217,10 @@
             history.replaceState(null, '', location.pathname);
             var notice = root.querySelector('[data-notice]');
             return ask('bind', { token: bind[1] })
-                .then(function (answer) { say(notice, answer.result === 'ok' ? 'bound' : 'stale', answer.result !== 'ok'); })
+                .then(function (answer) {
+                    say(notice, answer.result === 'ok' ? 'bound' :
+                        (answer.result === 'protected' ? 'protected' : 'stale'), answer.result !== 'ok');
+                })
                 .catch(function () { say(notice, 'down', true); })
                 .then(resume);
         }
@@ -310,7 +315,130 @@
                         fmtRub(perMonth) + '/мес · −' + pct + '%';
                 }
             }
-            if (ctaEl) ctaEl.setAttribute('href', 'https://t.me/DiTradeApp?start=buy_' + code);
+            if (ctaEl) {
+                var web = checkoutEnabled && key === 'site';
+                ctaEl.setAttribute('href', web ? '#web-checkout' : 'https://t.me/DiTradeApp?start=buy_' + code);
+                if (web) ctaEl.removeAttribute('target');
+            }
+        });
+    }
+
+    var checkoutBox = root.querySelector('[data-checkout]');
+    var checkoutForm = checkoutBox && checkoutBox.querySelector('form');
+    var checkoutEnabled = false;
+    var checkoutSession = '';
+    var checkoutNonce;
+    var checkoutSelection;
+    var checkoutOrder = /^#checkout=([a-f0-9]{32})$/.exec(location.hash);
+    if (checkoutOrder) {
+        checkoutOrder = checkoutOrder[1];
+        history.replaceState(null, '', location.pathname);
+        try { sessionStorage.setItem('ms-terminal-order', checkoutOrder); } catch (e) {}
+    } else {
+        try { checkoutOrder = sessionStorage.getItem('ms-terminal-order'); } catch (e) {}
+    }
+
+    function checkoutViewer(session) {
+        if (!checkoutForm) return;
+        checkoutSession = session || '';
+        var id = Number(checkoutSession.split('.')[1]);
+        var telegram = id > 0 && id < Math.pow(2, 52);
+        var mailLabel = checkoutForm.querySelector('[data-checkout-mail]');
+        mailLabel.hidden = !!checkoutSession;
+        mailLabel.querySelector('input').required = !checkoutSession;
+        checkoutForm.querySelector('[data-checkout-bot]').hidden = telegram;
+        root.querySelectorAll('[data-email-remove], [data-email-set]').forEach(function (element) {
+            element.hidden = !!checkoutSession && !telegram;
+        });
+        var products = checkoutForm.elements.product;
+        Array.prototype.forEach.call(products.options, function (option) {
+            option.disabled = option.value !== 's' && !telegram;
+        });
+        if (!telegram) products.value = 's';
+        checkoutPrice();
+    }
+
+    function checkoutPrice() {
+        var products = { s: 'site', m: 'tg', b: 'bundle' };
+        var plan = PLANS[products[checkoutForm.elements.product.value]][checkoutForm.elements.period.value];
+        checkoutForm.querySelector('button').textContent =
+            (document.documentElement.lang === 'en' ? 'Pay ' : 'Оплатить ') + fmtRub(plan[1]);
+    }
+
+    var CHECKOUT = {
+        pending: ['Проверяем оплату. Если вы закрыли эту страницу, ссылка для входа всё равно придёт на почту.', 'Checking payment. If you paid by email, your sign-in link will arrive even if you close this page.'],
+        paid: ['Оплата получена. Если покупали по e-mail, проверьте почту.', 'Payment received. If you bought by email, check your inbox.'],
+        expired: ['Счёт истёк. Если деньги списались, обратитесь в поддержку.', 'The invoice expired. If you were charged, contact support.'],
+        unknown: ['Этот заказ не найден.', 'This order was not found.'],
+        closed: ['Этот счёт закрыт. Выберите срок и создайте новый.', 'This invoice is closed. Select a period and create a new one.'],
+        signin: ['Сеанс истёк. Войдите снова.', 'Your session expired. Sign in again.'],
+        telegram: ['Для этого тарифа нужен аккаунт Telegram.', 'This plan requires a Telegram account.']
+    };
+
+    function checkoutMessage(state) {
+        var words = CHECKOUT[state];
+        var element = checkoutBox.querySelector('[data-checkout-status]');
+        if (words) element.textContent = words[document.documentElement.lang === 'en' ? 1 : 0];
+        else say(element, SAID[state] ? state : 'down', true);
+    }
+
+    function pollCheckout(attempt) {
+        ask('checkout-status', { order: checkoutOrder }).then(function (answer) {
+            checkoutMessage(answer.result);
+            if (answer.result === 'pending' && attempt < 60) {
+                window.setTimeout(function () { pollCheckout(attempt + 1); }, 5000);
+            } else if (answer.result !== 'pending') {
+                try { sessionStorage.removeItem('ms-terminal-order'); } catch (e) {}
+            }
+        }).catch(function () {
+            checkoutMessage('down');
+            if (attempt < 60) window.setTimeout(function () { pollCheckout(attempt + 1); }, 10000);
+        });
+    }
+
+    if (checkoutForm) {
+        if (checkoutOrder) {
+            checkoutBox.hidden = false;
+            checkoutMessage('pending');
+            pollCheckout(0);
+        }
+        ask('checkout-config', {}).then(function (answer) {
+            if (answer.enabled !== true) return;
+            checkoutEnabled = true;
+            checkoutBox.hidden = checkoutForm.hidden = false;
+            var activePeriod = root.querySelector('[data-period][aria-pressed="true"]');
+            setPeriod(activePeriod && activePeriod.getAttribute('data-period'));
+        }).catch(function () {});
+        checkoutForm.addEventListener('change', checkoutPrice);
+        root.addEventListener('click', function (event) {
+            if (!checkoutEnabled || !event.target.closest('[href="#web-checkout"]')) return;
+            var period = root.querySelector('[data-period][aria-pressed="true"]');
+            if (period) checkoutForm.elements.period.value = period.getAttribute('data-period');
+            checkoutPrice();
+        });
+        checkoutForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var button = checkoutForm.querySelector('button');
+            if (button.disabled) return;
+            var email = checkoutForm.querySelector('input').value.trim();
+            var tariff = checkoutForm.elements.product.value + checkoutForm.elements.period.value;
+            var selection = [checkoutSession, email, tariff].join(':');
+            if (selection !== checkoutSelection) {
+                checkoutSelection = selection;
+                checkoutNonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (n) {
+                    return ('0' + n.toString(16)).slice(-2);
+                }).join('');
+            }
+            button.disabled = true;
+            ask('checkout-start', { session: checkoutSession, email: checkoutSession ? '' : email,
+                tariff: tariff, nonce: checkoutNonce, lang: document.documentElement.lang }).then(function (answer) {
+                if (answer.result === 'redirect' && /^https:\/\//.test(answer.url)) {
+                    location.assign(answer.url);
+                    return;
+                }
+                if (answer.result === 'closed') checkoutSelection = null;
+                checkoutMessage(answer.result);
+            }).catch(function () { checkoutMessage('down'); }).then(function () { button.disabled = false; });
         });
     }
 
