@@ -306,12 +306,31 @@
 <p>Could not check the subscription. Try again in a minute.</p>
 <button class="btn" data-retry type="button">Retry</button>
 </div>
+<section id="web-checkout" data-checkout hidden>
+<h2>Pay on the website</h2>
+<p data-checkout-status role="status"></p>
+<form class="tm-mail" data-checkout-form hidden>
+<label data-checkout-mail>Your sign-in email
+<input class="order-input" type="email" autocomplete="email" maxlength="254" required/>
+</label>
+<label>Plan <select name="product">
+<option value="s">Website</option><option value="m">Telegram</option><option value="b">Website + Telegram</option>
+</select></label>
+<label>Period <select name="period">
+<option value="1">30 days</option><option value="3">90 days</option>
+<option value="6">180 days</option><option value="12">365 days</option>
+</select></label>
+<button class="btn" type="submit">Pay</button>
+<p>By continuing, you accept the <a href="/en/offer/">terms</a>. <a href="/en/privacy/">Privacy policy</a>.</p>
+<p data-checkout-bot><a href="https://t.me/DiTradeApp" rel="noopener noreferrer">Get Telegram or the bundle in the bot</a>.</p>
+</form>
+</section>
 </main>
 <footer>
 <span>© 2026 InvestroLog × DataMatrix · INN 774332568101</span>
 <span class="footer-tagline"><a href="/en/offer/">Offer &amp; details</a> · <a href="/en/privacy/">Privacy policy</a> · <a href="mailto:denis.davydov@investrolog.pro">denis.davydov@investrolog.pro</a> · <a href="tel:+79781233686">+7 978 123-36-86</a></span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=11"></script>
+<script src="/js/terminal.js?v=12"></script>
 </body>
 </html>

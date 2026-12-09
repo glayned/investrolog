@@ -36,7 +36,8 @@ WAIT_SEC = 180
 # README names the same files.
 FUNCTIONS = {
     "matrix-subscribe": ("d4e10a35209hoff21u3p",
-                         ("subscribe_function.py", "terminal_function.py", "mcp_function.py", "archive_matrix.py")),
+                         ("subscribe_function.py", "terminal_function.py", "terminal_checkout.py",
+                          "mcp_function.py", "archive_matrix.py")),
 }
 # What a new version takes from the current one, besides the code.
 KEPT = ("runtime", "entrypoint", "resources", "executionTimeout", "serviceAccountId", "environment", "secrets",

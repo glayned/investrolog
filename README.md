@@ -81,7 +81,7 @@ confirmations keep a share of the Postbox day) and stops before the function tim
 weekend (the timer ticks on Saturday and on Sunday) sends the rest.
 
 `scripts/terminal_function.py` signs a DiTrade Terminal subscriber in to the private section `/terminal/`
-(`js/terminal.js`). The site sells nothing: the bot (glayned/termbot) hands a subscriber a one-time link, the page
+(`js/terminal.js`). The bot (glayned/termbot) can hand a subscriber a one-time link, and the page
 posts its token to `matrix-subscribe` (`?action=login`, then `?action=session`), which hands these two actions
 to `terminal_function.handler`: the cloud's limit of 12 functions leaves no room for a separate one. The
 function asks the bot's `/site/subscription` what the subscription covers, on every request. Release
@@ -104,8 +104,18 @@ read for calls that do not pass through that gateway. Six tools: `market_state`,
 files of the live site) and `options_overview`, `options_market` (the subscribers' options files, cut down to the
 day's numbers and levels, without the strikes). Every call of a tool asks the bot about the subscription and is
 counted in `usage/<date>/agent-<hash>.json`, 200 a day, apart from the pages' count. Release `matrix-subscribe`
-with four files: `subscribe_function.py`, `terminal_function.py`, `mcp_function.py`, `archive_matrix.py` (the rules of
-the page's consensus). No new settings.
+with `subscribe_function.py`, `terminal_function.py`, `terminal_checkout.py`, `mcp_function.py` and
+`archive_matrix.py` (the rules of the page's consensus).
+
+Website checkout is disabled unless `SITE_CHECKOUT_ENABLED=1`. Before enabling, release termbot with
+the two new API Gateway routes and set the same dedicated `SITE_CHECKOUT_SECRET` on both functions.
+Set `SITE_CHECKOUT_KMS_KEY_ID` to a symmetric key with encrypt/decrypt access for the function service
+account. Set `SITE_CHECKOUT_TIMER_ID` to a Cloud Functions timer (once a minute) targeting
+`matrix-subscribe`; its trigger service account needs function invocation rights. The function's
+service account needs to list/read/write/delete checkout objects in the existing private bucket and
+send through Postbox. Give `checkout/mail/` a 3-day lifecycle as a backstop for failed timer runs;
+do not enable versioning on the bucket without also expiring noncurrent ciphertext versions.
+Leave the flag off on the public version until a controlled end-to-end payment is verified.
 
 `matrix-subscribe` is released by hand from GitHub: Actions → "Release the site function" → Run workflow, on `main`
 (`.github/workflows/release-function.yml`, `scripts/release_function.py`). The new version takes every setting of

@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import subscribe_function as sub
+import terminal_checkout as tc
 import terminal_function as tf
 from test_subscribe_function import FakeBucket
 
@@ -32,6 +33,118 @@ def signed_in(bucket, user_id=42, now=NOW, ident="a" * 16):
     """A session as `login` gives it: signed and written to the subscriber's list."""
     tf.open_session(bucket, SESSION, user_id, now, ident)
     return tf.make_session(SESSION, user_id, now, ident)
+
+
+class Checkout(unittest.TestCase):
+    def setUp(self):
+        self.bucket = FakeBucket()
+        self.payload = {"email": "TRADER@example.com", "tariff": "s1", "nonce": "0" * 32}
+        self.ident = tf._address(SESSION, "trader@example.com")
+
+    def start(self, now=NOW, **changes):
+        return tc.start({**self.payload, **changes}, "192.0.2.1", "en", now, self.bucket,
+                        "iam", SESSION)
+
+    def test_feature_flag_and_unknown_status(self):
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertFalse(tc.public("checkout-config", {}, "", "en", NOW,
+                                       self.bucket, None)["enabled"])
+            self.assertEqual(tc.public("checkout-start", self.payload, "", "en", NOW,
+                                      self.bucket, None), {"result": "disabled"})
+            self.assertEqual(tc.public("checkout-status", {"order": "bad"}, "", "en", NOW,
+                                      self.bucket, None), {"result": "unknown"})
+        self.assertEqual(self.bucket.objects, {})
+
+    def test_guest_retry_uses_same_order_and_only_ciphertext_storage(self):
+        with mock.patch.object(tc, "crypt", return_value="ciphertext") as crypt, \
+                mock.patch.object(tc, "bot", return_value={"url": "https://pay.example"}) as bot:
+            self.assertEqual(self.start(tariff="b1")["result"], "telegram")
+            for _ in range(3):
+                self.assertEqual(self.start(amount=1)["result"], "redirect")
+            self.assertEqual(self.start()["result"], "limit")
+        crypt.assert_called_once()
+        self.assertEqual(bot.call_count, 3)
+        for call in bot.call_args_list:
+            self.assertEqual(call, bot.call_args_list[0])
+        args = bot.call_args.args[0]
+        self.assertEqual(set(args), {"order_id", "account", "tariff", "lang"})
+        self.assertEqual(args["account"], 0)
+        self.assertIn(tc.MAIL + args["order_id"] + ".json", self.bucket.objects)
+        self.assertNotIn("trader@example.com", str(self.bucket.objects))
+        self.assertIsNone(self.bucket.get(f"accounts/email/{self.ident}.json"))
+
+    def test_signed_in_telegram_and_site_only_rules(self):
+        with mock.patch.object(tc, "crypt") as crypt, \
+                mock.patch.object(tc, "bot", return_value={"url": "https://pay.example"}) as bot:
+            self.assertEqual(self.start(session="fake")["result"], "signin")
+            self.assertEqual(self.start(tariff="b1", session=signed_in(self.bucket))["result"], "redirect")
+            self.assertEqual(bot.call_args.args[0]["account"], 42)
+            owner = signed_in(self.bucket, 1 << 52)
+            self.assertEqual(self.start(tariff="m1", session=owner)["result"], "telegram")
+            self.assertEqual(self.start(session=owner)["result"], "redirect")
+        crypt.assert_not_called()
+
+    def test_timer_retries_mail_without_browser_and_never_rebinds_paid_site_owner(self):
+        now = dt.datetime.now(dt.timezone.utc)
+        with mock.patch.object(tc, "crypt", return_value="ciphertext"), \
+                mock.patch.object(tc, "bot", return_value={"url": "https://pay.example"}) as bot:
+            self.start(now)
+        order = bot.call_args.args[0]["order_id"]
+        queue = tc.QUEUE + order + ".json"
+        send = mock.Mock(side_effect=[OSError("mail failed"), None])
+        owner = None
+
+        def backend(data, *, status):
+            nonlocal owner
+            if "claim" in data:
+                if owner is None:
+                    owner = data["claim"]
+                self.assertEqual(data["claim"], owner)
+            return {"status": "paid" if owner else "verified"}
+
+        context = SimpleNamespace(token={"access_token": "iam"})
+        with mock.patch.object(tc, "crypt", return_value="trader@example.com"), \
+                mock.patch.object(tc, "bot", side_effect=backend), \
+                mock.patch.object(tc, "queue_page", return_value=[queue]), \
+                mock.patch.object(sub, "Bucket", return_value=self.bucket), \
+                mock.patch.object(sub, "send_letter", send), \
+                mock.patch.dict(os.environ, {"SUBSCRIBERS_BUCKET": "test", "SESSION_SECRET": SESSION,
+                                             "SITE_SHARED_SECRET": SHARED, "SITE_CHECKOUT_TIMER_ID": "test-timer"}):
+            event = {"messages": [{"event_metadata": {"event_type": tc.TIMER_TYPE},
+                                   "details": {"trigger_id": "test-timer"}}]}
+            self.assertTrue(tc.timer_event(event))
+            self.assertFalse(tc.timer_event({**event, "httpMethod": "POST"}))
+            sub.handler(event, context)
+            self.assertEqual(self.bucket.get(tc.ORDERS + order + ".json")["status"], "pending")
+            tc.tick(context, now + dt.timedelta(minutes=3))
+        self.assertTrue(tf.is_site_account(owner))
+        self.assertEqual(self.bucket.get(tc.ORDERS + order + ".json"), {"status": "paid"})
+        self.assertIsNone(self.bucket.get(tc.MAIL + order + ".json"))
+        self.assertIn(f"/en/terminal/#login=login.{owner}.", send.call_args.args[4])
+        self.assertEqual(send.call_count, 2)
+        session = signed_in(self.bucket, owner)
+        self.assertEqual(tf.email(session, "remove", None, "en", NOW, self.bucket, send, SESSION)["result"],
+                         "protected")
+        self.bucket.put(f"limits/binds/{self.ident}.json", {"account": 42})
+        payload = f"bind.42.{int(NOW.timestamp() + 600)}.{self.ident}"
+        self.assertEqual(tf.bind(f"{payload}.{tf._sign(SESSION, payload)}", NOW, self.bucket, SESSION),
+                         {"result": "protected"})
+
+    def test_paid_allocation_reuses_existing_account_and_concurrent_winner(self):
+        path = f"accounts/email/{self.ident}.json"
+        self.bucket.put(path, {"account": 42})
+        self.assertEqual(tc.owner_for_paid(self.bucket, SESSION, self.ident, NOW), 42)
+        self.bucket.delete(path)
+        replace = self.bucket.replace
+
+        def collide(key, record, etag):
+            if key == path:
+                replace(key, {"account": 51}, etag)
+                return False
+            return replace(key, record, etag)
+
+        with mock.patch.object(self.bucket, "replace", side_effect=collide):
+            self.assertEqual(tc.owner_for_paid(self.bucket, SESSION, self.ident, NOW), 51)
 
 
 class Login(unittest.TestCase):
