@@ -16,7 +16,7 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
-<link href="/css/matrix.css?v=11" rel="stylesheet"/>
+<link href="/css/matrix.css?v=12" rel="stylesheet"/>
 <link href="/css/terminal-showcase.css?v=4" rel="stylesheet"/>
 </head>
 <body>
@@ -87,11 +87,12 @@
 </section>
 </div>
 <div class="tm-on-ended">
-<p class="tm-status"><span class="tm-dot"></span>Терминал · доступ закончился <span data-until></span></p>
-<p class="tm-ended-bot">Продлите подписку в боте @DiTradeApp и откройте сайт заново из раздела «Мой доступ».</p>
-<p class="tm-ended-web">Продлите подписку здесь: карта, СБП, T-Pay. После оплаты доступ откроется автоматически.</p>
-<a class="btn tms-btn-primary" data-renew href="#web-checkout">Продлить на сайте</a>
-<a class="btn tm-renew-bot" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Продлить в боте</a>
+<p class="tm-status"><span class="tm-dot"></span><span class="tm-was">Терминал · доступ закончился <span data-until></span></span><span class="tm-never">Закрытый раздел · подписки на сайт нет</span></p>
+<p class="tm-never">Закрытый раздел оплачивается отдельно от Telegram-группы: тариф «Сайт» или «Сайт + Telegram».</p>
+<p class="tm-ended-bot tm-was">Продлите подписку в боте @DiTradeApp и откройте сайт заново из раздела «Мой доступ».</p>
+<p class="tm-ended-web tm-was">Продлите подписку здесь: карта, СБП, T-Pay. После оплаты доступ откроется автоматически.</p>
+<a class="btn tms-btn-primary" data-renew href="#web-checkout"><span class="tm-was">Продлить</span><span class="tm-never">Оплатить</span> на сайте</a>
+<a class="btn tm-renew-bot" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank"><span class="tm-was">Продлить</span><span class="tm-never">Оплатить</span> в боте</a>
 <button class="btn tm-quiet" data-logout type="button">Выйти</button>
 </div>
 <section class="tm-agent tm-email" data-email="none">
@@ -245,7 +246,7 @@
 <ul class="tms-list">
 <li>Рабочая среда DiTrade <span class="tms-diamond" aria-hidden="true">◆</span> Terminal</li>
 <li>Закрытое сообщество трейдеров</li>
-<li>Доступ к сайту для учатников сообщества сохраняется</li>
+<li class="tms-list-muted">Без закрытого раздела сайта</li>
 </ul>
 <a class="btn" data-plan-cta href="https://t.me/DiTradeApp?start=buy_m1" rel="noopener noreferrer" target="_blank">Подключить Telegram</a>
 <a class="tms-plan-alt" data-plan-alt hidden href="https://t.me/DiTradeApp?start=buy_m1" rel="noopener noreferrer" target="_blank">или оплатить в Telegram</a>
@@ -349,6 +350,6 @@
 <span class="footer-tagline"><a href="/offer/">Оферта и реквизиты</a> · <a href="/privacy/">Политика данных</a> · <a href="mailto:denis.davydov@investrolog.pro">denis.davydov@investrolog.pro</a> · <a href="tel:+79781233686">+7 978 123-36-86</a></span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=16"></script>
+<script src="/js/terminal.js?v=17"></script>
 </body>
 </html>

@@ -16,7 +16,7 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
-<link href="/css/matrix.css?v=11" rel="stylesheet"/>
+<link href="/css/matrix.css?v=12" rel="stylesheet"/>
 <link href="/css/terminal-showcase.css?v=4" rel="stylesheet"/>
 </head>
 <body>
@@ -87,11 +87,12 @@
 </section>
 </div>
 <div class="tm-on-ended">
-<p class="tm-status"><span class="tm-dot"></span>Terminal · access ended <span data-until></span></p>
-<p class="tm-ended-bot">Renew the subscription in the @DiTradeApp bot and open the site again from “My access”.</p>
-<p class="tm-ended-web">Renew the subscription here: card, SBP, T-Pay. Access opens automatically after payment.</p>
-<a class="btn tms-btn-primary" data-renew href="#web-checkout">Renew on the site</a>
-<a class="btn tm-renew-bot" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Renew in the bot</a>
+<p class="tm-status"><span class="tm-dot"></span><span class="tm-was">Terminal · access ended <span data-until></span></span><span class="tm-never">Private section · no site subscription</span></p>
+<p class="tm-never">The private section is paid separately from the Telegram group: the Site or Site + Telegram plan.</p>
+<p class="tm-ended-bot tm-was">Renew the subscription in the @DiTradeApp bot and open the site again from “My access”.</p>
+<p class="tm-ended-web tm-was">Renew the subscription here: card, SBP, T-Pay. Access opens automatically after payment.</p>
+<a class="btn tms-btn-primary" data-renew href="#web-checkout"><span class="tm-was">Renew</span><span class="tm-never">Pay</span> on the site</a>
+<a class="btn tm-renew-bot" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank"><span class="tm-was">Renew</span><span class="tm-never">Pay</span> in the bot</a>
 <button class="btn tm-quiet" data-logout type="button">Sign out</button>
 </div>
 <section class="tm-agent tm-email" data-email="none">
@@ -245,7 +246,7 @@
 <ul class="tms-list">
 <li>Live Telegram terminal</li>
 <li>Private trader chat and market notes</li>
-<li>Existing group subscribers currently keep site access</li>
+<li class="tms-list-muted">No private web section</li>
 </ul>
 <a class="btn" data-plan-cta href="https://t.me/DiTradeApp?start=buy_m1" rel="noopener noreferrer" target="_blank">Get Telegram access</a>
 <a class="tms-plan-alt" data-plan-alt hidden href="https://t.me/DiTradeApp?start=buy_m1" rel="noopener noreferrer" target="_blank">or pay in Telegram</a>
@@ -349,6 +350,6 @@
 <span class="footer-tagline"><a href="/en/offer/">Offer &amp; details</a> · <a href="/en/privacy/">Privacy policy</a> · <a href="mailto:denis.davydov@investrolog.pro">denis.davydov@investrolog.pro</a> · <a href="tel:+79781233686">+7 978 123-36-86</a></span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=16"></script>
+<script src="/js/terminal.js?v=17"></script>
 </body>
 </html>

@@ -95,9 +95,9 @@ MAX_SESSIONS = 2
 DAILY_REQUESTS = 200
 # Networks remembered per subscriber and day.
 NETWORKS_KEPT = 20
-# Products of the bot that open the private part of the site.
-# Current Telegram subscribers keep site access until removed here.
-SITE_PRODUCTS = ("site_terminal", "ditrade_terminal")
+# Products of the bot that open the private part of the site: the Telegram subscription
+# alone does not. The same list is SITE_PRODUCTS of termbot (app/tariffs.py).
+SITE_PRODUCTS = ("site_terminal",)
 # Markets with an options page; the same list as in build_terminal_options.py.
 OPTIONS_MARKETS = ("NG", "CL", "GC", "SI", "CC", "KC")
 # The overview of all of them is one more file next to their pages.
