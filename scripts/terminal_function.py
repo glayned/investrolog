@@ -58,6 +58,10 @@ without Telegram. `email` with `do: "set"` sends a letter to the address
 address itself is not stored. An address confirmed for another account moves
 to it: whoever reads the mailbox decides. `do: "remove"` deletes both.
 
+`account` is not for the page: with the checkout secret in its header the
+bot's admin asks which account an address signs in to and gets the number and
+the masked hint.
+
 `signin` answers "ok" whether or not the address belongs to an account, so the
 form does not tell whose addresses are here. For a known address it sends a
 login link signed exactly as the bot's, and `login` takes it from there: the
@@ -337,6 +341,19 @@ def linked(bucket, secret, user_id):
     return (bucket.get(f"accounts/{_owner(secret, user_id)}.json") or {}).get("hint")
 
 
+def account(email, bucket, secret):
+    """The account an address signs in to and its masked hint, for the bot's admin."""
+    address = _mailbox(email)
+    ident = _address(secret, address) if address else None
+    found = (bucket.get(f"accounts/email/{ident}.json") or {}).get("account") if ident else None
+    if found is None:
+        return {"result": "unknown"}
+    kept = bucket.get(f"accounts/{_owner(secret, found)}.json") or {}
+    if kept.get("email") != ident:
+        return {"result": "unknown"}
+    return {"result": "ok", "account": found, "hint": kept.get("hint") or _hint(address)}
+
+
 def is_site_account(user_id):
     return (1 << 52) <= user_id < (1 << 53)
 
@@ -528,7 +545,7 @@ def agent(token, do, now, bucket, subscriptions, session_secret):
 
 
 ACTIONS = ("login", "session", "options", "logout", "agent", "email", "bind", "signin",
-           "checkout-config", "checkout-start", "checkout-status")
+           "checkout-config", "checkout-start", "checkout-status", "account")
 
 
 def handler(event, context):
@@ -554,6 +571,12 @@ def handler(event, context):
 
     shared_secret = os.environ["SITE_SHARED_SECRET"]
     session_secret = os.environ["SESSION_SECRET"]
+    if action == "account":
+        # For the bot's admin only: the account an address signs in to.
+        key = os.environ.get("SITE_CHECKOUT_SECRET", "")
+        given = sub._header(event, "x-site-checkout-secret")
+        if not key or not hmac.compare_digest(key.encode("utf-8"), given.encode("utf-8")):
+            return sub._answer(403, {"ok": False, "error": "forbidden"}, origin)
 
     def subscriptions(user_id):
         return ask_bot(os.environ["BOT_API_URL"], shared_secret, user_id)
@@ -570,6 +593,8 @@ def handler(event, context):
         if action.startswith("checkout-"):
             import terminal_checkout
             answer = terminal_checkout.public(action, payload, source, lang, now, bucket, context)
+        elif action == "account":
+            answer = account(payload.get("email"), bucket, session_secret)
         elif action == "email":
             answer = email(payload.get("session", ""), payload.get("do"), payload.get("email"), lang, now,
                            bucket, send, session_secret)
