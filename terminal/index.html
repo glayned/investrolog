@@ -16,7 +16,7 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
-<link href="/css/matrix.css?v=10" rel="stylesheet"/>
+<link href="/css/matrix.css?v=11" rel="stylesheet"/>
 <link href="/css/terminal-showcase.css?v=4" rel="stylesheet"/>
 </head>
 <body>
@@ -45,7 +45,7 @@
 <p class="tm-notice" data-notice role="status"></p>
 <p class="tm-on-loading" role="status">Проверяем доступ…</p>
 <div class="tm-on-ok">
-<p class="tm-status"><span class="tm-dot"></span>Терминал · доступ до <span data-until></span></p>
+<p class="tm-status"><span class="tm-dot"></span>Терминал · доступ до <span data-until></span><span class="tm-left"><b data-left></b> <a data-renew href="#web-checkout">Продлить</a></span></p>
 <p>Вы вошли как подписчик Терминала. Первый закрытый раздел — опционы по шести рынкам матрицы: история показателей и сравнение дней по страйкам.</p>
 <a class="btn" href="/terminal/options/">Опционы</a>
 <button class="btn tm-quiet" data-logout type="button">Выйти</button>
@@ -87,8 +87,11 @@
 </section>
 </div>
 <div class="tm-on-ended">
-<p>Подписка на Терминал закончилась <span data-until></span>. Продлите её в боте и откройте сайт заново из раздела «Мой доступ».</p>
-<a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Продлить в боте</a>
+<p class="tm-status"><span class="tm-dot"></span>Терминал · доступ закончился <span data-until></span></p>
+<p class="tm-ended-bot">Продлите подписку в боте @DiTradeApp и откройте сайт заново из раздела «Мой доступ».</p>
+<p class="tm-ended-web">Продлите подписку здесь: карта, СБП, T-Pay. После оплаты доступ откроется автоматически.</p>
+<a class="btn tms-btn-primary" data-renew href="#web-checkout">Продлить на сайте</a>
+<a class="btn tm-renew-bot" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Продлить в боте</a>
 <button class="btn tm-quiet" data-logout type="button">Выйти</button>
 </div>
 <section class="tm-agent tm-email" data-email="none">
@@ -346,6 +349,6 @@
 <span class="footer-tagline"><a href="/offer/">Оферта и реквизиты</a> · <a href="/privacy/">Политика данных</a> · <a href="mailto:denis.davydov@investrolog.pro">denis.davydov@investrolog.pro</a> · <a href="tel:+79781233686">+7 978 123-36-86</a></span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=15"></script>
+<script src="/js/terminal.js?v=16"></script>
 </body>
 </html>

@@ -28,6 +28,14 @@
                 until.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) :
                 until.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })) : '';
         root.querySelectorAll('[data-until]').forEach(function (el) { el.textContent = text; });
+        // The last week of a subscription: the status line counts the days and offers to renew.
+        var days = state === 'ok' && text ? Math.ceil((until - Date.now()) / 86400000) : 0;
+        var soon = days > 0 && days <= 7;
+        root.toggleAttribute('data-soon', soon);
+        root.querySelectorAll('[data-left]').forEach(function (el) {
+            el.textContent = !soon ? '' : document.documentElement.lang === 'en' ?
+                days + (days === 1 ? ' day left' : ' days left') : 'осталось ' + days + ' дн.';
+        });
         root.setAttribute('data-state', state);
         checkoutViewer(state === 'ok' || state === 'ended' ? stored() : '');
         // Guests pay right under the plans; signed-in visitors pay at the end of the cabinet.
@@ -372,6 +380,7 @@
         mailLabel.hidden = !!checkoutSession;
         mailLabel.querySelector('input').required = !checkoutSession;
         var siteOnly = !!checkoutSession && !telegram;
+        root.toggleAttribute('data-site-account', siteOnly);
         checkoutForm.querySelector('[data-checkout-bot]').hidden = !siteOnly;
         if (!checkoutSession && !checkoutTelegram) siteOnly = true;
         root.querySelectorAll('[data-email-remove], [data-email-set]').forEach(function (element) {
@@ -427,6 +436,8 @@
     function pollCheckout(attempt) {
         ask('checkout-status', { order: checkoutOrder }).then(function (answer) {
             checkoutMessage(answer.result);
+            // A signed-in buyer sees the renewed access and its new date without reloading.
+            if (answer.result === 'paid' && stored()) resume();
             if (answer.result === 'pending' && attempt < 60) {
                 window.setTimeout(function () { pollCheckout(attempt + 1); }, 5000);
             } else if (answer.result !== 'pending' && answer.result !== 'link') {
@@ -450,6 +461,9 @@
             checkoutTelegram = answer.telegram === true;
             checkoutViewer(checkoutSession);
             checkoutBox.hidden = checkoutForm.hidden = false;
+            root.setAttribute('data-pay', '');
+            // «Продлить» on the options page leads here before the form is shown.
+            if (location.hash === '#web-checkout') checkoutBox.scrollIntoView();
             root.querySelectorAll('[data-checkout-on]').forEach(function (element) { element.hidden = checkoutTelegram; });
             root.querySelectorAll('[data-checkout-all]').forEach(function (element) { element.hidden = !checkoutTelegram; });
             root.querySelectorAll('[data-checkout-off]').forEach(function (element) { element.hidden = true; });

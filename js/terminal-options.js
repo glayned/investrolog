@@ -147,6 +147,13 @@
             $('od-until').textContent = isNaN(until) ? '' : EN ?
                 until.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) :
                 until.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            var days = isNaN(until) ? 0 : Math.ceil((until - Date.now()) / 86400000);
+            if (days > 0 && days <= 7) {
+                $('od-left').querySelector('b').textContent = EN ?
+                    days + (days === 1 ? ' day left' : ' days left') : 'осталось ' + days + ' дн.';
+                $('od-left').hidden = false;
+                root.setAttribute('data-soon', '');
+            }
             if (ALL) {
                 var rows = ((answer.data || {}).markets || []).filter(function (r) { return MARKETS[r.t] && r.px; });
                 if (!rows.length) return root.setAttribute('data-state', 'empty');

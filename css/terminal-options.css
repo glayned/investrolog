@@ -76,8 +76,15 @@
 
 .od .lc { text-transform: none; }
 @media (max-width: 768px) { .od-kpi em { white-space: normal; line-height: 1.5; } }
-.od-access { display: inline-flex; align-items: center; gap: 7px; color: var(--text-secondary); }
+.od-access { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 7px; white-space: nowrap; color: var(--text-secondary); }
 .od-access i { width: 6px; height: 6px; border-radius: 50%; background: var(--bull); }
+.od[data-soon] .od-access i { background: var(--signal-accent); }
+.od-left { white-space: pre; }
+.od-left[hidden] { display: none; }
+.od-left::before { content: "· "; }
+.od-left b { font-weight: 500; color: var(--signal-accent); }
+@media (max-width: 768px) { .od-left::before { content: none; } }
+.policy-nav .od-left a { margin-left: 4px; color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
 .od:not([data-state="ok"]) > .od-on-ok,
 .od:not([data-state="ov"]) > .od-on-ov,
 .od:not([data-state="ok"]):not([data-state="ov"]) .od-access,
