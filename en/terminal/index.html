@@ -16,8 +16,8 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
-<link href="/css/matrix.css?v=9" rel="stylesheet"/>
-<link href="/css/terminal-showcase.css?v=2" rel="stylesheet"/>
+<link href="/css/matrix.css?v=10" rel="stylesheet"/>
+<link href="/css/terminal-showcase.css?v=3" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
@@ -122,7 +122,7 @@
 <a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Already subscribed · Sign in</a>
 </div>
 <p class="tms-login-hint">Sign in to the site with a one-time link from @DiTradeApp: “My access” → “Open site”, or with a link from a letter.</p>
-<form aria-label="Sign in by e-mail" class="tm-mail" data-signin novalidate>
+<form aria-label="Sign in by e-mail" class="tm-mail" data-signin id="signin" novalidate>
 <p class="tm-mail-lead">No access to Telegram? Sign in with the e-mail you linked in your account.</p>
 <div class="subscribe-row">
 <input aria-label="E-mail" autocomplete="email" class="order-input subscribe-input" inputmode="email" maxlength="254" placeholder="you@example.com" type="email"/>
@@ -205,6 +205,7 @@
 <li class="tms-list-muted">No private Telegram group or chat</li>
 </ul>
 <a class="btn" data-plan-cta href="https://t.me/DiTradeApp?start=buy_s1" rel="noopener noreferrer" target="_blank">Get Site access</a>
+<a class="tms-plan-alt" data-plan-alt hidden href="https://t.me/DiTradeApp?start=buy_s1" rel="noopener noreferrer" target="_blank">or pay in Telegram</a>
 </article>
 
 <article class="tms-plan tms-plan-featured" data-plan="bundle">
@@ -246,7 +247,8 @@
 </article>
 </div>
 
-<p class="tms-plans-note">Checkout is handled via @DiTradeApp (bank card, SBP). Access activates automatically right after confirmation. <a href="/en/offer/">Public offer &amp; legal details</a>.</p>
+<p class="tms-plans-note" data-checkout-off>Checkout is handled via @DiTradeApp (bank card, SBP). Access activates automatically right after confirmation. <a href="/en/offer/">Public offer &amp; legal details</a>.</p>
+<p class="tms-plans-note" data-checkout-on hidden>Website access can be paid here by email, without Telegram, or in @DiTradeApp. Telegram and Website + Telegram are purchased in the bot. Card, SBP, T-Pay. Access activates automatically right after confirmation. <a href="/en/offer/">Public offer &amp; legal details</a>.</p>
 </section>
 
 <section class="tms-section">
@@ -258,7 +260,7 @@
 <div class="tms-faq">
 <details>
 <summary>How do I sign in after payment?</summary>
-<p>Right after payment, @DiTradeApp sends an “Open site” button with a one-time link valid for 10 minutes. Anytime later, you can request a fresh link in the bot via “My access” → “Open site”. Up to 2 devices stay signed in at once. In your account you can link an e-mail and sign in with a link from a letter if Telegram is unavailable.</p>
+<p>If you pay on the website by email, the sign-in link arrives by email. If you pay in @DiTradeApp, the bot sends an “Open site” button with a one-time link valid for 10 minutes. Anytime later, you can request a fresh link in the bot via “My access” → “Open site”. Up to 2 devices stay signed in at once. In your account you can link an e-mail and sign in with a link from a letter if Telegram is unavailable.</p>
 </details>
 <details>
 <summary>What is the difference between Site, Telegram group, and the bundle?</summary>
@@ -306,23 +308,30 @@
 <p>Could not check the subscription. Try again in a minute.</p>
 <button class="btn" data-retry type="button">Retry</button>
 </div>
-<section id="web-checkout" data-checkout hidden>
+<section class="tm-pay" id="web-checkout" data-checkout hidden>
 <h2>Pay on the website</h2>
-<p data-checkout-status role="status"></p>
-<form class="tm-mail" data-checkout-form hidden>
-<label data-checkout-mail>Your sign-in email
-<input class="order-input" type="email" autocomplete="email" maxlength="254" required/>
+<p class="tm-pay-lead" data-checkout-guest>Website access without Telegram: enter your email and pay, and a sign-in link arrives by email. Card, SBP, T-Pay.</p>
+<p class="tm-pay-lead" data-checkout-member hidden>Renewals and plans for your account. Card, SBP, T-Pay.</p>
+<p class="tm-notice" data-checkout-status role="status"></p>
+<form class="tm-pay-form" data-checkout-form hidden>
+<label class="tm-pay-field" data-checkout-mail><span>Sign-in email</span>
+<input class="order-input" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com" required/>
 </label>
-<label>Plan <select name="product">
+<p class="tm-pay-hint" data-checkout-guest>Already have an account? <a href="#signin">Sign in</a> first: the payment will extend it instead of creating a new one.</p>
+<div class="tm-pay-row">
+<label class="tm-pay-field" data-checkout-product><span>Plan</span>
+<select class="tm-agent-app" name="product">
 <option value="s">Website</option><option value="m">Telegram</option><option value="b">Website + Telegram</option>
 </select></label>
-<label>Period <select name="period">
+<label class="tm-pay-field"><span>Period</span>
+<select class="tm-agent-app" name="period">
 <option value="1">30 days</option><option value="3">90 days</option>
 <option value="6">180 days</option><option value="12">365 days</option>
 </select></label>
-<button class="btn" type="submit">Pay</button>
-<p>By continuing, you accept the <a href="/en/offer/">terms</a>. <a href="/en/privacy/">Privacy policy</a>.</p>
-<p data-checkout-bot><a href="https://t.me/DiTradeApp" rel="noopener noreferrer">Get Telegram or the bundle in the bot</a>.</p>
+</div>
+<button class="btn tms-btn-primary" type="submit">Pay</button>
+<p class="tm-pay-hint">By continuing, you accept the <a href="/en/offer/">terms</a>. <a href="/en/privacy/">Privacy policy</a>.</p>
+<p class="tm-pay-hint" data-checkout-bot>Telegram and Website + Telegram are purchased <a href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">in the @DiTradeApp bot</a>.</p>
 </form>
 </section>
 </main>
@@ -331,6 +340,6 @@
 <span class="footer-tagline"><a href="/en/offer/">Offer &amp; details</a> · <a href="/en/privacy/">Privacy policy</a> · <a href="mailto:denis.davydov@investrolog.pro">denis.davydov@investrolog.pro</a> · <a href="tel:+79781233686">+7 978 123-36-86</a></span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=13"></script>
+<script src="/js/terminal.js?v=14"></script>
 </body>
 </html>

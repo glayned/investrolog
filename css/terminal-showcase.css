@@ -554,3 +554,17 @@
         padding: 18px;
     }
 }
+
+/* Website checkout */
+.tm-pay { margin-top: 44px; padding-top: 24px; border-top: 1px solid var(--border); }
+.tm-pay h2 { font-size: 18px; }
+.tm-pay [hidden] { display: none; }
+.tm-pay-lead { margin-top: 10px; max-width: 620px; }
+.tm-pay-form { margin-top: 18px; max-width: 460px; }
+.tm-pay-field { display: block; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.4px; color: var(--text-secondary); }
+.tm-pay-field > span { display: block; margin-bottom: 6px; }
+.tm-pay-field .order-input, .tm-pay-field select { width: 100%; min-width: 0; margin-top: 0; box-sizing: border-box; }
+.tm-pay-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 14px; }
+.tm .tm-pay-form p.tm-pay-hint { margin-top: 12px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.tm .tms-plan a.tms-plan-alt { display: block; margin-top: 10px; text-align: center; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+.tms-plan-alt[hidden] { display: none; }

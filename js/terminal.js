@@ -18,6 +18,12 @@
         root.querySelectorAll('[data-until]').forEach(function (el) { el.textContent = text; });
         root.setAttribute('data-state', state);
         checkoutViewer(state === 'ok' || state === 'ended' ? stored() : '');
+        // Guests pay right under the plans; signed-in visitors pay at the end of the cabinet.
+        var plans = root.querySelector('#plans');
+        if (checkoutBox && plans) {
+            if (state === 'guest') plans.parentNode.insertBefore(checkoutBox, plans.nextSibling);
+            else root.appendChild(checkoutBox);
+        }
     }
 
     function stored(value) {
@@ -319,6 +325,11 @@
                 var web = checkoutEnabled && key === 'site';
                 ctaEl.setAttribute('href', web ? '#web-checkout' : 'https://t.me/DiTradeApp?start=buy_' + code);
                 if (web) ctaEl.removeAttribute('target');
+                var altEl = card.querySelector('[data-plan-alt]');
+                if (altEl) {
+                    altEl.hidden = !web;
+                    altEl.setAttribute('href', 'https://t.me/DiTradeApp?start=buy_' + code);
+                }
             }
         });
     }
@@ -350,6 +361,11 @@
         root.querySelectorAll('[data-email-remove], [data-email-set]').forEach(function (element) {
             element.hidden = !!checkoutSession && !telegram;
         });
+        checkoutBox.querySelectorAll('[data-checkout-guest]').forEach(function (element) {
+            element.hidden = !!checkoutSession;
+        });
+        checkoutBox.querySelector('[data-checkout-member]').hidden = !checkoutSession;
+        checkoutForm.querySelector('[data-checkout-product]').hidden = !telegram;
         var products = checkoutForm.elements.product;
         Array.prototype.forEach.call(products.options, function (option) {
             option.disabled = option.value !== 's' && !telegram;
@@ -406,6 +422,8 @@
             if (answer.enabled !== true) return;
             checkoutEnabled = true;
             checkoutBox.hidden = checkoutForm.hidden = false;
+            root.querySelectorAll('[data-checkout-on]').forEach(function (element) { element.hidden = false; });
+            root.querySelectorAll('[data-checkout-off]').forEach(function (element) { element.hidden = true; });
             var activePeriod = root.querySelector('[data-period][aria-pressed="true"]');
             setPeriod(activePeriod && activePeriod.getAttribute('data-period'));
         }).catch(function () {});
