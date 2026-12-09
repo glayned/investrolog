@@ -7,10 +7,7 @@
   "cells": {
     "NG": {
       "signal": 0,
-      "metric": {
-        "ru": "у VWAP",
-        "en": "at VWAP"
-      },
+      "metric": "> VWAP",
       "note": {
         "ru": "Направленного внутридневного режима нет: рынок в диапазоне или сигналы расходятся.",
         "en": "No directional intraday regime: the market is ranging or the signals disagree."
@@ -42,7 +39,10 @@
     },
     "CC": {
       "signal": 0,
-      "metric": "> VWAP",
+      "metric": {
+        "ru": "у VWAP",
+        "en": "at VWAP"
+      },
       "note": {
         "ru": "Направленного внутридневного режима нет: рынок в диапазоне или сигналы расходятся.",
         "en": "No directional intraday regime: the market is ranging or the signals disagree."
