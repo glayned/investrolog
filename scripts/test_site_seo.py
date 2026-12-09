@@ -137,6 +137,21 @@ class IndexedPagesTest(unittest.TestCase):
             self.assertIn('<meta content="no-referrer" name="referrer"/>', head(address))
 
 
+class CheckoutPageTest(unittest.TestCase):
+    def test_checkout_displays_local_payment_marks_with_accessible_names(self):
+        for address, sbp, mir in (
+            ("/terminal/", "Система быстрых платежей (СБП)", "Мир"),
+            ("/en/terminal/", "Faster Payments System (SBP)", "Mir"),
+        ):
+            with self.subTest(address=address):
+                form = re.search(r'<form [^>]*data-checkout-form[^>]*>(.*?)</form>', read(address), re.S)[1]
+                logos = re.search(r'<div class="tm-pay-logos">(.*?)</div>', form, re.S)[1]
+                for name, label in (("sbp", sbp), ("mir", mir), ("visa", "Visa"), ("mastercard", "Mastercard")):
+                    asset = f"/terminal/payment-logos/{name}.svg"
+                    self.assertIn(f'<img src="{asset}" alt="{label}"/>', logos)
+                    self.assertTrue((ROOT / asset.lstrip("/")).is_file())
+
+
 class SitemapTest(unittest.TestCase):
     def test_lists_exactly_the_indexed_pages(self):
         xml = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
