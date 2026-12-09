@@ -880,5 +880,6 @@
 @media (max-width: 480px) { .tm-left::before { content: none; } }
 .tm[data-soon] .tm-on-ok .tm-dot { background: var(--signal-accent); }
 .tm-on-ended .tm-dot { background: var(--bear); }
+.tm[data-never] .tm-was, .tm:not([data-never]) .tm-never { display: none; }
 .tm:not([data-pay]) [data-renew], .tm:not([data-pay]) .tm-ended-web,
 .tm[data-pay] .tm-ended-bot, .tm[data-pay][data-site-account] .tm-renew-bot { display: none; }

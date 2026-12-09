@@ -18,8 +18,8 @@ from test_subscribe_function import FakeBucket
 SHARED = "shared-secret"
 SESSION = "session-secret"
 NOW = dt.datetime(2026, 12, 1, 12, 0, tzinfo=dt.timezone.utc)
-ACTIVE = [{"product": "ditrade_terminal", "active": True, "expires_at": "2027-01-14T09:30:00Z"}]
-ENDED = [{"product": "ditrade_terminal", "active": False, "expires_at": "2026-11-20T09:30:00Z"}]
+ACTIVE = [{"product": "site_terminal", "active": True, "expires_at": "2027-01-14T09:30:00Z"}]
+ENDED = [{"product": "site_terminal", "active": False, "expires_at": "2026-11-20T09:30:00Z"}]
 
 
 def bot_token(user_id=42, now=NOW, nonce="0123456789abcdef", secret=SHARED, minutes=10):
@@ -562,8 +562,21 @@ class Access(unittest.TestCase):
                          {"active": False, "expires_at": None})
 
     def test_latest_active_expiry(self):
-        old = {"product": "ditrade_terminal", "active": False, "expires_at": "2028-01-01T00:00:00Z"}
+        old = {"product": "site_terminal", "active": False, "expires_at": "2028-01-01T00:00:00Z"}
         self.assertEqual(tf.access([old, *ACTIVE]), {"active": True, "expires_at": "2027-01-14T09:30:00Z"})
+
+    def test_telegram_alone_does_not_open_the_site(self):
+        telegram = {"product": "ditrade_terminal", "active": True, "expires_at": "2027-06-01T00:00:00Z"}
+        self.assertEqual(tf.access([telegram]), {"active": False, "expires_at": None})
+        # After a bundle the site has its own date, whatever the Telegram one is.
+        self.assertEqual(tf.access([telegram, *ACTIVE]), {"active": True, "expires_at": "2027-01-14T09:30:00Z"})
+
+    def test_pages_do_not_promise_the_site_to_telegram_subscribers(self):
+        root = __import__("pathlib").Path(__file__).resolve().parent.parent
+        for page, gone in (("terminal/index.html", "сохраняется"), ("en/terminal/index.html", "keep site access")):
+            html = (root / page).read_text(encoding="utf-8")
+            self.assertNotIn(gone, html, page)
+            self.assertIn('class="tm-never"', html, page)
 
     def test_site_terminal_opens_the_site(self):
         site_only = [{"product": "site_terminal", "active": True, "expires_at": "2027-03-01T00:00:00Z"}]
@@ -749,7 +762,7 @@ class RenewalHint(unittest.TestCase):
             # One link beside the date, one button after the subscription ended.
             self.assertEqual(html.count('data-renew href="#web-checkout"'), 2, page)
             self.assertIn("<b data-left></b>", html, page)
-            self.assertIn('class="tm-ended-web"', html, page)
+            self.assertIn('class="tm-ended-web tm-was"', html, page)
 
     def test_options_page_leads_to_the_form_in_its_language(self):
         for page, home in (("terminal/options/index.html", "/terminal/"),

@@ -36,6 +36,8 @@
             el.textContent = !soon ? '' : document.documentElement.lang === 'en' ?
                 days + (days === 1 ? ' day left' : ' days left') : 'осталось ' + days + ' дн.';
         });
+        // Signed in with no site subscription ever, as a Telegram subscriber: there is nothing to renew.
+        root.toggleAttribute('data-never', state === 'ended' && !text);
         root.setAttribute('data-state', state);
         checkoutViewer(state === 'ok' || state === 'ended' ? stored() : '');
         // Guests pay right under the plans; signed-in visitors pay at the end of the cabinet.
