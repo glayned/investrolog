@@ -16,8 +16,8 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
-<link href="/css/matrix.css?v=9" rel="stylesheet"/>
-<link href="/css/terminal-showcase.css?v=2" rel="stylesheet"/>
+<link href="/css/matrix.css?v=10" rel="stylesheet"/>
+<link href="/css/terminal-showcase.css?v=3" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
@@ -205,6 +205,7 @@
 <li class="tms-list-muted">Без закрытой Telegram-среды</li>
 </ul>
 <a class="btn" data-plan-cta href="https://t.me/DiTradeApp?start=buy_s1" rel="noopener noreferrer" target="_blank">Подключить Сайт</a>
+<a class="tms-plan-alt" data-plan-alt hidden href="https://t.me/DiTradeApp?start=buy_s1" rel="noopener noreferrer" target="_blank">или оплатить в Telegram</a>
 </article>
 
 <article class="tms-plan tms-plan-featured" data-plan="bundle">
@@ -246,7 +247,8 @@
 </article>
 </div>
 
-<p class="tms-plans-note">Оплата проходит через бота @DiTradeApp (банковская карта, СБП). После подтверждения оплаты доступ открывается автоматически. <a href="/offer/">Публичная оферта и реквизиты</a>.</p>
+<p class="tms-plans-note" data-checkout-off>Оплата проходит через бота @DiTradeApp (банковская карта, СБП). После подтверждения оплаты доступ открывается автоматически. <a href="/offer/">Публичная оферта и реквизиты</a>.</p>
+<p class="tms-plans-note" data-checkout-on hidden>«Сайт» можно оплатить здесь по e-mail, без Telegram, или в боте @DiTradeApp. «Telegram» и «Сайт + Telegram» оформляются в боте. Карта, СБП, T-Pay. После подтверждения оплаты доступ открывается автоматически. <a href="/offer/">Публичная оферта и реквизиты</a>.</p>
 </section>
 
 <section class="tms-section">
@@ -258,7 +260,7 @@
 <div class="tms-faq">
 <details>
 <summary>Как войти в закрытый раздел после оплаты?</summary>
-<p>После оплаты бот @DiTradeApp сразу пришлёт кнопку «Открыть сайт» с одноразовой ссылкой (действует 10 минут). В дальнейшем новую ссылку можно в любой момент запросить в боте через «Мой доступ» → «Открыть сайт». Одновременно работают до 2 устройств. В кабинете можно привязать e-mail и входить по ссылке из письма, если Telegram недоступен.</p>
+<p>При оплате на сайте по e-mail ссылка для входа придёт на почту. При оплате в боте @DiTradeApp он сразу пришлёт кнопку «Открыть сайт» с одноразовой ссылкой (действует 10 минут). В дальнейшем новую ссылку можно в любой момент запросить в боте через «Мой доступ» → «Открыть сайт». Одновременно работают до 2 устройств. В кабинете можно привязать e-mail и входить по ссылке из письма, если Telegram недоступен.</p>
 </details>
 <details>
 <summary>Чем отличается «Сайт» от «Telegram-группы» и бандла?</summary>
@@ -306,23 +308,30 @@
 <p>Не удалось проверить подписку. Попробуйте ещё раз через минуту.</p>
 <button class="btn" data-retry type="button">Повторить</button>
 </div>
-<section id="web-checkout" data-checkout hidden>
+<section class="tm-pay" id="web-checkout" data-checkout hidden>
 <h2>Оплата на сайте</h2>
-<p data-checkout-status role="status"></p>
-<form class="tm-mail" data-checkout-form hidden>
-<label data-checkout-mail>Ваш e-mail для входа
-<input class="order-input" type="email" autocomplete="email" maxlength="254" required/>
+<p class="tm-pay-lead" data-checkout-guest>Доступ к сайту без Telegram: укажите e-mail и оплатите, ссылка для входа придёт на почту. Карта, СБП, T-Pay.</p>
+<p class="tm-pay-lead" data-checkout-member hidden>Продление и тарифы для вашего аккаунта. Карта, СБП, T-Pay.</p>
+<p class="tm-notice" data-checkout-status role="status"></p>
+<form class="tm-pay-form" data-checkout-form hidden>
+<label class="tm-pay-field" data-checkout-mail><span>E-mail для входа</span>
+<input class="order-input" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com" required/>
 </label>
-<label>Тариф <select name="product">
+<p class="tm-pay-hint" data-checkout-guest>Уже есть аккаунт? Сначала <a href="#signin">войдите</a>: оплата продлит его, а не создаст новый.</p>
+<div class="tm-pay-row">
+<label class="tm-pay-field" data-checkout-product><span>Тариф</span>
+<select class="tm-agent-app" name="product">
 <option value="s">Сайт</option><option value="m">Telegram</option><option value="b">Сайт + Telegram</option>
 </select></label>
-<label>Срок <select name="period">
+<label class="tm-pay-field"><span>Срок</span>
+<select class="tm-agent-app" name="period">
 <option value="1">30 дней</option><option value="3">90 дней</option>
 <option value="6">180 дней</option><option value="12">365 дней</option>
 </select></label>
-<button class="btn" type="submit">Оплатить</button>
-<p>Продолжая, вы принимаете <a href="/offer/">оферту</a>. <a href="/privacy/">Политика данных</a>.</p>
-<p data-checkout-bot><a href="https://t.me/DiTradeApp" rel="noopener noreferrer">Telegram и бандл — в боте</a>.</p>
+</div>
+<button class="btn tms-btn-primary" type="submit">Оплатить</button>
+<p class="tm-pay-hint">Продолжая, вы принимаете <a href="/offer/">оферту</a>. <a href="/privacy/">Политика данных</a>.</p>
+<p class="tm-pay-hint" data-checkout-bot>«Telegram» и «Сайт + Telegram» оформляются <a href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">в боте @DiTradeApp</a>.</p>
 </form>
 </section>
 </main>
@@ -331,6 +340,6 @@
 <span class="footer-tagline"><a href="/offer/">Оферта и реквизиты</a> · <a href="/privacy/">Политика данных</a> · <a href="mailto:denis.davydov@investrolog.pro">denis.davydov@investrolog.pro</a> · <a href="tel:+79781233686">+7 978 123-36-86</a></span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=13"></script>
+<script src="/js/terminal.js?v=14"></script>
 </body>
 </html>

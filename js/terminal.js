@@ -9,6 +9,18 @@
     var root = document.getElementById('terminal');
     if (!root) return;
 
+    // The sign-in form differs by state (guest, expired, replaced): go to the visible one.
+    function focusSignin() {
+        var forms = root.querySelectorAll('[data-signin]');
+        for (var i = 0; i < forms.length; i++) {
+            if (!forms[i].offsetParent) continue;
+            forms[i].scrollIntoView({ block: 'center' });
+            forms[i].querySelector('input').focus({ preventScroll: true });
+            return true;
+        }
+        return false;
+    }
+
     function show(state, access) {
         var until = access && access.expires_at ? new Date(access.expires_at) : null;
         var text = until && !isNaN(until) ?
@@ -18,6 +30,13 @@
         root.querySelectorAll('[data-until]').forEach(function (el) { el.textContent = text; });
         root.setAttribute('data-state', state);
         checkoutViewer(state === 'ok' || state === 'ended' ? stored() : '');
+        // Guests pay right under the plans; signed-in visitors pay at the end of the cabinet.
+        var plans = root.querySelector('#plans');
+        if (checkoutBox && plans) {
+            if (state === 'guest') plans.parentNode.insertBefore(checkoutBox, plans.nextSibling);
+            else root.appendChild(checkoutBox);
+        }
+        if (location.hash === '#signin') focusSignin();
     }
 
     function stored(value) {
@@ -319,6 +338,11 @@
                 var web = checkoutEnabled && key === 'site';
                 ctaEl.setAttribute('href', web ? '#web-checkout' : 'https://t.me/DiTradeApp?start=buy_' + code);
                 if (web) ctaEl.removeAttribute('target');
+                var altEl = card.querySelector('[data-plan-alt]');
+                if (altEl) {
+                    altEl.hidden = !web;
+                    altEl.setAttribute('href', 'https://t.me/DiTradeApp?start=buy_' + code);
+                }
             }
         });
     }
@@ -350,6 +374,11 @@
         root.querySelectorAll('[data-email-remove], [data-email-set]').forEach(function (element) {
             element.hidden = !!checkoutSession && !telegram;
         });
+        checkoutBox.querySelectorAll('[data-checkout-guest]').forEach(function (element) {
+            element.hidden = !!checkoutSession;
+        });
+        checkoutBox.querySelector('[data-checkout-member]').hidden = !checkoutSession;
+        checkoutForm.querySelector('[data-checkout-product]').hidden = !telegram;
         var products = checkoutForm.elements.product;
         Array.prototype.forEach.call(products.options, function (option) {
             option.disabled = option.value !== 's' && !telegram;
@@ -406,10 +435,17 @@
             if (answer.enabled !== true) return;
             checkoutEnabled = true;
             checkoutBox.hidden = checkoutForm.hidden = false;
+            root.querySelectorAll('[data-checkout-on]').forEach(function (element) { element.hidden = false; });
+            root.querySelectorAll('[data-checkout-off]').forEach(function (element) { element.hidden = true; });
             var activePeriod = root.querySelector('[data-period][aria-pressed="true"]');
             setPeriod(activePeriod && activePeriod.getAttribute('data-period'));
         }).catch(function () {});
         checkoutForm.addEventListener('change', checkoutPrice);
+        root.addEventListener('click', function (event) {
+            if (!event.target.closest('[href="#signin"]')) return;
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
+            if (focusSignin()) event.preventDefault();
+        });
         root.addEventListener('click', function (event) {
             if (!checkoutEnabled || !event.target.closest('[href="#web-checkout"]')) return;
             var period = root.querySelector('[data-period][aria-pressed="true"]');
