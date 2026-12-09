@@ -335,7 +335,7 @@
                 }
             }
             if (ctaEl) {
-                var web = checkoutEnabled && key === 'site';
+                var web = checkoutEnabled && (key === 'site' || checkoutTelegram);
                 ctaEl.setAttribute('href', web ? '#web-checkout' : 'https://t.me/DiTradeApp?start=buy_' + code);
                 if (web) ctaEl.removeAttribute('target');
                 var altEl = card.querySelector('[data-plan-alt]');
@@ -350,6 +350,7 @@
     var checkoutBox = root.querySelector('[data-checkout]');
     var checkoutForm = checkoutBox && checkoutBox.querySelector('form');
     var checkoutEnabled = false;
+    var checkoutTelegram = false; // guests may buy Telegram plans here
     var checkoutSession = '';
     var checkoutNonce;
     var checkoutSelection;
@@ -370,7 +371,9 @@
         var mailLabel = checkoutForm.querySelector('[data-checkout-mail]');
         mailLabel.hidden = !!checkoutSession;
         mailLabel.querySelector('input').required = !checkoutSession;
-        checkoutForm.querySelector('[data-checkout-bot]').hidden = telegram;
+        var siteOnly = !!checkoutSession && !telegram;
+        checkoutForm.querySelector('[data-checkout-bot]').hidden = !siteOnly;
+        if (!checkoutSession && !checkoutTelegram) siteOnly = true;
         root.querySelectorAll('[data-email-remove], [data-email-set]').forEach(function (element) {
             element.hidden = !!checkoutSession && !telegram;
         });
@@ -378,12 +381,12 @@
             element.hidden = !!checkoutSession;
         });
         checkoutBox.querySelector('[data-checkout-member]').hidden = !checkoutSession;
-        checkoutForm.querySelector('[data-checkout-product]').hidden = !telegram;
+        checkoutForm.querySelector('[data-checkout-product]').hidden = siteOnly;
         var products = checkoutForm.elements.product;
         Array.prototype.forEach.call(products.options, function (option) {
-            option.disabled = option.value !== 's' && !telegram;
+            option.disabled = option.value !== 's' && siteOnly;
         });
-        if (!telegram) products.value = 's';
+        if (siteOnly) products.value = 's';
         checkoutPrice();
     }
 
@@ -392,11 +395,18 @@
         var plan = PLANS[products[checkoutForm.elements.product.value]][checkoutForm.elements.period.value];
         checkoutForm.querySelector('button').textContent =
             (document.documentElement.lang === 'en' ? 'Pay ' : 'Оплатить ') + fmtRub(plan[1]);
+        // What happens after payment, for a buyer who is not signed in.
+        var telegramPlan = checkoutForm.elements.product.value !== 's';
+        checkoutForm.querySelectorAll('[data-checkout-after]').forEach(function (element) {
+            element.hidden = !!checkoutSession ||
+                (element.getAttribute('data-checkout-after') === 'telegram') !== telegramPlan;
+        });
     }
 
     var CHECKOUT = {
-        pending: ['Проверяем оплату. Если вы закрыли эту страницу, ссылка для входа всё равно придёт на почту.', 'Checking payment. If you paid by email, your sign-in link will arrive even if you close this page.'],
-        paid: ['Оплата получена. Если покупали по e-mail, проверьте почту.', 'Payment received. If you bought by email, check your inbox.'],
+        pending: ['Проверяем оплату. Если вы закроете эту страницу, письмо со ссылкой всё равно придёт на почту.', 'Checking payment. If you paid by email, the letter with your link will arrive even if you close this page.'],
+        link: ['Оплата получена. Остался один шаг: откройте бота, он включит подписку на вашем аккаунте Telegram и пришлёт приглашение. Эта же ссылка отправлена на почту.', 'Payment received. One step left: open the bot, it activates the subscription on your Telegram account and sends the invite. The same link was sent to your email.'],
+        paid: ['Оплата получена. Для «Сайта» ссылка для входа придёт на почту, подписку Telegram подтвердит бот @DiTradeApp.', 'Payment received. For Website access the sign-in link arrives by email; a Telegram subscription is confirmed by the @DiTradeApp bot.'],
         expired: ['Счёт истёк. Если деньги списались, обратитесь в поддержку.', 'The invoice expired. If you were charged, contact support.'],
         unknown: ['Этот заказ не найден.', 'This order was not found.'],
         closed: ['Этот счёт закрыт. Выберите срок и создайте новый.', 'This invoice is closed. Select a period and create a new one.'],
@@ -409,6 +419,9 @@
         var element = checkoutBox.querySelector('[data-checkout-status]');
         if (words) element.textContent = words[document.documentElement.lang === 'en' ? 1 : 0];
         else say(element, SAID[state] ? state : 'down', true);
+        var link = checkoutBox.querySelector('[data-checkout-link]');
+        link.hidden = state !== 'link';
+        if (state === 'link') link.href = 'https://t.me/DiTradeApp?start=web_' + checkoutOrder;
     }
 
     function pollCheckout(attempt) {
@@ -416,7 +429,7 @@
             checkoutMessage(answer.result);
             if (answer.result === 'pending' && attempt < 60) {
                 window.setTimeout(function () { pollCheckout(attempt + 1); }, 5000);
-            } else if (answer.result !== 'pending') {
+            } else if (answer.result !== 'pending' && answer.result !== 'link') {
                 try { sessionStorage.removeItem('ms-terminal-order'); } catch (e) {}
             }
         }).catch(function () {
@@ -434,8 +447,11 @@
         ask('checkout-config', {}).then(function (answer) {
             if (answer.enabled !== true) return;
             checkoutEnabled = true;
+            checkoutTelegram = answer.telegram === true;
+            checkoutViewer(checkoutSession);
             checkoutBox.hidden = checkoutForm.hidden = false;
-            root.querySelectorAll('[data-checkout-on]').forEach(function (element) { element.hidden = false; });
+            root.querySelectorAll('[data-checkout-on]').forEach(function (element) { element.hidden = checkoutTelegram; });
+            root.querySelectorAll('[data-checkout-all]').forEach(function (element) { element.hidden = !checkoutTelegram; });
             root.querySelectorAll('[data-checkout-off]').forEach(function (element) { element.hidden = true; });
             var activePeriod = root.querySelector('[data-period][aria-pressed="true"]');
             setPeriod(activePeriod && activePeriod.getAttribute('data-period'));
@@ -447,7 +463,12 @@
             if (focusSignin()) event.preventDefault();
         });
         root.addEventListener('click', function (event) {
-            if (!checkoutEnabled || !event.target.closest('[href="#web-checkout"]')) return;
+            var cta = event.target.closest('[href="#web-checkout"]');
+            if (!checkoutEnabled || !cta) return;
+            var card = cta.closest('[data-plan]');
+            var product = { site: 's', tg: 'm', bundle: 'b' }[card && card.getAttribute('data-plan')];
+            var option = product && checkoutForm.elements.product.querySelector('[value="' + product + '"]');
+            if (option && !option.disabled) checkoutForm.elements.product.value = product;
             var period = root.querySelector('[data-period][aria-pressed="true"]');
             if (period) checkoutForm.elements.period.value = period.getAttribute('data-period');
             checkoutPrice();
