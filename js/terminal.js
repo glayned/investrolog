@@ -315,8 +315,11 @@
                         fmtRub(perMonth) + '/мес · −' + pct + '%';
                 }
             }
-            if (ctaEl) ctaEl.setAttribute('href', checkoutEnabled && key === 'site' ?
-                                           '#web-checkout' : 'https://t.me/DiTradeApp?start=buy_' + code);
+            if (ctaEl) {
+                var web = checkoutEnabled && key === 'site';
+                ctaEl.setAttribute('href', web ? '#web-checkout' : 'https://t.me/DiTradeApp?start=buy_' + code);
+                if (web) ctaEl.removeAttribute('target');
+            }
         });
     }
 
