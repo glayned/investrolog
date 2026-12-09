@@ -220,18 +220,20 @@ def finish(bucket, iam, order_id, now, send, session_secret, shared_secret):
         owner = record.get("owner") or owner_for_paid(bucket, session_secret, ident, now)
         record["owner"] = owner
         bucket.put(path, record)
-        if bot({**data, "claim": owner}, status=True)["status"] != "paid":
+        reverse = f"accounts/{terminal._owner(session_secret, owner)}.json"
+        site = terminal.is_site_account(owner)
+        # The bot's admin tells website accounts apart by the masked address.
+        known = (bucket.get(reverse) or {}).get("hint") if site else None
+        claim = {**data, "claim": owner, **({"hint": known} if known else {})}
+        if bot(claim, status=True)["status"] != "paid":
             raise RuntimeError("checkout grant not completed")
         mailbox = bucket.get(mail_path) if age < MAIL_TTL else None
         address = crypt(iam, order_id, mailbox["ciphertext"], decrypt=True) if mailbox else None
         if address and terminal._address(session_secret, address) != ident:
             raise RuntimeError("checkout address mismatch")
-        reverse = f"accounts/{terminal._owner(session_secret, owner)}.json"
-        if terminal.is_site_account(owner):
-            known = (bucket.get(reverse) or {}).get("hint")
+        if site:
             hint = terminal._hint(address) if address else known
-            if hint and hint != known:
-                # Once per account: the bot's admin tells website accounts apart by it.
+            if hint and hint != known:  # a new account: its mask follows the grant
                 bot({**data, "claim": owner, "hint": hint}, status=True)
             bucket.put(reverse, {"email": ident, "hint": hint, "linked_at": sub._stamp(now)})
         canonical = bucket.get(f"accounts/email/{ident}.json") or {}

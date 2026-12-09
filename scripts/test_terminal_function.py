@@ -119,8 +119,8 @@ class Checkout(unittest.TestCase):
             self.assertEqual(self.bucket.get(tc.ORDERS + order + ".json")["status"], "pending")
             tc.tick(context, now + dt.timedelta(minutes=3))
         self.assertTrue(tf.is_site_account(owner))
-        # granted before the address is read; the mask follows once, not on the retry
-        self.assertEqual(hints, [None, "t•••@example.com", None])
+        # granted before the address is read; a known mask rides with the grant
+        self.assertEqual(hints, [None, "t•••@example.com", "t•••@example.com"])
         self.assertEqual(self.bucket.get(tc.ORDERS + order + ".json"), {"status": "paid"})
         self.assertIsNone(self.bucket.get(tc.MAIL + order + ".json"))
         self.assertIn(f"/en/terminal/#login=login.{owner}.", send.call_args.args[4])
