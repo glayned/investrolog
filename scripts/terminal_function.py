@@ -121,6 +121,10 @@ LETTERS = {
                  "Этот адрес указали в закрытом разделе investrolog.pro как резервный способ входа без Telegram.",
                  "Подтвердить адрес",
                  "Ссылка действует час. Если адрес указали не вы, ничего не делайте: без подтверждения он не привяжется."),
+        "telegram": ("Оплата получена: откройте бота", "Оплата получена",
+                     "Осталось открыть бота @DiTradeApp по кнопке. Он включит подписку на вашем аккаунте Telegram и пришлёт приглашение в группу.",
+                     "Открыть в Telegram",
+                     "Срок подписки начнётся, когда вы откроете бота. Ссылка работает один раз, не пересылайте её."),
     },
     "en": {
         "signin": ("Sign in to the private section", "Sign in to the private section",
@@ -131,6 +135,10 @@ LETTERS = {
                  "This address was entered in the private section of investrolog.pro as a way to sign in without Telegram.",
                  "Confirm the address",
                  "The link works for an hour. If it was not you, do nothing: the address is not linked without it."),
+        "telegram": ("Payment received: open the bot", "Payment received",
+                     "One step left: open the @DiTradeApp bot with the button. It activates the subscription on your Telegram account and sends the group invite.",
+                     "Open in Telegram",
+                     "The subscription period starts when you open the bot. The link works once, do not forward it."),
     },
 }
 

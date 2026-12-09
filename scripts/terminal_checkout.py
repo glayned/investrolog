@@ -26,6 +26,7 @@ CURSOR = "checkout/cursor.json"
 TIMER_TYPE = "yandex.cloud.events.serverless.triggers.TimerMessage"
 MAIL_TTL = dt.timedelta(days=3)
 QUEUE_TTL = dt.timedelta(days=7)
+BOT_LINK = "https://t.me/DiTradeApp?start=web_"
 
 
 def digest(secret, value):
@@ -74,9 +75,14 @@ def enabled():
                                           "SITE_CHECKOUT_TIMER_ID", "BOT_API_URL"))
 
 
+def guest_telegram():
+    """Whether a visitor who is not signed in may buy the Telegram products here."""
+    return os.environ.get("SITE_CHECKOUT_TELEGRAM") == "1"
+
+
 def public(action, payload, source, lang, now, bucket, context):
     if action == "checkout-config":
-        return {"result": "ok", "enabled": enabled()}
+        return {"result": "ok", "enabled": enabled(), "telegram": enabled() and guest_telegram()}
     if action == "checkout-status":
         token = payload.get("order")
         if not isinstance(token, str) or not ORDER.fullmatch(token):
@@ -105,7 +111,7 @@ def start(payload, source, lang, now, bucket, iam, secret):
         if not address:
             return {"result": "invalid"}
         ident = terminal._address(secret, address)
-    if (not account or terminal.is_site_account(account)) and not tariff.startswith("s"):
+    if (terminal.is_site_account(account) or (not account and not guest_telegram())) and not tariff.startswith("s"):
         return {"result": "telegram"}
     principal = ident or str(account)
     seed = digest(secret, f"checkout.{principal}.{nonce}")
@@ -163,7 +169,7 @@ def finish(bucket, iam, order_id, now, send, session_secret, shared_secret):
     path = f"{ORDERS}{order_id}.json"
     record, etag = bucket.read(path)
     queue = f"{QUEUE}{order_id}.json"
-    if not record or record["status"] == "paid":
+    if not record or record["status"] in ("paid", "link"):
         bucket.delete(queue)
         return
     if record.get("lease", 0) > now.timestamp():
@@ -183,6 +189,29 @@ def finish(bucket, iam, order_id, now, send, session_secret, shared_secret):
         return
     record["lease"] = int(now.timestamp()) + 120
     if not bucket.replace(path, record, etag):
+        return
+    if record["email"] and not record["tariff"].startswith("s"):
+        # Telegram products are granted to a Telegram account: the one this address
+        # already signs in to, or the one that opens the order's link in the bot.
+        ident = record["email"]
+        owner = (bucket.get(f"accounts/email/{ident}.json") or {}).get("account")
+        granted = False
+        if owner and not terminal.is_site_account(owner):
+            try:
+                granted = bot({**data, "claim": owner}, status=True)["status"] == "paid"
+            except urllib.error.HTTPError as error:
+                if error.code != 409:
+                    raise
+        mailbox = bucket.get(mail_path) if age < MAIL_TTL else None
+        if not granted and mailbox:
+            address = crypt(iam, order_id, mailbox["ciphertext"], decrypt=True)
+            if terminal._address(session_secret, address) != ident:
+                raise RuntimeError("checkout address mismatch")
+            send(address, *terminal._letter("telegram", record["lang"], BOT_LINK + order_id))
+        if mailbox:
+            bucket.delete(mail_path)
+        bucket.put(path, {"status": "paid" if granted else "link"})
+        bucket.delete(queue)
         return
     if record["email"]:
         ident = record["email"]
