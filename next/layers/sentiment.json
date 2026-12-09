@@ -8,19 +8,19 @@
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "быки 61%",
-        "en": "bulls 61%"
+        "ru": "медведи 51%",
+        "en": "bears 51%"
       },
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
-        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
+        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
       }
     },
     "CL": {
       "signal": 0,
       "metric": {
-        "ru": "быки 58%",
-        "en": "bulls 58%"
+        "ru": "быки 63%",
+        "en": "bulls 63%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
@@ -30,8 +30,8 @@
     "GC": {
       "signal": 0,
       "metric": {
-        "ru": "быки 67%",
-        "en": "bulls 67%"
+        "ru": "быки 59%",
+        "en": "bulls 59%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
@@ -41,8 +41,8 @@
     "SI": {
       "signal": 0,
       "metric": {
-        "ru": "быки 53%",
-        "en": "bulls 53%"
+        "ru": "быки 57%",
+        "en": "bulls 57%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
@@ -50,14 +50,14 @@
       }
     },
     "CC": {
-      "signal": 0,
+      "signal": -1,
       "metric": {
         "ru": "быки 64%",
         "en": "bulls 64%"
       },
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
-        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
+        "ru": "Толпа в бычьей крайности на всплеске обсуждений — контрарный сигнал в пользу снижения. Действует сутки.",
+        "en": "The crowd is at a bullish extreme on a surge of comments — a contrarian signal in favour of a decline. Valid for 24 hours."
       }
     }
   }
