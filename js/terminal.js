@@ -429,6 +429,18 @@
         }).catch(function () {});
         checkoutForm.addEventListener('change', checkoutPrice);
         root.addEventListener('click', function (event) {
+            if (!event.target.closest('[href="#signin"]')) return;
+            // The sign-in form differs by state (guest, expired, replaced): go to the visible one.
+            var forms = root.querySelectorAll('[data-signin]');
+            for (var i = 0; i < forms.length; i++) {
+                if (!forms[i].offsetParent) continue;
+                event.preventDefault();
+                forms[i].scrollIntoView({ block: 'center' });
+                forms[i].querySelector('input').focus({ preventScroll: true });
+                return;
+            }
+        });
+        root.addEventListener('click', function (event) {
             if (!checkoutEnabled || !event.target.closest('[href="#web-checkout"]')) return;
             var period = root.querySelector('[data-period][aria-pressed="true"]');
             if (period) checkoutForm.elements.period.value = period.getAttribute('data-period');
