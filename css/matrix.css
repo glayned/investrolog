@@ -871,3 +871,14 @@
     color: var(--text-secondary);
 }
 .tm-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--bull); }
+.tm p.tm-status { flex-wrap: wrap; }
+.tm-left { display: none; white-space: pre; }
+.tm[data-soon] .tm-left { display: inline; }
+.tm-left::before { content: "· "; }
+.tm-left b { font-weight: 500; color: var(--signal-accent); }
+.tm .tm-left a { margin-left: 4px; color: var(--text-primary); text-underline-offset: 3px; }
+@media (max-width: 480px) { .tm-left::before { content: none; } }
+.tm[data-soon] .tm-on-ok .tm-dot { background: var(--signal-accent); }
+.tm-on-ended .tm-dot { background: var(--bear); }
+.tm:not([data-pay]) [data-renew], .tm:not([data-pay]) .tm-ended-web,
+.tm[data-pay] .tm-ended-bot, .tm[data-pay][data-site-account] .tm-renew-bot { display: none; }

@@ -734,5 +734,33 @@ class Handler(unittest.TestCase):
                          "https://investrolog.pro")
 
 
+class RenewalHint(unittest.TestCase):
+    """The pages count the last days of a subscription and lead to the payment form."""
+
+    ROOT = __import__("pathlib").Path(__file__).resolve().parent.parent
+
+    def read(self, path):
+        return (self.ROOT / path).read_text(encoding="utf-8")
+
+    def test_cabinet_offers_to_renew_before_and_after_the_end(self):
+        for page in ("terminal/index.html", "en/terminal/index.html"):
+            html = self.read(page)
+            self.assertIn('id="web-checkout"', html, page)
+            # One link beside the date, one button after the subscription ended.
+            self.assertEqual(html.count('data-renew href="#web-checkout"'), 2, page)
+            self.assertIn("<b data-left></b>", html, page)
+            self.assertIn('class="tm-ended-web"', html, page)
+
+    def test_options_page_leads_to_the_form_in_its_language(self):
+        for page, home in (("terminal/options/index.html", "/terminal/"),
+                           ("en/terminal/options/index.html", "/en/terminal/")):
+            self.assertIn(f'id="od-left"><b></b> <a href="{home}#web-checkout">',
+                          self.read(page), page)
+
+    def test_both_scripts_use_the_same_week(self):
+        for script in ("js/terminal.js", "js/terminal-options.js"):
+            self.assertIn("days <= 7", self.read(script), script)
+
+
 if __name__ == "__main__":
     unittest.main()
