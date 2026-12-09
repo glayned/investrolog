@@ -92,7 +92,7 @@ class Checkout(unittest.TestCase):
         order = bot.call_args.args[0]["order_id"]
         queue = tc.QUEUE + order + ".json"
         send = mock.Mock(side_effect=[OSError("mail failed"), None])
-        owner = None
+        owner, hints = None, []
 
         def backend(data, *, status):
             nonlocal owner
@@ -100,7 +100,7 @@ class Checkout(unittest.TestCase):
                 if owner is None:
                     owner = data["claim"]
                 self.assertEqual(data["claim"], owner)
-                self.assertEqual(data["hint"], "t•••@example.com")
+                hints.append(data.get("hint"))
             return {"status": "paid" if owner else "verified"}
 
         context = SimpleNamespace(token={"access_token": "iam"})
@@ -119,6 +119,8 @@ class Checkout(unittest.TestCase):
             self.assertEqual(self.bucket.get(tc.ORDERS + order + ".json")["status"], "pending")
             tc.tick(context, now + dt.timedelta(minutes=3))
         self.assertTrue(tf.is_site_account(owner))
+        # granted before the address is read; the mask follows once, not on the retry
+        self.assertEqual(hints, [None, "t•••@example.com", None])
         self.assertEqual(self.bucket.get(tc.ORDERS + order + ".json"), {"status": "paid"})
         self.assertIsNone(self.bucket.get(tc.MAIL + order + ".json"))
         self.assertIn(f"/en/terminal/#login=login.{owner}.", send.call_args.args[4])
