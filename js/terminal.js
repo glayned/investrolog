@@ -9,6 +9,18 @@
     var root = document.getElementById('terminal');
     if (!root) return;
 
+    // The sign-in form differs by state (guest, expired, replaced): go to the visible one.
+    function focusSignin() {
+        var forms = root.querySelectorAll('[data-signin]');
+        for (var i = 0; i < forms.length; i++) {
+            if (!forms[i].offsetParent) continue;
+            forms[i].scrollIntoView({ block: 'center' });
+            forms[i].querySelector('input').focus({ preventScroll: true });
+            return true;
+        }
+        return false;
+    }
+
     function show(state, access) {
         var until = access && access.expires_at ? new Date(access.expires_at) : null;
         var text = until && !isNaN(until) ?
@@ -24,6 +36,7 @@
             if (state === 'guest') plans.parentNode.insertBefore(checkoutBox, plans.nextSibling);
             else root.appendChild(checkoutBox);
         }
+        if (location.hash === '#signin') focusSignin();
     }
 
     function stored(value) {
@@ -430,15 +443,8 @@
         checkoutForm.addEventListener('change', checkoutPrice);
         root.addEventListener('click', function (event) {
             if (!event.target.closest('[href="#signin"]')) return;
-            // The sign-in form differs by state (guest, expired, replaced): go to the visible one.
-            var forms = root.querySelectorAll('[data-signin]');
-            for (var i = 0; i < forms.length; i++) {
-                if (!forms[i].offsetParent) continue;
-                event.preventDefault();
-                forms[i].scrollIntoView({ block: 'center' });
-                forms[i].querySelector('input').focus({ preventScroll: true });
-                return;
-            }
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
+            if (focusSignin()) event.preventDefault();
         });
         root.addEventListener('click', function (event) {
             if (!checkoutEnabled || !event.target.closest('[href="#web-checkout"]')) return;
