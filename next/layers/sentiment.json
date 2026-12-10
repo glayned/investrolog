@@ -2,14 +2,14 @@
   "schema": 1,
   "layer": "sentiment",
   "source": "Track",
-  "report_date": "2026-12-09",
-  "valid_until": "2026-12-11",
+  "report_date": "2026-12-10",
+  "valid_until": "2026-12-12",
   "cells": {
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 61%",
-        "en": "bears 61%"
+        "ru": "медведи 63%",
+        "en": "bears 63%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
@@ -19,12 +19,12 @@
     "CL": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 54%",
-        "en": "bears 54%"
+        "ru": "быки 53%",
+        "en": "bulls 53%"
       },
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
-        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
+        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
       }
     },
     "GC": {
@@ -41,8 +41,8 @@
     "SI": {
       "signal": 0,
       "metric": {
-        "ru": "быки 62%",
-        "en": "bulls 62%"
+        "ru": "быки 61%",
+        "en": "bulls 61%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
