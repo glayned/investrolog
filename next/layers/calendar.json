@@ -2,31 +2,9 @@
   "schema": 1,
   "layer": "calendar",
   "source": "InvestroLog Calendar",
-  "report_date": "2026-12-09",
-  "valid_until": "2026-12-17",
+  "report_date": "2026-12-10",
+  "valid_until": "2026-12-18",
   "events": [
-    {
-      "title": {
-        "ru": "EIA: запасы нефти",
-        "en": "EIA crude stocks"
-      },
-      "asset": {
-        "ru": "Нефть",
-        "en": "Crude Oil"
-      },
-      "at": "2026-12-09T15:30:00Z"
-    },
-    {
-      "title": {
-        "ru": "Решение ФРС по ставке",
-        "en": "Fed rate decision"
-      },
-      "asset": {
-        "ru": "все рынки",
-        "en": "all markets"
-      },
-      "at": "2026-12-09T19:00:00Z"
-    },
     {
       "title": {
         "ru": "Инфляция США (CPI)",
