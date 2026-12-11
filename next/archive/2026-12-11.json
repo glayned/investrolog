@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-11",
-  "captured_at": "2026-12-11T12:25:22Z",
+  "captured_at": "2026-12-11T13:25:45Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -94,8 +94,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "медведи 60%",
-            "en": "bears 60%"
+            "ru": "медведи 52%",
+            "en": "bears 52%"
           }
         },
         "flow": {
