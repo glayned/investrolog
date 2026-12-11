@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-11",
-  "captured_at": "2026-12-11T19:25:28Z",
+  "captured_at": "2026-12-11T20:05:36Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -191,11 +191,11 @@
           "signal": 0
         },
         "flow": {
-          "signal": -1,
+          "signal": 0,
           "metric": "×14.9"
         },
         "levels": {
-          "signal": 0,
+          "signal": -1,
           "metric": "< VWAP"
         },
         "moex": {
