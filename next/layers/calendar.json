@@ -2,28 +2,9 @@
   "schema": 1,
   "layer": "calendar",
   "source": "InvestroLog Calendar",
-  "report_date": "2026-12-10",
-  "valid_until": "2026-12-18",
+  "report_date": "2026-12-11",
+  "valid_until": "2026-12-19",
   "events": [
-    {
-      "title": {
-        "ru": "Инфляция США (CPI)",
-        "en": "US CPI"
-      },
-      "asset": {
-        "ru": "все рынки",
-        "en": "all markets"
-      },
-      "at": "2026-12-10T13:30:00Z"
-    },
-    {
-      "title": {
-        "ru": "EIA: запасы газа",
-        "en": "EIA gas storage"
-      },
-      "asset": "NG",
-      "at": "2026-12-10T15:30:00Z"
-    },
     {
       "title": {
         "ru": "Baker Hughes: буровые",
