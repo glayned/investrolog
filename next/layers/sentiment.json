@@ -7,16 +7,20 @@
   "cells": {
     "NG": {
       "signal": 0,
+      "metric": {
+        "ru": "быки 58%",
+        "en": "bulls 58%"
+      },
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Медведи и быки в комментариях уравновешены.",
-        "en": "No contrarian signal in the last 24 hours. Bears and bulls in the comments are balanced."
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
+        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
       }
     },
     "CL": {
       "signal": 0,
       "metric": {
-        "ru": "быки 69%",
-        "en": "bulls 69%"
+        "ru": "быки 66%",
+        "en": "bulls 66%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
@@ -26,30 +30,26 @@
     "GC": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 58%",
-        "en": "bears 58%"
-      },
-      "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
-        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
-      }
-    },
-    "SI": {
-      "signal": 0,
-      "metric": {
-        "ru": "быки 57%",
-        "en": "bulls 57%"
+        "ru": "быки 53%",
+        "en": "bulls 53%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
         "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
       }
     },
+    "SI": {
+      "signal": 0,
+      "note": {
+        "ru": "Контрарного сигнала за последние сутки нет. Медведи и быки в комментариях уравновешены.",
+        "en": "No contrarian signal in the last 24 hours. Bears and bulls in the comments are balanced."
+      }
+    },
     "CC": {
       "signal": 0,
       "metric": {
-        "ru": "быки 90%",
-        "en": "bulls 90%"
+        "ru": "быки 82%",
+        "en": "bulls 82%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
