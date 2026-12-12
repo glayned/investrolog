@@ -8,26 +8,30 @@
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "быки 56%",
-        "en": "bulls 56%"
+        "ru": "медведи 68%",
+        "en": "bears 68%"
+      },
+      "note": {
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
+        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
+      }
+    },
+    "CL": {
+      "signal": 0,
+      "metric": {
+        "ru": "быки 67%",
+        "en": "bulls 67%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
         "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
       }
     },
-    "CL": {
-      "signal": 0,
-      "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Медведи и быки в комментариях уравновешены.",
-        "en": "No contrarian signal in the last 24 hours. Bears and bulls in the comments are balanced."
-      }
-    },
     "GC": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 63%",
-        "en": "bears 63%"
+        "ru": "медведи 70%",
+        "en": "bears 70%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
