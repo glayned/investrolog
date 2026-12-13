@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-14",
-  "captured_at": "2026-12-13T22:25:41Z",
+  "captured_at": "2026-12-13T23:25:46Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -52,8 +52,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "медведи 65%",
-            "en": "bears 65%"
+            "ru": "медведи 64%",
+            "en": "bears 64%"
           }
         },
         "flow": {
@@ -101,8 +101,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "медведи 75%",
-            "en": "bears 75%"
+            "ru": "медведи 67%",
+            "en": "bears 67%"
           }
         },
         "flow": {
@@ -148,7 +148,11 @@
           "metric": "RR p15"
         },
         "sentiment": {
-          "signal": 0
+          "signal": 0,
+          "metric": {
+            "ru": "быки 67%",
+            "en": "bulls 67%"
+          }
         },
         "flow": {
           "signal": 0,
