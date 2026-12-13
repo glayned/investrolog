@@ -93,6 +93,7 @@ def render_english(source, locale, own):
         ('<a class="site-nav-link" href="/track/">', '<a class="site-nav-link" href="/en/track/">'),
         ('<a href="/track/">', '<a href="/en/track/">'),
         ('<a class="nav-cta" href="/terminal/">', '<a class="nav-cta" href="/en/terminal/">'),
+        ('<a class="btn btn-primary" href="/terminal/">', '<a class="btn btn-primary" href="/en/terminal/">'),
         (
             '<span>© 2026 InvestroLog × DataMatrix · ИНН 774332568101 · <a href="/offer/">Оферта и реквизиты</a></span>',
             '<span>© 2026 InvestroLog × DataMatrix · INN 774332568101 · <a href="/en/offer/">Offer &amp; details</a></span>',

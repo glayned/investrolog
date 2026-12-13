@@ -442,7 +442,12 @@
     color: var(--text-secondary);
 }
 
+.tms-plan > * {
+    flex-shrink: 0;
+}
+
 .tm .tms-plan .btn {
+    flex: 0 0 auto;
     margin: 0;
     width: 100%;
     text-align: center;
@@ -582,3 +587,4 @@
 .tms .tm-pay { margin-top: 0; padding-top: 0; border-top: 0; }
 .tm .tm-pay a.tm-pay-open { display: inline-block; margin-top: 12px; }
 .tm .tm-pay a.tm-pay-open[hidden] { display: none; }
+@media (max-width: 520px) { .tm-pay-row { grid-template-columns: 1fr; } }
