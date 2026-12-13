@@ -94,9 +94,9 @@ header { align-items: flex-start; gap: 24px; }
     color: var(--bg-primary);
     border-color: var(--text-primary);
 }
-.btn-primary::before { background: var(--bg-primary); }
-.btn-primary:hover,
-[data-theme="dark"] .btn-primary:hover { color: var(--text-primary); }
+.btn-primary::before { background: var(--signal-accent); }
+.btn-primary:hover { border-color: var(--signal-accent); color: #ffffff; }
+[data-theme="dark"] .btn-primary:hover { border-color: var(--signal-accent); color: #080808; }
 .btn .lbl-s { display: none; }
 .cta-note {
     margin-top: 12px;
