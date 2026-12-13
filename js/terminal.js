@@ -355,6 +355,11 @@
                 }
             }
         });
+        // One period for the page: the payment form follows the switcher.
+        if (checkoutForm) {
+            checkoutForm.elements.period.value = String(m);
+            checkoutPrice();
+        }
     }
 
     var checkoutBox = root.querySelector('[data-checkout]');
@@ -472,7 +477,10 @@
             var activePeriod = root.querySelector('[data-period][aria-pressed="true"]');
             setPeriod(activePeriod && activePeriod.getAttribute('data-period'));
         }).catch(function () {});
-        checkoutForm.addEventListener('change', checkoutPrice);
+        checkoutForm.addEventListener('change', function (event) {
+            if (event.target.name === 'period') setPeriod(event.target.value);
+            else checkoutPrice();
+        });
         root.addEventListener('click', function (event) {
             if (!event.target.closest('[href="#signin"]')) return;
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
