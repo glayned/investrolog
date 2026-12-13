@@ -2,9 +2,39 @@
   "schema": 1,
   "layer": "calendar",
   "source": "InvestroLog Calendar",
-  "report_date": "2026-12-11",
-  "valid_until": "2026-12-19",
+  "report_date": "2026-12-13",
+  "valid_until": "2026-12-21",
   "events": [
+    {
+      "title": {
+        "ru": "API: запасы нефти",
+        "en": "API crude stocks"
+      },
+      "asset": {
+        "ru": "Нефть",
+        "en": "Crude Oil"
+      },
+      "at": "2026-12-15T21:30:00Z"
+    },
+    {
+      "title": {
+        "ru": "EIA: запасы нефти",
+        "en": "EIA crude stocks"
+      },
+      "asset": {
+        "ru": "Нефть",
+        "en": "Crude Oil"
+      },
+      "at": "2026-12-16T15:30:00Z"
+    },
+    {
+      "title": {
+        "ru": "EIA: запасы газа",
+        "en": "EIA gas storage"
+      },
+      "asset": "NG",
+      "at": "2026-12-17T15:30:00Z"
+    },
     {
       "title": {
         "ru": "Baker Hughes: буровые",
@@ -14,7 +44,7 @@
         "ru": "Нефть",
         "en": "Crude Oil"
       },
-      "at": "2026-12-11T18:00:00Z"
+      "at": "2026-12-18T18:00:00Z"
     },
     {
       "title": {
@@ -25,7 +55,7 @@
         "ru": "все рынки",
         "en": "all markets"
       },
-      "at": "2026-12-11T20:30:00Z"
+      "at": "2026-12-18T20:30:00Z"
     }
   ]
 }
