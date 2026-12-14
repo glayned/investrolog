@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-14",
-  "captured_at": "2026-12-14T03:25:50Z",
+  "captured_at": "2026-12-14T03:45:25Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -21,7 +21,7 @@
     },
     "levels": {
       "votes": true,
-      "report_date": "2026-12-12"
+      "report_date": "2026-12-13"
     },
     "moex": {
       "votes": false,
