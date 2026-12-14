@@ -19,6 +19,8 @@ import terminal_function as terminal
 ORDER = re.compile(r"[0-9a-f]{12}a[0-9a-f]{19}")
 NONCE = re.compile(r"[0-9a-f]{32}")
 TARIFF = re.compile(r"[smb](1|3|6|12)")
+# Days the letter about a payment names; the same periods as the plans of the page.
+DAYS = {"1": 30, "3": 90, "6": 180, "12": 365}
 QUEUE = "checkout/queue/"
 MAIL = "checkout/mail/"
 ORDERS = "checkout/orders/"
@@ -241,7 +243,8 @@ def finish(bucket, iam, order_id, now, send, session_secret, shared_secret):
                 and (bucket.get(reverse) or {}).get("email") == ident):
             lang = record["lang"]
             link = f"{terminal._page(lang)}#login={terminal.make_login(shared_secret, owner, now)}"
-            send(address, *terminal._letter("signin", lang, link))
+            days = DAYS[record["tariff"][1:]]
+            send(address, *terminal._letter("paid", lang, link, days=days))
         if mailbox:
             bucket.delete(mail_path)
     bucket.put(path, {"status": "paid"})

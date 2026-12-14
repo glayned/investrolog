@@ -125,6 +125,10 @@ LETTERS = {
                  "Этот адрес указали в закрытом разделе investrolog.pro как резервный способ входа без Telegram.",
                  "Подтвердить адрес",
                  "Ссылка действует час. Если адрес указали не вы, ничего не делайте: без подтверждения он не привяжется."),
+        "paid": ("Оплата получена: доступ открыт", "Оплата получена",
+                 "Доступ к закрытому разделу investrolog.pro оплачен на {days} дней. Нажмите кнопку, чтобы войти.",
+                 "Войти",
+                 "Ссылка одноразовая и действует 20 минут. Позже войдите по этому e-mail на странице Терминала: придёт новая ссылка."),
         "telegram": ("Оплата получена: откройте бота", "Оплата получена",
                      "Осталось открыть бота @DiTradeApp по кнопке. Он включит подписку на вашем аккаунте Telegram и пришлёт приглашение в группу.",
                      "Открыть в Telegram",
@@ -139,6 +143,10 @@ LETTERS = {
                  "This address was entered in the private section of investrolog.pro as a way to sign in without Telegram.",
                  "Confirm the address",
                  "The link works for an hour. If it was not you, do nothing: the address is not linked without it."),
+        "paid": ("Payment received: access is open", "Payment received",
+                 "Access to the private section of investrolog.pro is paid for {days} days. Press the button to sign in.",
+                 "Sign in",
+                 "The link works once and for 20 minutes. Later, sign in with this e-mail on the Terminal page: a new link will arrive."),
         "telegram": ("Payment received: open the bot", "Payment received",
                      "One step left: open the @DiTradeApp bot with the button. It activates the subscription on your Telegram account and sends the group invite.",
                      "Open in Telegram",
@@ -319,8 +327,9 @@ def _hint(email):
     return f"{local[:1]}•••@{domain}"
 
 
-def _letter(kind, lang, link):
+def _letter(kind, lang, link, **values):
     subject, title, lead, button, note = LETTERS[lang][kind]
+    lead = lead.format(**values)
     page = sub.LETTER.format(lang=lang, link=html.escape(link, quote=True), subject=html.escape(subject),
                              title=html.escape(title), lead=html.escape(lead), button=html.escape(button),
                              note=html.escape(note))
