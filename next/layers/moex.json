@@ -2,40 +2,40 @@
   "schema": 1,
   "layer": "moex",
   "source": "AlgoPack",
-  "report_date": "2026-12-10",
-  "valid_until": "2026-12-15",
+  "report_date": "2026-12-11",
+  "valid_until": "2026-12-16",
   "cells": {
     "NG": {
       "level": 2,
       "metric": {
-        "ru": "ЮЛ p100",
-        "en": "INST p100"
+        "ru": "ЮЛ p99",
+        "en": "INST p99"
       },
       "note": {
-        "ru": "Чистая позиция юрлиц MOEX — лонг, 100-й перцентиль за 250 торг. дн.; физлица зеркально, в лонге 43% из них. События за сутки: ▲5 ▼2.",
-        "en": "MOEX institutions are net long, 100th percentile over 250 trading days; retail mirrors them, 43% of retail traders are long. Events over the last day: ▲5 ▼2."
+        "ru": "Чистая позиция юрлиц MOEX — лонг, 99-й перцентиль за 250 торг. дн.; физлица зеркально, в лонге 39% из них. События за сутки: ▲5 ▼2.",
+        "en": "MOEX institutions are net long, 99th percentile over 250 trading days; retail mirrors them, 39% of retail traders are long. Events over the last day: ▲5 ▼2."
       }
     },
     "CL": {
       "level": 0,
       "metric": {
-        "ru": "ЮЛ p34",
-        "en": "INST p34"
+        "ru": "ЮЛ p27",
+        "en": "INST p27"
       },
       "note": {
-        "ru": "Чистая позиция юрлиц MOEX — шорт, 34-й перцентиль за 250 торг. дн.; физлица зеркально, в лонге 69% из них. Событий с подтверждённым направлением за сутки не было. Данные по Brent.",
-        "en": "MOEX institutions are net short, 34th percentile over 250 trading days; retail mirrors them, 69% of retail traders are long. No events with a confirmed direction over the last day. Based on Brent."
+        "ru": "Чистая позиция юрлиц MOEX — шорт, 27-й перцентиль за 250 торг. дн.; физлица зеркально, в лонге 75% из них. Событий с подтверждённым направлением за сутки не было. Данные по Brent.",
+        "en": "MOEX institutions are net short, 27th percentile over 250 trading days; retail mirrors them, 75% of retail traders are long. No events with a confirmed direction over the last day. Based on Brent."
       }
     },
     "GC": {
       "level": 2,
       "metric": {
-        "ru": "ЮЛ p91",
-        "en": "INST p91"
+        "ru": "ЮЛ p90",
+        "en": "INST p90"
       },
       "note": {
-        "ru": "Чистая позиция юрлиц MOEX — шорт, 91-й перцентиль за 250 торг. дн.; физлица зеркально, в лонге 74% из них.",
-        "en": "MOEX institutions are net short, 91st percentile over 250 trading days; retail mirrors them, 74% of retail traders are long."
+        "ru": "Чистая позиция юрлиц MOEX — шорт, 90-й перцентиль за 250 торг. дн.; физлица зеркально, в лонге 74% из них.",
+        "en": "MOEX institutions are net short, 90th percentile over 250 trading days; retail mirrors them, 74% of retail traders are long."
       }
     },
     "SI": {
@@ -52,23 +52,23 @@
     "CC": {
       "level": 1,
       "metric": {
-        "ru": "ЮЛ p13",
-        "en": "INST p13"
+        "ru": "ЮЛ p19",
+        "en": "INST p19"
       },
       "note": {
-        "ru": "Чистая позиция юрлиц MOEX — шорт, 13-й перцентиль за 250 торг. дн.; физлица зеркально, в лонге 76% из них. Событий с подтверждённым направлением за сутки не было.",
-        "en": "MOEX institutions are net short, 13th percentile over 250 trading days; retail mirrors them, 76% of retail traders are long. No events with a confirmed direction over the last day."
+        "ru": "Чистая позиция юрлиц MOEX — шорт, 19-й перцентиль за 250 торг. дн.; физлица зеркально, в лонге 74% из них. Событий с подтверждённым направлением за сутки не было.",
+        "en": "MOEX institutions are net short, 19th percentile over 250 trading days; retail mirrors them, 74% of retail traders are long. No events with a confirmed direction over the last day."
       }
     },
     "KC": {
-      "level": 2,
+      "level": 0,
       "metric": {
-        "ru": "ЮЛ p98",
-        "en": "INST p98"
+        "ru": "ЮЛ p68",
+        "en": "INST p68"
       },
       "note": {
-        "ru": "Чистая позиция юрлиц MOEX — лонг, 98-й перцентиль за 250 торг. дн.; физлица зеркально, в лонге 68% из них. События за сутки: ▲0 ▼3.",
-        "en": "MOEX institutions are net long, 98th percentile over 250 trading days; retail mirrors them, 68% of retail traders are long. Events over the last day: ▲0 ▼3."
+        "ru": "Чистая позиция юрлиц MOEX — шорт, 68-й перцентиль за 250 торг. дн.; физлица зеркально, в лонге 75% из них. События за сутки: ▲0 ▼3.",
+        "en": "MOEX institutions are net short, 68th percentile over 250 trading days; retail mirrors them, 75% of retail traders are long. Events over the last day: ▲0 ▼3."
       }
     }
   }
