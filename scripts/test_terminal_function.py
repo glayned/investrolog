@@ -124,6 +124,8 @@ class Checkout(unittest.TestCase):
         self.assertEqual(self.bucket.get(tc.ORDERS + order + ".json"), {"status": "paid"})
         self.assertIsNone(self.bucket.get(tc.MAIL + order + ".json"))
         self.assertIn(f"/en/terminal/#login=login.{owner}.", send.call_args.args[4])
+        self.assertEqual(send.call_args.args[3], "Payment received: access is open")
+        self.assertIn("is paid for 30 days", send.call_args.args[4])
         self.assertEqual(send.call_count, 2)
         session = signed_in(self.bucket, owner)
         self.assertEqual(tf.email(session, "remove", None, "en", NOW, self.bucket, send, SESSION)["result"],
