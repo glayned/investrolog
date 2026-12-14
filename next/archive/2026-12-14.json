@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-14",
-  "captured_at": "2026-12-14T03:45:25Z",
+  "captured_at": "2026-12-14T04:05:45Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -152,10 +152,7 @@
         },
         "flow": {
           "signal": 0,
-          "metric": {
-            "ru": "тихо",
-            "en": "quiet"
-          }
+          "metric": "×8.5"
         },
         "levels": {
           "signal": 0,
@@ -207,10 +204,10 @@
           "metric": "< VWAP"
         },
         "moex": {
-          "level": 1,
+          "level": 2,
           "metric": {
-            "ru": "ЮЛ p11",
-            "en": "INST p11"
+            "ru": "ЮЛ p9",
+            "en": "INST p9"
           }
         },
         "vol": {

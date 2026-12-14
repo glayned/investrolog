@@ -29,13 +29,10 @@
     },
     "GC": {
       "signal": 0,
-      "metric": {
-        "ru": "тихо",
-        "en": "quiet"
-      },
+      "metric": "×8.5",
       "note": {
-        "ru": "За сутки всплесков объёма не было.",
-        "en": "No volume spikes over the last day."
+        "ru": "Всплесков объёма за сутки: 1, перевеса одной стороны нет; крупнейший — ×8.5 к среднему объёму.",
+        "en": "Volume spikes over the last day: 1, neither side dominates; the largest was ×8.5 the average volume."
       }
     },
     "SI": {
