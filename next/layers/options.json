@@ -41,8 +41,8 @@
       "signal": 1,
       "metric": "RR p89",
       "note": {
-        "ru": "Скос сдвинут к колам сильнее обычного. Risk reversal 25Δ — 89-й перцентиль за 121 торг. дн. Колы дороже путов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 0.2.",
-        "en": "Skew leans towards calls more than usual. 25Δ risk reversal is at percentile 89 of 121 sessions. Calls are priced above puts. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 0.2."
+        "ru": "Скос сдвинут к колам сильнее обычного. Risk reversal 25Δ — 89-й перцентиль за 121 торг. дн. Колы дороже путов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 0.4.",
+        "en": "Skew leans towards calls more than usual. 25Δ risk reversal is at percentile 89 of 121 sessions. Calls are priced above puts. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 0.4."
       }
     },
     "KC": {
