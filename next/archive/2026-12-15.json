@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-15",
-  "captured_at": "2026-12-15T03:25:26Z",
+  "captured_at": "2026-12-15T04:05:40Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -21,7 +21,7 @@
     },
     "levels": {
       "votes": true,
-      "report_date": "2026-12-14"
+      "report_date": "2026-12-15"
     },
     "moex": {
       "votes": false,
@@ -149,8 +149,8 @@
           }
         },
         "flow": {
-          "signal": 0,
-          "metric": "×8.5"
+          "signal": 1,
+          "metric": "×7.4"
         },
         "levels": {
           "signal": -1,
@@ -169,7 +169,7 @@
         }
       },
       "consensus": {
-        "bull": 0,
+        "bull": 1,
         "bear": 2,
         "lead": 2,
         "total": 5,
