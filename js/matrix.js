@@ -436,9 +436,10 @@
     function closedBlock(body, moduleUrl, moduleLabel) {
         const links = el('div', { class: 'cmx-closed-links' },
             el('a', { class: 'btn', href: TERMINAL_URL, text: T.openTerminal }),
-            el('a', { class: 'btn', href: BOT_URL, target: '_blank', rel: 'noopener noreferrer', text: T.bot }),
             // main.js opens the module window for a[data-module] when the page has the module's card
-            moduleUrl && el('a', { class: 'btn', href: moduleUrl, target: '_blank', rel: 'noopener noreferrer', 'data-module': moduleLabel, text: T.aboutModule }));
+            moduleUrl
+                ? el('a', { class: 'btn', href: moduleUrl, target: '_blank', rel: 'noopener noreferrer', 'data-module': moduleLabel, text: T.aboutModule })
+                : el('a', { class: 'btn', href: BOT_URL, target: '_blank', rel: 'noopener noreferrer', text: T.bot }));
         return el('div', { class: 'cmx-closed' },
             el('span', { class: 'cmx-detail-kicker', text: T.inTerminal }),
             el('p', { text: body }), links);
