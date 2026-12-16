@@ -243,10 +243,26 @@ def daily_moves(db, ticker):
     return (dates[0] if dates else None), moves
 
 
-def build_moves(db, previous=None):
-    """The moves file; a published session the database no longer holds is kept from the previous file."""
+def morning_sessions(db, today):
+    """futures_eod includes intraday quotes. A date change alone does not confirm them."""
+    confirmed = {ticker: set() for ticker in TICKERS}
+    try:
+        for ticker, date in db.execute(
+                "SELECT family, session_date FROM publications "
+                "WHERE channel = 'morning' AND status = 'published' AND session_date < ?",
+                (today.isoformat(),)):
+            if ticker in confirmed:
+                confirmed[ticker].add(date)
+    except sqlite3.OperationalError as error:
+        print(f"moves: no new confirmations ({error})")
+    return confirmed
+
+
+def build_moves(db, previous=None, *, today=None):
+    """Keep daily moves for MCP, marking confirmed sessions separately for the journal."""
     kept = previous.get("cells") if isinstance(previous, dict) and previous.get("layer") == "moves" else None
-    cells = {}
+    confirmed = morning_sessions(db, today or dt.datetime.now(dt.timezone.utc).date())
+    cells, pending = {}, {}
     for ticker in TICKERS:
         old = kept.get(ticker) if isinstance(kept, dict) and isinstance(kept.get(ticker), dict) else {}
         try:
@@ -269,10 +285,23 @@ def build_moves(db, previous=None):
                 merged[date] = None
         if merged:
             cells[ticker] = dict(sorted(merged.items()))
+            # Previously confirmed sessions survive a shorter source history.
+            # A cached intraday value needs both confirmation and a fresh price.
+            waiting = set(merged) - set(old)
+            if old:
+                waiting.update(previous["pending"].get(ticker, []) if "pending" in previous else [max(old)])
+                # A stale database can still carry an intraday quote for a day
+                # that a later snapshot already confirmed.
+                if "pending" in previous:
+                    for date in old.keys() - waiting - confirmed[ticker]:
+                        if date in new:
+                            cells[ticker][date] = old[date]
+            pending[ticker] = sorted(d for d in waiting
+                                     if d not in confirmed[ticker] or d not in new or merged[d] != new[d])
     if not cells:
         return None
     return {"schema": 1, "layer": "moves", "source": SOURCES["options"], "unit": "percent",
-            "report_date": max(max(c) for c in cells.values()), "cells": cells}
+            "report_date": max(max(c) for c in cells.values()), "pending": pending, "cells": cells}
 
 
 def read_moves(layers_dir=LAYERS_DIR):
@@ -385,7 +414,7 @@ def main():
             db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
             try:
                 layers = build_layers(db, today)
-                moves = build_moves(db, read_moves())
+                moves = build_moves(db, read_moves(), today=today)
                 private = publish_private(db)
             finally:
                 db.close()

@@ -128,6 +128,36 @@ def eod_db(rows):
 
 
 class Moves(unittest.TestCase):
+    def test_only_a_fresh_morning_close_confirms_a_provisional_move(self):
+        db = eod_db([("NGF27", "2026-12-07", 100, 10), ("NGF27", "2026-12-08", 100, 10),
+                     ("NGF27", "2026-12-09", 99.22, 10)])
+        db.execute("CREATE TABLE publications (family, session_date, channel, status)")
+        db.executemany("INSERT INTO publications VALUES (?,?,?,?)", [
+            ("NG", "2026-12-08", "morning", "published"),
+            ("NG", "2026-12-09", "morning", "held_oi"),
+            ("NG", "2026-12-09", "evening", "published"),
+            ("CL", "2026-12-09", "morning", "published"),
+        ])
+        today = dt.date(2026, 12, 9)
+        tomorrow = today + dt.timedelta(days=1)
+        moves = umo.build_moves(db, today=today)
+        self.assertEqual(moves["cells"]["NG"]["2026-12-09"], -0.78)
+        self.assertEqual(moves["pending"]["NG"], ["2026-12-09"])
+        self.assertEqual(umo.build_moves(db, moves, today=tomorrow), moves)
+        db.execute("UPDATE publications SET status='published' WHERE status='held_oi'")
+        self.assertEqual(umo.build_moves(db, moves, today=today), moves)
+        db.execute("DELETE FROM futures_eod WHERE date='2026-12-09'")
+        self.assertEqual(umo.build_moves(db, moves, today=tomorrow), moves)
+        db.execute("INSERT INTO futures_eod VALUES ('NGF27','2026-12-09',101.14,20)")
+        del moves["pending"]  # upgrade a legacy file that already carries the intraday price
+        final = umo.build_moves(db, moves, today=tomorrow)
+        self.assertEqual(final["pending"]["NG"], [])
+        self.assertEqual(final["cells"]["NG"]["2026-12-09"], 1.14)
+        self.assertEqual(umo.build_moves(eod_db([]), final, today=tomorrow), final)
+        db.execute("DELETE FROM publications WHERE session_date='2026-12-09'")
+        db.execute("UPDATE futures_eod SET close=99.22 WHERE date='2026-12-09'")
+        self.assertEqual(umo.build_moves(db, final, today=tomorrow), final)
+
     def test_change_is_measured_on_one_contract(self):
         db = eod_db([
             ("NGZ26", "2026-11-19", 3.00, 900), ("NGF27", "2026-11-19", 4.00, 100),

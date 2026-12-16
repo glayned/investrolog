@@ -29,6 +29,7 @@ import build_market_pages as bmp
 ROOT = bmp.ROOT
 MOVES_PATH = ROOT / "next" / "layers" / "moves.json"
 HORIZONS = (1, 5)  # trading days; the last one is the main horizon
+PENDING = object()  # unconfirmed close, distinct from an unmeasurable move (None)
 MIN_EPISODES = 30  # a share over fewer outcomes is noise
 RECENT_DAYS = 10
 DAY_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -210,12 +211,14 @@ def outcome(episode, sessions, horizon):
     first close of the market at or after the signal.
     """
     start = episode["start"].isoformat()
-    later = [date for date in sorted(sessions) if DAY_RE.fullmatch(date) and date > start]
-    if start not in sessions:
-        # The market did not trade on the start day: the change of its next session began at a
-        # close before the signal, so the count starts from the close of that session instead.
-        later = later[1:]
-    after = [sessions[date] for date in later[:horizon]]
+    # A holiday signal starts at the first subsequent close. Do not skip a
+    # provisional session: that would shift the end of the window.
+    dates = [date for date in sorted(sessions) if DAY_RE.fullmatch(date) and date >= start]
+    if not dates or sessions[dates[0]] is PENDING:
+        return "wait", 0
+    after = [sessions[date] for date in dates[1:horizon + 1]]
+    if PENDING in after:
+        return "wait", after.index(PENDING)
     if any(type(change) not in (int, float) or not math.isfinite(change) for change in after):
         return "void", None
     if len(after) < horizon:
@@ -427,6 +430,21 @@ def render_day(position, days, layers, instruments, lang, head_links):
     )
 
 
+def journal_moves(moves):
+    """Keep provisional prices out of both the result table and the hit counts."""
+    if not isinstance(moves, dict) or moves.get("unit") != "percent":
+        return {}
+    pending = moves.get("pending")
+    result = {}
+    for ticker, sessions in (moves.get("cells") or {}).items():
+        if not isinstance(sessions, dict) or not sessions:
+            continue
+        # Before confirmation tracking, the latest quote of each market could be intraday.
+        waiting = {max(sessions)} if pending is None else set(pending.get(ticker, []))
+        result[ticker] = {d: PENDING if d in waiting else v for d, v in sessions.items()}
+    return result
+
+
 def build(snapshot, days, moves, head_source):
     """{path from the site root: page text} of the journal and of every finished day, both languages."""
     head_links = bmp.HEAD_LINKS_RE.findall(head_source)
@@ -436,8 +454,7 @@ def build(snapshot, days, moves, head_source):
     days = finished(days)
     if not days:
         raise ValueError("the archive has no finished day")
-    cells = moves.get("cells") if isinstance(moves, dict) and moves.get("unit") == "percent" else None
-    cells = {k: v for k, v in (cells or {}).items() if isinstance(v, dict)}
+    cells = journal_moves(moves)
     instruments = [i for i in snapshot["instruments"] if re.fullmatch(r"[A-Z0-9]{1,8}", str(i.get("id")))]
     tickers = [i["id"] for i in instruments]
     default_votes = {layer["id"]: layer.get("votes") is True for layer in snapshot["layers"]}
