@@ -7,10 +7,11 @@
     const FETCH_TIMEOUT_MS = 8000;
     const MIN_ALIGNED = 4;
     const MAX_EVENTS = 3;
-    const TERMINAL_URL = 'https://t.me/DiTradeApp';
+    const BOT_URL = 'https://t.me/DiTradeApp';
     // scripts/subscribe_function.py, released by hand to Yandex Cloud Functions.
     const SUBSCRIBE_URL = 'https://functions.yandexcloud.net/d4e10a35209hoff21u3p';
     const LANG = document.documentElement.lang === 'en' ? 'en' : 'ru';
+    const TERMINAL_URL = LANG === 'en' ? '/en/terminal/' : '/terminal/';
     const STRINGS = {
         ru: {
             locale: 'ru-RU',
@@ -27,6 +28,7 @@
             noneAligned: 'Сегодня слои нигде не сошлись — это тоже информация.',
             inTerminal: 'В Терминале',
             openTerminal: 'Открыть Терминал',
+            bot: 'Telegram-бот ↗',
             aboutModule: 'О модуле',
             history: 'История рынка по дням',
             rowClosed: 'Уровни, стопы и план «если – то» по этому рынку, алерты в момент события.',
@@ -87,6 +89,7 @@
             noneAligned: 'No market has its layers aligned today — that is information too.',
             inTerminal: 'In the Terminal',
             openTerminal: 'Open the Terminal',
+            bot: 'Telegram bot ↗',
             aboutModule: 'About the module',
             history: 'Market history by day',
             rowClosed: 'Levels, stops and an if–then plan for this market, alerts at the moment of the event.',
@@ -432,7 +435,8 @@
     /* ── Reading panel ── */
     function closedBlock(body, moduleUrl, moduleLabel) {
         const links = el('div', { class: 'cmx-closed-links' },
-            el('a', { class: 'btn', href: TERMINAL_URL, target: '_blank', rel: 'noopener noreferrer', text: T.openTerminal }),
+            el('a', { class: 'btn', href: TERMINAL_URL, text: T.openTerminal }),
+            el('a', { class: 'btn', href: BOT_URL, target: '_blank', rel: 'noopener noreferrer', text: T.bot }),
             // main.js opens the module window for a[data-module] when the page has the module's card
             moduleUrl && el('a', { class: 'btn', href: moduleUrl, target: '_blank', rel: 'noopener noreferrer', 'data-module': moduleLabel, text: T.aboutModule }));
         return el('div', { class: 'cmx-closed' },
