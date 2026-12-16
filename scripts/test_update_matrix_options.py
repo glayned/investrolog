@@ -220,6 +220,14 @@ class Moves(unittest.TestCase):
         previous = {"layer": "moves", "cells": {"GC": {"2026-11-19": 0.0, "2026-11-23": 15.0, "2026-11-24": 5.22}}}
         self.assertEqual(umo.build_moves(db, previous)["cells"]["GC"],
                          {"2026-11-19": 0.0, "2026-11-20": 10.0, "2026-11-23": None, "2026-11-24": 5.22})
+        # The missing 23rd is still the baseline of the confirmed 24th.
+        previous["pending"] = {"GC": []}
+        db.execute("CREATE TABLE publications (family, session_date, channel, status)")
+        db.executemany("INSERT INTO publications VALUES ('GC',?,'morning','published')",
+                       [("2026-11-20",), ("2026-11-24",)])
+        moves = umo.build_moves(db, previous, today=dt.date(2026, 11, 25))
+        self.assertEqual(moves["cells"]["GC"]["2026-11-24"], 5.22)
+        self.assertEqual(moves["pending"]["GC"], [])
         # The oldest published change keeps its value when its baseline session gains a change.
         previous = {"layer": "moves", "cells": {"GC": {"2026-11-23": 15.0, "2026-11-24": 5.22}}}
         self.assertEqual(umo.build_moves(db, previous)["cells"]["GC"],

@@ -290,10 +290,11 @@ def build_moves(db, previous=None, *, today=None):
             waiting = set(merged) - set(old)
             if old:
                 waiting.update(previous["pending"].get(ticker, []) if "pending" in previous else [max(old)])
-                # A backfill changes the next move's baseline. Its cached return
-                # spans both sessions, so require confirmation of the new one.
-                for before, date in zip([first] + dates, dates):
-                    if before > published[0] and before not in old:
+                # Only a backfill immediately before a recalculated move changes
+                # its baseline. A session missing from SQLite still counts here.
+                timeline = list(cells[ticker])
+                for before, date in zip(timeline, timeline[1:]):
+                    if date in new and before > published[0] and before not in old:
                         waiting.add(date)
                 # A stale database can still carry an intraday quote for a day
                 # that a later snapshot already confirmed.
