@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-16",
-  "captured_at": "2026-12-16T03:25:50Z",
+  "captured_at": "2026-12-16T04:05:37Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -21,7 +21,7 @@
     },
     "levels": {
       "votes": true,
-      "report_date": "2026-12-15"
+      "report_date": "2026-12-16"
     },
     "moex": {
       "votes": false,
@@ -145,7 +145,7 @@
         },
         "options": {
           "signal": -1,
-          "metric": "RR p3"
+          "metric": "RR p8"
         },
         "sentiment": {
           "signal": 0,
@@ -205,10 +205,10 @@
           "metric": "< VWAP"
         },
         "moex": {
-          "level": 2,
+          "level": 1,
           "metric": {
-            "ru": "ЮЛ p9",
-            "en": "INST p9"
+            "ru": "ЮЛ p18",
+            "en": "INST p18"
           }
         },
         "vol": {
