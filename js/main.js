@@ -1630,7 +1630,7 @@ const MODULE_TEXT = {
     ru: { kicker: layer => `Модуль Терминала · слой ${layer}`, terminal: 'Открыть Терминал', post: 'Публикация в Telegram ↗', close: 'Закрыть' },
     en: { kicker: layer => `Terminal module · ${layer} layer`, terminal: 'Open the Terminal', post: 'Telegram post ↗', close: 'Close' }
 };
-const MODULE_TERMINAL_URL = 'https://t.me/DiTradeApp';
+const MODULE_TERMINAL_URL = PAGE_LANGUAGE === 'en' ? '/en/terminal/' : '/terminal/';
 let moduleLastFocus = null;
 
 function closeModuleModal() {
@@ -1687,8 +1687,10 @@ function openModuleModal(card, layerLabel, trigger) {
         const a = document.createElement('a');
         a.className = cls;
         a.href = href;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
+        if (href === card.href) {
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+        }
         a.textContent = label;
         links.appendChild(a);
     });

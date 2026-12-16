@@ -18,6 +18,17 @@
     },
     {
       "title": {
+        "ru": "Отчёт COT",
+        "en": "COT report"
+      },
+      "asset": {
+        "ru": "все рынки",
+        "en": "all markets"
+      },
+      "at": "2026-12-16T20:30:00Z"
+    },
+    {
+      "title": {
         "ru": "EIA: запасы газа",
         "en": "EIA gas storage"
       },
@@ -45,6 +56,17 @@
         "en": "all markets"
       },
       "at": "2026-12-18T20:30:00Z"
+    },
+    {
+      "title": {
+        "ru": "Отчёт COT",
+        "en": "COT report"
+      },
+      "asset": {
+        "ru": "все рынки",
+        "en": "all markets"
+      },
+      "at": "2026-12-23T20:30:00Z"
     }
   ]
 }
