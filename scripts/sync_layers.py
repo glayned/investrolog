@@ -20,6 +20,7 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 LAYERS_DIR = ROOT / "next" / "layers"
@@ -48,6 +49,13 @@ REGIMES = {"calm", "neutral", "caution", "stress"}
 CURVES = {"contango", "flat", "spot_stress", "backwardation"}
 EVENT_TITLE_MAX = 60
 EVENT_ASSET_MAX = 24
+COT_TITLE = {"ru": "Отчёт COT", "en": "COT report"}
+COT_START = dt.date(2026, 12, 16)
+# https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm
+# Fridays with no report and delayed Monday releases through December 2027.
+COT_SKIPPED = {"2026-12-25", "2027-01-01", "2027-06-18", "2027-11-12",
+               "2027-11-26", "2027-12-24", "2027-12-31"}
+COT_DELAYED = {"2027-01-04", "2027-06-21", "2027-11-15", "2027-11-29", "2027-12-27"}
 
 
 class Unavailable(Exception):
@@ -98,6 +106,24 @@ def clean_header(raw, layer_id, max_age_days, today):
     return source, report_date
 
 
+def cot_calendar(events, report_date, max_age_days):
+    """Replace the feed's Friday-only COT entries for the lifetime of this snapshot."""
+    if report_date + dt.timedelta(days=max_age_days) < COT_START:
+        return events
+    result = [e for e in events if e["title"] not in (COT_TITLE, *COT_TITLE.values())
+              or e["at"][:10] < COT_START.isoformat()]
+    for offset in range(max_age_days + 1):
+        day = report_date + dt.timedelta(days=offset)
+        if day < COT_START or day.isoformat() in COT_SKIPPED:
+            continue
+        if day.weekday() not in (2, 4) and day.isoformat() not in COT_DELAYED:
+            continue
+        release = dt.datetime.combine(day, dt.time(15, 30), ZoneInfo("America/New_York"))
+        result.append({"title": COT_TITLE, "asset": {"ru": "все рынки", "en": "all markets"},
+                       "at": release.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+    return sorted(result, key=lambda e: e["at"])[:EVENTS_MAX]
+
+
 def clean_calendar(raw, layer_id, max_age_days, today):
     """Validated copy of the calendar file: a title, a market and a UTC time per event."""
     source, report_date = clean_header(raw, layer_id, max_age_days, today)
@@ -120,7 +146,7 @@ def clean_calendar(raw, layer_id, max_age_days, today):
         "layer": layer_id,
         "source": source,
         "report_date": report_date.isoformat(),
-        "events": clean_events,
+        "events": cot_calendar(clean_events, report_date, max_age_days),
     }
 
 

@@ -53,6 +53,34 @@ class SyncTest(unittest.TestCase):
     def read(self, layer_id):
         return json.loads((self.dir / f"{layer_id}.json").read_text(encoding="utf-8"))
 
+    def test_cot_calendar_replaces_friday_only_feed_without_duplicates(self):
+        today = dt.date(2026, 12, 16)
+        gas = {"title": "EIA", "asset": "NG", "at": "2026-12-17T15:30:00Z"}
+        friday = {"title": {"ru": "Отчёт COT", "en": "COT report"},
+                  "asset": "all", "at": "2026-12-18T20:30:00Z"}
+        self.responses[f"{BASE}/calendar.json"] = {
+            "schema": 1, "source": "Calendar", "layer": "calendar", "report_date": today.isoformat(),
+            "events": [gas, friday, friday]}
+        self.assertEqual(self.sync("calendar", 8, today), "updated")
+        events = self.read("calendar")["events"]
+        self.assertEqual([e["at"] for e in events], [
+            "2026-12-16T20:30:00Z", gas["at"], "2026-12-18T20:30:00Z", "2026-12-23T20:30:00Z"])
+        self.assertEqual(events[1], gas)
+        self.assertEqual(events[0]["title"], friday["title"])
+        self.assertEqual(events[0]["asset"], {"ru": "все рынки", "en": "all markets"})
+        self.assertEqual(self.sync("calendar", 8, today + dt.timedelta(days=1)), "unchanged")
+
+    def test_cot_calendar_holiday_delays_and_new_york_time(self):
+        for start, expected in [
+            ("2026-12-23", ["2026-12-23T20:30:00Z", "2026-12-30T20:30:00Z"]),
+            ("2027-01-01", ["2027-01-04T20:30:00Z", "2027-01-06T20:30:00Z", "2027-01-08T20:30:00Z"]),
+            ("2027-03-12", ["2027-03-12T20:30:00Z", "2027-03-17T19:30:00Z", "2027-03-19T19:30:00Z"]),
+            ("2027-06-16", ["2027-06-16T19:30:00Z", "2027-06-21T19:30:00Z", "2027-06-23T19:30:00Z"]),
+        ]:
+            with self.subTest(start=start):
+                events = sl.cot_calendar([], dt.date.fromisoformat(start), 8)
+                self.assertEqual([e["at"] for e in events], expected)
+
     def test_written_file_carries_the_last_day_it_may_be_shown(self):
         self.responses[f"{BASE}/sentiment.json"] = layer("sentiment")
         self.assertEqual(self.sync("sentiment"), "updated")

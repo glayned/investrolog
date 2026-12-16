@@ -66,6 +66,10 @@ at 20:47 UTC on Wed/Fri and Thu/Mon; complete, current datasets need no CFTC req
 The F+O strip and futures-only matrix use their own CFTC report dates. Both rank the
 latest position against 260 weekly observations, taking the closest report to each
 seven-day step back from the latest date (ties prefer the newer report).
+The website and MCP calendar use the same `next/layers/calendar.json`. During the existing
+sync, `sync_layers.py` replaces the feed's COT entries with the 15:30 New York releases.
+Refresh `COT_SKIPPED` and `COT_DELAYED` from the [CFTC schedule](https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm)
+when holiday dates change or CFTC publishes the 2028 calendar.
 
 `scripts/sync_trigger.py` is not run from this repository: it is a Yandex Cloud Function
 (`matrix-sync-trigger`, timer at :05, :25 and :45) in the cloud that owns the layers bucket.
