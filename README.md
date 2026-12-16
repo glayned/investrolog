@@ -60,7 +60,8 @@ Since [16 Dec 2026](https://www.cftc.gov/PressRoom/PressReleases/9336-26), CFTC 
 Monday positions on Wednesday and Wednesday positions on Friday at 15:30 ET.
 `sync-layers.yml` checks the two local dates between 15:40 and 16:40 New York time
 on those days and calls `update-cot.yml` if either is behind. The next sync can retry
-a delayed release. Thursday/Monday at 20:47 UTC are independent scheduled backups.
+a delayed release. Independent scheduled backups check local dates at 20:47 UTC on
+Wed/Fri and Thu/Mon for delays and holidays; they skip CFTC when both dates are current.
 The F+O strip and futures-only matrix use their own CFTC report dates. Both rank the
 latest position against 260 weekly observations, taking the closest report to each
 seven-day step back from the latest date (ties prefer the newer report).

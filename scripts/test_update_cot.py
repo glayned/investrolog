@@ -30,10 +30,18 @@ class ReleaseWindowTests(unittest.TestCase):
         self.index = Path(folder.name) / "index.html"
         self.layer = Path(folder.name) / "cot.json"
 
-    def due(self, instant, strip_date, layer_date):
+    def due(self, instant, strip_date, layer_date, *, backup=False):
         self.index.write_text(cot.render_block(strip_date, dict.fromkeys(cot.CONTRACTS, 50)))
         self.layer.write_text(json.dumps({"report_date": layer_date.isoformat()}))
-        return cot_due.due(instant, self.index, self.layer)
+        return cot_due.due(instant, self.index, self.layer, backup=backup)
+
+    def test_backup_independent_of_sync_window_and_layer_activity(self):
+        for tick in (datetime(2026, 12, 18, 20, 47, tzinfo=timezone.utc),
+                     datetime(2026, 12, 19, 9, 0, tzinfo=timezone.utc),
+                     datetime(2026, 12, 21, 21, 0, tzinfo=timezone.utc)):
+            self.assertTrue(self.due(tick, WEDNESDAY, MONDAY, backup=True))
+            self.assertTrue(self.due(tick, MONDAY, WEDNESDAY, backup=True))
+            self.assertFalse(self.due(tick, WEDNESDAY, WEDNESDAY, backup=True))
 
     def test_first_release_and_independent_sources(self):
         old = date(2026, 12, 8)
