@@ -58,7 +58,7 @@
 </ul>
 <p>Next to the side there is a short metric, and the cell card explains it in a sentence or two. A value such as “p96” is a percentile: where the current reading stands in its own history. “p96” means that about 96% of the readings in the comparison period were lower.</p>
 <h2>Layers</h2>
-<p><strong>COT · weeks · votes.</strong> Positions of large speculators from the weekly CFTC report. The layer compares the current net position with its own five-year history and is read as a contrarian signal: when speculators are crowded on one side, that argues for a move against them.</p>
+<p><strong>COT · weeks · votes.</strong> Large speculators’ positions from CFTC reports. After each release, we compare the current net position with its five-year history, using one observation per week counting back from the latest report. When speculators crowd one side of the market, that argues for a move against them.</p>
 <p><strong>Options · days · votes.</strong> Options skew: what the market pays more for — protection against a fall or a bet on a rise — compared with the market's own history. The note also gives the gamma regime and the put/call balance.</p>
 <p><strong>Sentiment · days · votes.</strong> Crowd mood as a contrarian lens: when the crowd is unanimous, it is read against the crowd. With too few comments or no skew, the layer stays neutral.</p>
 <p><strong>Flow · minutes · votes.</strong> Volume spikes versus the usual level and the side they traded on. On a quiet day the layer is neutral.</p>
@@ -75,7 +75,7 @@
 <p>A neutral layer and a layer without data do not block consensus, but they do not vote either. A day when the layers align nowhere is information too.</p>
 <h2>When it updates</h2>
 <ul>
-<li>COT — once a week, after the CFTC report is released.</li>
+<li>COT — twice a week after publication by the CFTC. Wednesday’s report covers Monday’s positions and Friday’s covers Wednesday’s. Holidays may shift the dates.</li>
 <li>Options and Vol — once a day, from the close of the previous trading session.</li>
 <li>Sentiment, Flow, Levels, MOEX — during the day, as data arrives.</li>
 </ul>

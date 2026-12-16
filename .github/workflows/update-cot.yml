@@ -2,53 +2,16 @@ name: Update COT strip
 
 on:
   schedule:
-    - cron: "17 10 * * 6"
-    - cron: "17 10 * * 0"
-    # A US holiday moves the CFTC release from Friday to Monday or Tuesday, 15:30 ET
-    - cron: "17 22 * * 1"
-    - cron: "17 22 * * 2"
+    # Independent of layer activity. Thu/Mon catch delays and US holidays.
+    - cron: "47 20 * * 1,3,4,5"
   workflow_dispatch:
 
 permissions:
   contents: write
 
-concurrency:
-  group: update-cot
-  cancel-in-progress: false
-
 jobs:
   update:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - name: Update COT data
-        if: github.event_name != 'schedule' || github.event.schedule == '17 10 * * 6'
-        run: python3 scripts/update_cot.py
-
-      - name: Recover missed COT update
-        if: github.event_name == 'schedule' && github.event.schedule != '17 10 * * 6'
-        run: python3 scripts/update_cot.py --skip-if-current
-
-      - name: Update COT layer of the consensus matrix
-        continue-on-error: true
-        timeout-minutes: 2
-        run: python3 scripts/update_matrix_cot.py
-
-      - name: Rebuild localized pages
-        run: |
-          python3 scripts/build_locales.py
-
-      - name: Commit new report
-        run: |
-          git add index.html en/index.html next/layers/cot.json
-          if git diff --cached --quiet; then
-            echo "COT data is already current."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "data: update COT percentiles"
-          git push
+    uses: ./.github/workflows/sync-layers.yml
+    with:
+      cot_only: true

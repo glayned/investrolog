@@ -7,16 +7,15 @@ A market that cannot be computed is left out of the layer and renders as
 
 import json
 from collections import Counter
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from update_cot import LOOKBACK_WEEKS, fetch_json, percentile_rank
+from update_cot import contract_history, fetch_rows, percentile_rank
 
 
 LAYER_PATH = Path(__file__).resolve().parents[1] / "next" / "layers" / "cot.json"
 # Same reading as cot_terminal: crowded speculative positioning is a contrarian signal.
-# The report is dated Tuesday and released on Friday, so a current one is up to 11 days
-# old, a holiday week adds a few more. Past this the page hides the column.
+# Keep the existing expiry for holidays and interruptions in publication.
 MAX_AGE_DAYS = 21
 CROWDED_SHORT_MAX = 20
 CROWDED_LONG_MIN = 80
@@ -42,29 +41,6 @@ CONTRACTS = {
     "CC": ("073732", "disaggregated"),
     "KC": ("083731", "disaggregated"),
 }
-
-
-def fetch_history(code, report, today):
-    cutoff = today - timedelta(days=6 * 366)
-    rows = fetch_json(report["url"], {
-        "$select": f"report_date_as_yyyy_mm_dd,{report['long']},{report['short']}",
-        "$where": (
-            f"cftc_contract_market_code='{code}' AND "
-            f"report_date_as_yyyy_mm_dd >= '{cutoff.isoformat()}T00:00:00.000'"
-        ),
-        "$order": "report_date_as_yyyy_mm_dd DESC",
-        "$limit": "400",
-    })
-    history = {}
-    for row in rows:
-        report_date = date.fromisoformat(row["report_date_as_yyyy_mm_dd"][:10])
-        if report_date in history:
-            raise ValueError(f"duplicate report for {report_date}")
-        history[report_date] = int(row[report["long"]]) - int(row[report["short"]])
-    latest = sorted(history.items(), reverse=True)[:LOOKBACK_WEEKS]
-    if len(latest) != LOOKBACK_WEEKS:
-        raise ValueError(f"expected {LOOKBACK_WEEKS} reports, received {len(latest)}")
-    return latest
 
 
 def build_cell(percentile, group):
@@ -95,10 +71,15 @@ def build_cell(percentile, group):
 
 def build_layer(today):
     computed = {}
+    rows = {}
+    for kind, report in REPORTS.items():
+        codes = [code for code, report_type in CONTRACTS.values() if report_type == kind]
+        if codes:
+            rows[kind] = fetch_rows(today, report["url"], codes, report["long"], report["short"])
     for symbol, (code, report_type) in CONTRACTS.items():
         report = REPORTS[report_type]
         try:
-            history = fetch_history(code, report, today)
+            history = contract_history(rows[report_type], code, today, report["long"], report["short"])
         except Exception as error:  # one contract must not block the rest
             print(f"{symbol}: skipped ({error})")
             continue
@@ -126,6 +107,12 @@ def build_layer(today):
 
 def main():
     layer = build_layer(datetime.now(timezone.utc).date())
+    if LAYER_PATH.exists():
+        current = json.loads(LAYER_PATH.read_text(encoding="utf-8"))
+        if layer["report_date"] < current["report_date"]:
+            raise ValueError("Refusing to roll the COT layer back to an older report")
+        if layer["report_date"] == current["report_date"]:
+            layer["cells"] = {**current["cells"], **layer["cells"]}
     payload = json.dumps(layer, ensure_ascii=False, indent=2) + "\n"
     LAYER_PATH.parent.mkdir(parents=True, exist_ok=True)
     if not LAYER_PATH.exists() or LAYER_PATH.read_text(encoding="utf-8") != payload:
