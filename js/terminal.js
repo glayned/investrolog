@@ -551,8 +551,9 @@
     function toggleVideo() {
         if (!demoVideo) return;
         if (demoVideo.paused) {
+            if (!demoVideo.hasAttribute('src')) demoVideo.src = demoVideo.dataset.src;
             var p = demoVideo.play();
-            if (p && p.catch) p.catch(function () {});
+            if (p && p.catch) p.catch(syncVideoButton);
         } else {
             demoVideo.pause();
         }
@@ -562,9 +563,11 @@
     if (demoVideo) {
         demoVideo.addEventListener('play', syncVideoButton);
         demoVideo.addEventListener('pause', syncVideoButton);
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            demoVideo.removeAttribute('autoplay');
-            demoVideo.pause();
+        if (window.matchMedia && window.matchMedia(
+            '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+        ).matches) {
+            demoVideo.autoplay = true;
+            demoVideo.src = demoVideo.dataset.src;
         }
         syncVideoButton();
     }
