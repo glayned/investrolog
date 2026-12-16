@@ -2,8 +2,8 @@
   "schema": 1,
   "layer": "flow",
   "source": "Cloud Detected",
-  "report_date": "2026-12-15",
-  "valid_until": "2026-12-18",
+  "report_date": "2026-12-16",
+  "valid_until": "2026-12-19",
   "cells": {
     "NG": {
       "signal": 0,
@@ -44,16 +44,16 @@
       "signal": 0,
       "metric": "×5.4",
       "note": {
-        "ru": "Всплесков объёма за сутки: 1, перевеса одной стороны нет; крупнейший — ×5.4 к среднему объёму.",
-        "en": "Volume spikes over the last day: 1, neither side dominates; the largest was ×5.4 the average volume."
+        "ru": "Всплесков объёма за сутки: 2, перевеса одной стороны нет; крупнейший — ×5.4 к среднему объёму.",
+        "en": "Volume spikes over the last day: 2, neither side dominates; the largest was ×5.4 the average volume."
       }
     },
     "KC": {
-      "signal": 0,
+      "signal": 1,
       "metric": "×3.9",
       "note": {
-        "ru": "Всплесков объёма за сутки: 1, перевеса одной стороны нет; крупнейший — ×3.9 к среднему объёму.",
-        "en": "Volume spikes over the last day: 1, neither side dominates; the largest was ×3.9 the average volume."
+        "ru": "Всплесков объёма за сутки: 3, перевес на стороне покупки; крупнейший — ×3.9 к среднему объёму.",
+        "en": "Volume spikes over the last day: 3, the balance favours buyers; the largest was ×3.9 the average volume."
       }
     }
   }
