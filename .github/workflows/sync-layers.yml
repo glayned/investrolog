@@ -6,6 +6,11 @@ on:
     # by scripts/sync_trigger.py within minutes of a change in the layers bucket.
     - cron: "35 * * * *"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      cot_only:
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -17,35 +22,65 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      cot_due: ${{ steps.cot.outputs.due }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Check local COT dates around the CFTC release
         id: cot
         if: github.ref == 'refs/heads/main'
         continue-on-error: true
-        run: python3 scripts/cot_due.py >> "$GITHUB_OUTPUT"
+        run: |
+          if [[ "${{ inputs.cot_only }}" != "true" ]]; then
+            python3 scripts/cot_due.py >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            python3 scripts/cot_due.py --backup >> "$GITHUB_OUTPUT"
+          else
+            echo "due=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update the F+O strip under the clocks
+        id: strip
+        if: steps.cot.outputs.due == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          python3 scripts/update_cot.py
+          python3 scripts/build_locales.py
+          git add index.html en/index.html
+
+      - name: Update the COT layer before taking the archive snapshot
+        id: matrix
+        if: steps.cot.outputs.due == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python3 scripts/update_matrix_cot.py
 
       - name: Fetch and validate the public layer files
+        if: ${{ !inputs.cot_only }}
+        id: layers
+        continue-on-error: true
         run: python3 scripts/sync_layers.py
 
       - name: Keep the snapshot of the current trading day
         id: archive
+        if: ${{ !inputs.cot_only || steps.matrix.outcome == 'success' }}
         # A failed snapshot must not hold back the layer files.
         continue-on-error: true
         run: python3 scripts/archive_matrix.py
 
       - name: Rebuild the market history pages
         id: pages
+        if: steps.archive.outcome == 'success'
         # Stale pages must not hold back the layer files either; the next run rebuilds them.
         continue-on-error: true
         run: python3 scripts/build_market_pages.py
 
       - name: Rebuild the consensus journal
         id: track
+        if: steps.archive.outcome == 'success'
         # Same as the market pages: a stale journal must not hold back the layer files.
         continue-on-error: true
         run: python3 scripts/build_track.py
@@ -68,11 +103,6 @@ jobs:
           done
           exit 1
 
-      - name: Report a failed snapshot or page build
-        if: steps.archive.outcome == 'failure' || steps.pages.outcome == 'failure' || steps.track.outcome == 'failure'
+      - name: Report a failed update, snapshot or page build
+        if: contains(steps.*.outcome, 'failure')
         run: exit 1
-
-  cot:
-    needs: sync
-    if: ${{ !cancelled() && needs.sync.outputs.cot_due == 'true' }}
-    uses: ./.github/workflows/update-cot.yml
