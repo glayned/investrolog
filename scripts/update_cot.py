@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 
-import argparse
 import json
 import re
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
@@ -37,9 +35,25 @@ REPORT_DATE_PATTERN = re.compile(
 )
 
 
-def expected_report_date(today):
-    latest_release_friday = today - timedelta(days=(today.weekday() - 4) % 7)
-    return latest_release_friday - timedelta(days=3)
+def weekly_history(history, today):
+    """Sample the report nearest each weekly anniversary of the newest observation."""
+    if not history:
+        raise ValueError("No CFTC reports")
+    latest = max(history)
+    # Trust the actual as-of date, including holiday shifts, not a fixed weekday.
+    if not 2 <= (today - latest).days <= 14:
+        raise ValueError(f"Unexpected CFTC report date {latest} on {today}")
+    weeks = {}
+    for day in sorted(history, reverse=True):
+        age = (latest - day).days
+        week = (age + 3) // 7
+        distance = abs(age - 7 * week)
+        # A tie keeps the more recent report, as in COT Terminal.
+        if week not in weeks or distance < weeks[week][0]:
+            weeks[week] = (distance, day)
+    if len(weeks) < LOOKBACK_WEEKS:
+        raise ValueError(f"Expected {LOOKBACK_WEEKS} weeks, received {len(weeks)}")
+    return [(day, history[day]) for _, day in list(weeks.values())[:LOOKBACK_WEEKS]]
 
 
 def embedded_report_date(html):
@@ -62,22 +76,34 @@ def fetch_json(dataset_url, params):
             time.sleep(5 * (attempt + 1))
 
 
-def fetch_rows(today):
+def fetch_rows(today, url=DATASET_URL, codes=CONTRACTS.values(),
+               long_field="m_money_positions_long_all", short_field="m_money_positions_short_all"):
     cutoff = today - timedelta(days=6 * 366)
-    codes = ",".join(f"'{code}'" for code in CONTRACTS.values())
+    code_list = ",".join(f"'{code}'" for code in codes)
     params = {
-        "$select": (
-            "cftc_contract_market_code,report_date_as_yyyy_mm_dd,"
-            "m_money_positions_long_all,m_money_positions_short_all"
-        ),
+        "$select": f"cftc_contract_market_code,report_date_as_yyyy_mm_dd,{long_field},{short_field}",
         "$where": (
-            f"cftc_contract_market_code in({codes}) AND "
+            f"cftc_contract_market_code in({code_list}) AND "
             f"report_date_as_yyyy_mm_dd >= '{cutoff.isoformat()}T00:00:00.000'"
         ),
         "$order": "report_date_as_yyyy_mm_dd DESC",
-        "$limit": "2000",
+        # Six years at two releases per week, per contract.
+        "$limit": str(650 * len(codes)),
     }
-    return fetch_json(DATASET_URL, params)
+    return fetch_json(url, params)
+
+
+def contract_history(rows, code, today, long_field="m_money_positions_long_all",
+                     short_field="m_money_positions_short_all"):
+    history = {}
+    for row in rows:
+        if row["cftc_contract_market_code"] != code:
+            continue
+        day = date.fromisoformat(row["report_date_as_yyyy_mm_dd"][:10])
+        if day in history:
+            raise ValueError(f"Duplicate CFTC row for {code} on {day}")
+        history[day] = int(row[long_field]) - int(row[short_field])
+    return weekly_history(history, today)
 
 
 def percentile_rank(values):
@@ -89,43 +115,16 @@ def percentile_rank(values):
 
 
 def calculate(rows, today):
-    symbol_by_code = {code: symbol for symbol, code in CONTRACTS.items()}
-    histories = defaultdict(list)
-    seen = set()
-
-    for row in rows:
-        code = row.get("cftc_contract_market_code")
-        if code not in symbol_by_code:
-            continue
-        report_date = date.fromisoformat(row["report_date_as_yyyy_mm_dd"][:10])
-        key = (code, report_date)
-        if key in seen:
-            raise ValueError(f"Duplicate CFTC row for {code} on {report_date}")
-        seen.add(key)
-        net_position = (
-            int(row["m_money_positions_long_all"])
-            - int(row["m_money_positions_short_all"])
-        )
-        histories[symbol_by_code[code]].append((report_date, net_position))
-
     latest_dates = set()
     percentiles = {}
-    for symbol in CONTRACTS:
-        history = sorted(histories[symbol], reverse=True)[:LOOKBACK_WEEKS]
-        if len(history) != LOOKBACK_WEEKS:
-            raise ValueError(
-                f"{symbol}: expected {LOOKBACK_WEEKS} reports, received {len(history)}"
-            )
+    for symbol, code in CONTRACTS.items():
+        history = contract_history(rows, code, today)
         latest_dates.add(history[0][0])
         percentiles[symbol] = percentile_rank([position for _, position in history])
 
     if len(latest_dates) != 1:
         raise ValueError(f"CFTC report dates differ by contract: {sorted(latest_dates)}")
-    report_date = latest_dates.pop()
-    expected = expected_report_date(today)
-    if report_date != expected:
-        raise ValueError(f"Expected CFTC report {expected}, received {report_date}")
-    return report_date, percentiles
+    return latest_dates.pop(), percentiles
 
 
 def render_block(report_date, percentiles):
@@ -162,24 +161,11 @@ def write_block(block):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--skip-if-current",
-        action="store_true",
-        help="Exit before the CFTC request when HTML already has the expected report.",
-    )
-    args = parser.parse_args()
-
     today = datetime.now(timezone.utc).date()
-    expected = expected_report_date(today)
-    if args.skip_if_current and all(
-        embedded_report_date(path.read_text(encoding="utf-8")) == expected
-        for path in PAGE_PATHS if path.exists()
-    ):
-        print(f"COT {expected.isoformat()} is already current; skipping CFTC request.")
-        return
-
     report_date, percentiles = calculate(fetch_rows(today), today)
+    current = embedded_report_date(INDEX_PATH.read_text(encoding="utf-8"))
+    if current and report_date < current:
+        raise ValueError(f"Refusing to replace COT {current} with {report_date}")
     write_block(render_block(report_date, percentiles))
 
     values = " · ".join(f"{symbol} p{value}" for symbol, value in percentiles.items())

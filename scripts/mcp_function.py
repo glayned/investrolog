@@ -63,7 +63,7 @@ INSTRUCTIONS = """InvestroLog × DataMatrix: a consensus matrix for six futures 
 How to read it
 - Each layer looks at a market from its own side and gives "bull", "bear" or "flat". Voting layers are counted in the consensus; context layers (MOEX positioning, volatility) give a level "calm", "elevated" or "extreme" and do not vote.
 - consensus.aligned is true when at least four voting layers point one way and none points the other. Anything less is a mixed picture, not a weak signal.
-- Layers have different clocks: COT is weekly, options are as of the last settlement, sentiment, flow and levels are intraday. Every answer gives report_date per layer; a layer with "stale": true is past its valid_until and is not counted. Say how old the data is when you quote it.
+- Layers have different clocks: COT is published twice a week (normally Wednesday for Monday and Friday for Wednesday), options are as of the last settlement, sentiment, flow and levels are intraday. Every answer gives report_date per layer; a layer with "stale": true is past its valid_until and is not counted. Say how old the data is when you quote it.
 - Options: a price below the gamma flip means dealers are short gamma and moves get amplified; above it they are dampened. Max Pain and the call and put walls are levels of the nearest contract, not targets. iv_percentile and rr_percentile are taken over the sessions in "sessions".
 
 Limits

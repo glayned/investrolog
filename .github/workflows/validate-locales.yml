@@ -25,6 +25,9 @@ jobs:
       - name: Verify SEO markers, the sitemap and the /next/ redirects
         run: python3 scripts/test_site_seo.py
 
+      - name: Test COT reports and weekly ranks
+        run: python3 scripts/test_update_cot.py
+
       - name: Test the options layer builder
         run: cd scripts && python3 test_update_matrix_options.py
 

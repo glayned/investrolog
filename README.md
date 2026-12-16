@@ -56,6 +56,13 @@ python3 scripts/build_track.py                 # rebuild the consensus journal /
 python3 scripts/build_track.py --check         # verify it is current
 ```
 
+Since [16 Dec 2026](https://www.cftc.gov/PressRoom/PressReleases/9336-26), CFTC publishes
+Monday positions on Wednesday and Wednesday positions on Friday at 15:30 ET.
+`update-cot.yml` checks at 20:47 UTC on those days and again Thursday/Monday for delays.
+The F+O strip and futures-only matrix use their own CFTC report dates. Both rank the
+latest position against 260 weekly observations, taking the closest report to each
+seven-day step back from the latest date (ties prefer the newer report).
+
 `scripts/sync_trigger.py` is not run from this repository: it is a Yandex Cloud Function
 (`matrix-sync-trigger`, timer at :05, :25 and :45) in the cloud that owns the layers bucket.
 It starts `sync-layers.yml` when a layer file changed and `update-options.yml` at 04:45 and
