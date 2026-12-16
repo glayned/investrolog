@@ -290,6 +290,11 @@ def build_moves(db, previous=None, *, today=None):
             waiting = set(merged) - set(old)
             if old:
                 waiting.update(previous["pending"].get(ticker, []) if "pending" in previous else [max(old)])
+                # A backfill changes the next move's baseline. Its cached return
+                # spans both sessions, so require confirmation of the new one.
+                for before, date in zip([first] + dates, dates):
+                    if before > published[0] and before not in old:
+                        waiting.add(date)
                 # A stale database can still carry an intraday quote for a day
                 # that a later snapshot already confirmed.
                 if "pending" in previous:

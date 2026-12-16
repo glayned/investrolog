@@ -158,6 +158,23 @@ class Moves(unittest.TestCase):
         db.execute("UPDATE futures_eod SET close=99.22 WHERE date='2026-12-09'")
         self.assertEqual(umo.build_moves(db, final, today=tomorrow), final)
 
+    def test_backfill_requires_confirmation_of_the_shorter_move(self):
+        db = eod_db([("NGF27", "2026-12-04", 100, 10), ("NGF27", "2026-12-07", 100, 10),
+                     ("NGF27", "2026-12-08", 110, 10), ("NGF27", "2026-12-09", 121, 10)])
+        db.execute("CREATE TABLE publications (family, session_date, channel, status)")
+        db.execute("INSERT INTO publications VALUES ('NG','2026-12-08','morning','published')")
+        old = {"layer": "moves", "cells": {"NG": {"2026-12-07": 0, "2026-12-09": 21}},
+               "pending": {"NG": []}}
+        today = dt.date(2026, 12, 10)
+        moves = umo.build_moves(db, old, today=today)
+        self.assertEqual(moves["cells"]["NG"], {"2026-12-07": 0, "2026-12-08": 10, "2026-12-09": 10})
+        self.assertEqual(moves["pending"]["NG"], ["2026-12-09"])
+        self.assertEqual(umo.build_moves(db, moves, today=today), moves)
+        db.execute("INSERT INTO publications VALUES ('NG','2026-12-09','morning','published')")
+        final = umo.build_moves(db, moves, today=today)
+        self.assertEqual(final["pending"]["NG"], [])
+        self.assertEqual(final["cells"], moves["cells"])
+
     def test_change_is_measured_on_one_contract(self):
         db = eod_db([
             ("NGZ26", "2026-11-19", 3.00, 900), ("NGF27", "2026-11-19", 4.00, 100),
