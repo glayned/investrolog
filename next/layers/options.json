@@ -49,8 +49,8 @@
       "signal": 0,
       "metric": "RR p72",
       "note": {
-        "ru": "Скос около своей нормы. Risk reversal 25Δ — 72-й перцентиль за 109 торг. дн. Колы дороже путов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 1.0.",
-        "en": "Skew is near its usual level. 25Δ risk reversal is at percentile 72 of 109 sessions. Calls are priced above puts. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 1.0."
+        "ru": "Скос около своей нормы. Risk reversal 25Δ — 72-й перцентиль за 109 торг. дн. Колы дороже путов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 0.9.",
+        "en": "Skew is near its usual level. 25Δ risk reversal is at percentile 72 of 109 sessions. Calls are priced above puts. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 0.9."
       }
     }
   }
