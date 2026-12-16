@@ -59,9 +59,9 @@ python3 scripts/build_track.py --check         # verify it is current
 Since [16 Dec 2026](https://www.cftc.gov/PressRoom/PressReleases/9336-26), CFTC publishes
 Monday positions on Wednesday and Wednesday positions on Friday at 15:30 ET.
 `sync-layers.yml` checks the two local dates between 15:40 and 16:40 New York time
-on those days and refreshes COT before archiving if either is behind. The next sync can retry
-a delayed release. Independent scheduled backups check local dates at 20:47 UTC on
-Wed/Fri and Thu/Mon for delays and holidays; they skip CFTC when both dates are current.
+on those days and refreshes each lagging dataset before archiving. The next sync retries
+missing markets even if the matrix date is current. Independent scheduled backups check
+at 20:47 UTC on Wed/Fri and Thu/Mon; complete, current datasets need no CFTC request.
 `update-cot.yml` calls the same sync in COT-only mode; a manual run forces a refresh.
 The F+O strip and futures-only matrix use their own CFTC report dates. Both rank the
 latest position against 260 weekly observations, taking the closest report to each

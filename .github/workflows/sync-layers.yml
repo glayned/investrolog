@@ -38,12 +38,13 @@ jobs:
           elif [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
             python3 scripts/cot_due.py --backup >> "$GITHUB_OUTPUT"
           else
-            echo "due=true" >> "$GITHUB_OUTPUT"
+            echo "strip=true" >> "$GITHUB_OUTPUT"
+            echo "matrix=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Update the F+O strip under the clocks
         id: strip
-        if: steps.cot.outputs.due == 'true'
+        if: steps.cot.outputs.strip == 'true'
         continue-on-error: true
         timeout-minutes: 2
         run: |
@@ -53,7 +54,7 @@ jobs:
 
       - name: Update the COT layer before taking the archive snapshot
         id: matrix
-        if: steps.cot.outputs.due == 'true'
+        if: steps.cot.outputs.matrix == 'true'
         continue-on-error: true
         timeout-minutes: 2
         run: python3 scripts/update_matrix_cot.py

@@ -32,8 +32,21 @@ class ReleaseWindowTests(unittest.TestCase):
 
     def due(self, instant, strip_date, layer_date, *, backup=False):
         self.index.write_text(cot.render_block(strip_date, dict.fromkeys(cot.CONTRACTS, 50)))
-        self.layer.write_text(json.dumps({"report_date": layer_date.isoformat()}))
-        return cot_due.due(instant, self.index, self.layer, backup=backup)
+        self.layer.write_text(json.dumps({"report_date": layer_date.isoformat(),
+                                          "cells": dict.fromkeys(matrix.CONTRACTS, {"signal": 0})}))
+        return any(cot_due.due(instant, self.index, self.layer, backup=backup))
+
+    def test_retry_only_the_incomplete_publication(self):
+        tick = datetime(2026, 12, 18, 20, 45, tzinfo=timezone.utc)
+        self.due(tick, MONDAY, WEDNESDAY)
+        self.assertEqual(cot_due.due(tick, self.index, self.layer), (True, False))
+        self.due(tick, WEDNESDAY, WEDNESDAY)
+        incomplete = json.loads(self.layer.read_text())
+        del incomplete["cells"]["NG"]
+        self.layer.write_text(json.dumps(incomplete))
+        self.assertEqual(cot_due.due(tick, self.index, self.layer), (False, True))
+        self.assertEqual(cot_due.due(tick + timedelta(days=3), self.index, self.layer, backup=True),
+                         (False, True))
 
     def test_backup_independent_of_sync_window_and_layer_activity(self):
         for tick in (datetime(2026, 12, 18, 20, 47, tzinfo=timezone.utc),
