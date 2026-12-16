@@ -23,10 +23,10 @@
     },
     "GC": {
       "signal": -1,
-      "metric": "RR p3",
+      "metric": "RR p8",
       "note": {
-        "ru": "Скос сдвинут к путам сильнее обычного. Risk reversal 25Δ — 3-й перцентиль за 123 торг. дн. Путы дороже колов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 0.6.",
-        "en": "Skew leans towards puts more than usual. 25Δ risk reversal is at percentile 3 of 123 sessions. Puts are priced above calls. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 0.6."
+        "ru": "Скос сдвинут к путам сильнее обычного. Risk reversal 25Δ — 8-й перцентиль за 123 торг. дн. Путы дороже колов. Цена выше gamma flip: длинная гамма, движения гасятся. Путов к колам по открытому интересу: 0.6.",
+        "en": "Skew leans towards puts more than usual. 25Δ risk reversal is at percentile 8 of 123 sessions. Puts are priced above calls. Price is above the gamma flip: long gamma, moves get dampened. Put/call open interest ratio: 0.6."
       }
     },
     "SI": {
