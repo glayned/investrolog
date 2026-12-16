@@ -128,6 +128,53 @@ def eod_db(rows):
 
 
 class Moves(unittest.TestCase):
+    def test_only_a_fresh_morning_close_confirms_a_provisional_move(self):
+        db = eod_db([("NGF27", "2026-12-07", 100, 10), ("NGF27", "2026-12-08", 100, 10),
+                     ("NGF27", "2026-12-09", 99.22, 10)])
+        db.execute("CREATE TABLE publications (family, session_date, channel, status)")
+        db.executemany("INSERT INTO publications VALUES (?,?,?,?)", [
+            ("NG", "2026-12-08", "morning", "published"),
+            ("NG", "2026-12-09", "morning", "held_oi"),
+            ("NG", "2026-12-09", "evening", "published"),
+            ("CL", "2026-12-09", "morning", "published"),
+        ])
+        today = dt.date(2026, 12, 9)
+        tomorrow = today + dt.timedelta(days=1)
+        moves = umo.build_moves(db, today=today)
+        self.assertEqual(moves["cells"]["NG"]["2026-12-09"], -0.78)
+        self.assertEqual(moves["pending"]["NG"], ["2026-12-09"])
+        self.assertEqual(umo.build_moves(db, moves, today=tomorrow), moves)
+        db.execute("UPDATE publications SET status='published' WHERE status='held_oi'")
+        self.assertEqual(umo.build_moves(db, moves, today=today), moves)
+        db.execute("DELETE FROM futures_eod WHERE date='2026-12-09'")
+        self.assertEqual(umo.build_moves(db, moves, today=tomorrow), moves)
+        db.execute("INSERT INTO futures_eod VALUES ('NGF27','2026-12-09',101.14,20)")
+        del moves["pending"]  # upgrade a legacy file that already carries the intraday price
+        final = umo.build_moves(db, moves, today=tomorrow)
+        self.assertEqual(final["pending"]["NG"], [])
+        self.assertEqual(final["cells"]["NG"]["2026-12-09"], 1.14)
+        self.assertEqual(umo.build_moves(eod_db([]), final, today=tomorrow), final)
+        db.execute("DELETE FROM publications WHERE session_date='2026-12-09'")
+        db.execute("UPDATE futures_eod SET close=99.22 WHERE date='2026-12-09'")
+        self.assertEqual(umo.build_moves(db, final, today=tomorrow), final)
+
+    def test_backfill_requires_confirmation_of_the_shorter_move(self):
+        db = eod_db([("NGF27", "2026-12-04", 100, 10), ("NGF27", "2026-12-07", 100, 10),
+                     ("NGF27", "2026-12-08", 110, 10), ("NGF27", "2026-12-09", 121, 10)])
+        db.execute("CREATE TABLE publications (family, session_date, channel, status)")
+        db.execute("INSERT INTO publications VALUES ('NG','2026-12-08','morning','published')")
+        old = {"layer": "moves", "cells": {"NG": {"2026-12-07": 0, "2026-12-09": 21}},
+               "pending": {"NG": []}}
+        today = dt.date(2026, 12, 10)
+        moves = umo.build_moves(db, old, today=today)
+        self.assertEqual(moves["cells"]["NG"], {"2026-12-07": 0, "2026-12-08": 10, "2026-12-09": 10})
+        self.assertEqual(moves["pending"]["NG"], ["2026-12-09"])
+        self.assertEqual(umo.build_moves(db, moves, today=today), moves)
+        db.execute("INSERT INTO publications VALUES ('NG','2026-12-09','morning','published')")
+        final = umo.build_moves(db, moves, today=today)
+        self.assertEqual(final["pending"]["NG"], [])
+        self.assertEqual(final["cells"], moves["cells"])
+
     def test_change_is_measured_on_one_contract(self):
         db = eod_db([
             ("NGZ26", "2026-11-19", 3.00, 900), ("NGF27", "2026-11-19", 4.00, 100),
@@ -173,6 +220,14 @@ class Moves(unittest.TestCase):
         previous = {"layer": "moves", "cells": {"GC": {"2026-11-19": 0.0, "2026-11-23": 15.0, "2026-11-24": 5.22}}}
         self.assertEqual(umo.build_moves(db, previous)["cells"]["GC"],
                          {"2026-11-19": 0.0, "2026-11-20": 10.0, "2026-11-23": None, "2026-11-24": 5.22})
+        # The missing 23rd is still the baseline of the confirmed 24th.
+        previous["pending"] = {"GC": []}
+        db.execute("CREATE TABLE publications (family, session_date, channel, status)")
+        db.executemany("INSERT INTO publications VALUES ('GC',?,'morning','published')",
+                       [("2026-11-20",), ("2026-11-24",)])
+        moves = umo.build_moves(db, previous, today=dt.date(2026, 11, 25))
+        self.assertEqual(moves["cells"]["GC"]["2026-11-24"], 5.22)
+        self.assertEqual(moves["pending"]["GC"], [])
         # The oldest published change keeps its value when its baseline session gains a change.
         previous = {"layer": "moves", "cells": {"GC": {"2026-11-23": 15.0, "2026-11-24": 5.22}}}
         self.assertEqual(umo.build_moves(db, previous)["cells"]["GC"],

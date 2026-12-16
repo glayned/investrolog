@@ -130,8 +130,32 @@ class SummaryTest(unittest.TestCase):
 
 
 class PagesTest(unittest.TestCase):
-    def build(self, days, moves):
-        return bt.build(SNAPSHOT, days, {"unit": "percent", "cells": moves}, HEAD)
+    def build(self, days, moves, pending=None):
+        return bt.build(SNAPSHOT, days, {"unit": "percent", "cells": moves, "pending": pending or {}}, HEAD)
+
+    def test_ng_results_wait_for_the_first_and_fifth_closes(self):
+        days = archive(NG=[BULL, NONE])
+        moves = {"NG": traded(-0.78)}
+        pages = self.build(days, moves, {"NG": [weekday(1).isoformat()]})
+        self.assertIn("ждём · 0 из 1", pages["track/index.html"])
+        self.assertIn("pending · 0 of 1", pages["en/track/index.html"])
+        self.assertNotIn("0,78%", pages["track/index.html"])
+        moves = {"NG": traded(1.14, 8.94, -0.08, -0.81, -1.47)}
+        ru = self.build(days, moves, {"NG": [weekday(5).isoformat()]})["track/index.html"]
+        self.assertIn("+1,14%", ru)
+        self.assertIn("ждём · 4 из 5", ru)
+        self.assertNotIn("+7,60%", ru)
+        moves["NG"][weekday(5).isoformat()] = -2.21
+        self.assertIn("+6,79%", self.build(days, moves)["track/index.html"])
+
+    def test_held_session_is_not_replaced_by_a_later_one(self):
+        moves = {"unit": "percent", "cells": {"NG": traded(-0.78), "CL": traded(1, 2, 3, 4, 5, 6)}}
+        episode = episodes(archive(NG=[BULL]))[0]
+        self.assertEqual(bt.outcome(episode, bt.journal_moves(moves)["NG"], 1), ("wait", 0))
+        moves["pending"] = {"CL": [weekday(2).isoformat()]}
+        result = bt.outcome(episode, bt.journal_moves(moves)["CL"], 5)
+        self.assertEqual(result, ("wait", 1))
+        self.assertEqual(bt.summary([result]), {"done": 0, "hits": 0, "wait": 1})
 
     def test_journal_lists_episodes_and_hides_the_rate(self):
         pages = self.build(archive(NG=[NONE, BULL, BULL, NONE]), {"NG": traded(0.39, -1.0, start=2)})
