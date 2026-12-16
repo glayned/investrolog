@@ -5,6 +5,8 @@
 
     // The `matrix-subscribe` cloud function: it passes `login`, `session`, `logout`, `agent`, `email`, `bind` and `signin` to terminal_function.py.
     var API = 'https://functions.yandexcloud.net/d4e10a35209hoff21u3p';
+    /* The agent's address: networks of data centres reach the domain where they fail to reach the function's own (scripts/mcp_worker.js). */
+    var MCP = 'https://mcp.investrolog.pro/';
     var KEY = 'ms-terminal-session';
     var root = document.getElementById('terminal');
     if (!root) return;
@@ -157,7 +159,7 @@
             box.querySelector('[data-agent-created]').textContent = made && !isNaN(made) ?
                 made.toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'ru-RU') : '';
             if (answer.key) {
-                address = API + '?action=mcp&key=' + encodeURIComponent(answer.key);
+                address = MCP + '?key=' + encodeURIComponent(answer.key);
                 box.querySelector('[data-agent-url]').textContent = address;
                 setup();
             }

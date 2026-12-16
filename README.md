@@ -107,6 +107,14 @@ counted in `usage/<date>/agent-<hash>.json`, 200 a day, apart from the pages' co
 with `subscribe_function.py`, `terminal_function.py`, `terminal_checkout.py`, `mcp_function.py` and
 `archive_matrix.py` (the rules of the page's consensus).
 
+`/terminal/` gives the agent `https://mcp.investrolog.pro/?key=<key>`: the Cloudflare worker `mcp-relay`
+(`scripts/mcp_worker.js`, a custom domain in the account of the `investrolog.pro` zone, no secrets) passes it to
+`matrix-subscribe?action=mcp` and repeats a request that did not get through. Networks of data centres often fail to
+connect to `functions.yandexcloud.net` (16.12.2026: 17 of 40 requests from one, none of 150 through the worker); the
+function's own address answers as before. The worker is put out by hand: paste the file into the worker in the
+Cloudflare dashboard, or `wrangler deploy scripts/mcp_worker.js --name mcp-relay`. Every call counts as coming from
+Cloudflare's network in `usage/`.
+
 Website checkout is disabled unless `SITE_CHECKOUT_ENABLED=1`. Before enabling, release termbot with
 the two new API Gateway routes and set the same dedicated `SITE_CHECKOUT_SECRET` on both functions.
 Set `SITE_CHECKOUT_KMS_KEY_ID` to a symmetric key with encrypt/decrypt access for the function service
