@@ -17,6 +17,35 @@ const PASSED = ["content-type", "accept", "mcp-protocol-version"];
 // Answers of Cloudflare itself when the function was not reached.
 const NOT_REACHED = [521, 522, 523];
 
+// A JSON-RPC message of an agent is far below this; the body is kept whole for the repeat.
+const BODY_LIMIT = 256 * 1024;
+
+/** The body of the request, or null when it is over BODY_LIMIT: read no further than that. */
+async function read(request) {
+  if (Number(request.headers.get("content-length")) > BODY_LIMIT) return null;
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > BODY_LIMIT) {
+      await reader.cancel();
+      return null;
+    }
+    parts.push(value);
+  }
+  const whole = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) {
+    whole.set(part, at);
+    at += part.byteLength;
+  }
+  return whole;
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
@@ -33,7 +62,10 @@ export default {
     }
     const body = request.method === "GET" || request.method === "HEAD"
       ? undefined
-      : await request.arrayBuffer();
+      : await read(request);
+    if (body === null) {
+      return new Response("too large", { status: 413 });
+    }
     const send = (timeoutMs) => fetch(target, {
       method: request.method,
       headers,
