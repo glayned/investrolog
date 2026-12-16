@@ -2,8 +2,9 @@ name: Update COT strip
 
 on:
   schedule:
-    # CFTC publishes Wed/Fri at 15:30 ET. Thu/Mon catch delays and US holidays.
-    - cron: "47 20 * * 1,3,4,5"
+    # sync-layers calls this on Wed/Fri. Thu/Mon catch delays and US holidays.
+    - cron: "47 20 * * 1,4"
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -20,6 +21,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
 
       - name: Update COT data
         id: strip

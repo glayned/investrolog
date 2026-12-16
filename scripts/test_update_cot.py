@@ -1,10 +1,11 @@
 import json
 import tempfile
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+import cot_due
 import update_cot as cot
 import update_matrix_cot as matrix
 
@@ -20,6 +21,39 @@ def reports(days):
          "m_money_positions_long_all": str(i), "m_money_positions_short_all": "10"}
         for code, _ in matrix.CONTRACTS.values() for i, day in enumerate(days)
     ]
+
+
+class ReleaseWindowTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.index = Path(folder.name) / "index.html"
+        self.layer = Path(folder.name) / "cot.json"
+
+    def due(self, instant, strip_date, layer_date):
+        self.index.write_text(cot.render_block(strip_date, dict.fromkeys(cot.CONTRACTS, 50)))
+        self.layer.write_text(json.dumps({"report_date": layer_date.isoformat()}))
+        return cot_due.due(instant, self.index, self.layer)
+
+    def test_first_release_and_independent_sources(self):
+        old = date(2026, 12, 8)
+        tick = datetime(2026, 12, 16, 20, 45, tzinfo=timezone.utc)
+        self.assertFalse(self.due(tick - timedelta(minutes=20), old, old))
+        self.assertTrue(self.due(tick, old, old))
+        self.assertTrue(self.due(tick + timedelta(minutes=20), MONDAY, old))
+        self.assertTrue(self.due(tick + timedelta(minutes=40), old, MONDAY))
+        self.assertFalse(self.due(tick + timedelta(hours=1), old, old))
+        self.assertFalse(self.due(tick, MONDAY, MONDAY))
+        self.assertFalse(self.due(tick + timedelta(days=1), MONDAY, MONDAY))
+        self.assertTrue(self.due(tick + timedelta(days=2), MONDAY, MONDAY))
+        self.assertFalse(self.due(tick + timedelta(days=2), WEDNESDAY, WEDNESDAY))
+
+    def test_summer_time_and_monday_holiday(self):
+        tick = datetime(2027, 7, 7, 19, 45, tzinfo=timezone.utc)
+        old, holiday = date(2027, 6, 30), date(2027, 7, 2)
+        self.assertTrue(self.due(tick, old, old))
+        self.assertFalse(self.due(tick, holiday, holiday))
+        self.assertFalse(self.due(tick + timedelta(hours=1), old, old))
 
 
 class CotTests(unittest.TestCase):

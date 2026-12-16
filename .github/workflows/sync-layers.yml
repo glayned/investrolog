@@ -18,8 +18,16 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      cot_due: ${{ steps.cot.outputs.due }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Check local COT dates around the CFTC release
+        id: cot
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: python3 scripts/cot_due.py >> "$GITHUB_OUTPUT"
 
       - name: Fetch and validate the public layer files
         run: python3 scripts/sync_layers.py
@@ -63,3 +71,8 @@ jobs:
       - name: Report a failed snapshot or page build
         if: steps.archive.outcome == 'failure' || steps.pages.outcome == 'failure' || steps.track.outcome == 'failure'
         run: exit 1
+
+  cot:
+    needs: sync
+    if: ${{ !cancelled() && needs.sync.outputs.cot_due == 'true' }}
+    uses: ./.github/workflows/update-cot.yml
