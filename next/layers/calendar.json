@@ -2,31 +2,9 @@
   "schema": 1,
   "layer": "calendar",
   "source": "InvestroLog Calendar",
-  "report_date": "2026-12-16",
-  "valid_until": "2026-12-24",
+  "report_date": "2026-12-17",
+  "valid_until": "2026-12-25",
   "events": [
-    {
-      "title": {
-        "ru": "EIA: запасы нефти",
-        "en": "EIA crude stocks"
-      },
-      "asset": {
-        "ru": "Нефть",
-        "en": "Crude Oil"
-      },
-      "at": "2026-12-16T15:30:00Z"
-    },
-    {
-      "title": {
-        "ru": "Отчёт COT",
-        "en": "COT report"
-      },
-      "asset": {
-        "ru": "все рынки",
-        "en": "all markets"
-      },
-      "at": "2026-12-16T20:30:00Z"
-    },
     {
       "title": {
         "ru": "EIA: запасы газа",
