@@ -2,15 +2,11 @@
   "schema": 1,
   "layer": "sentiment",
   "source": "Track",
-  "report_date": "2026-12-16",
-  "valid_until": "2026-12-18",
+  "report_date": "2026-12-17",
+  "valid_until": "2026-12-19",
   "cells": {
     "NG": {
       "signal": -1,
-      "metric": {
-        "ru": "быки 51%",
-        "en": "bulls 51%"
-      },
       "note": {
         "ru": "Толпа в бычьей крайности на всплеске обсуждений — контрарный сигнал в пользу снижения. Действует сутки.",
         "en": "The crowd is at a bullish extreme on a surge of comments — a contrarian signal in favour of a decline. Valid for 24 hours."
@@ -19,8 +15,8 @@
     "CL": {
       "signal": 0,
       "metric": {
-        "ru": "быки 54%",
-        "en": "bulls 54%"
+        "ru": "быки 61%",
+        "en": "bulls 61%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
@@ -41,8 +37,8 @@
     "SI": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 55%",
-        "en": "bears 55%"
+        "ru": "медведи 57%",
+        "en": "bears 57%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",

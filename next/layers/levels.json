@@ -2,29 +2,23 @@
   "schema": 1,
   "layer": "levels",
   "source": "Market Desk",
-  "report_date": "2026-12-16",
-  "valid_until": "2026-12-19",
+  "report_date": "2026-12-17",
+  "valid_until": "2026-12-20",
   "cells": {
     "NG": {
       "signal": 0,
-      "metric": {
-        "ru": "у VWAP",
-        "en": "at VWAP"
-      },
+      "metric": "< VWAP",
       "note": {
         "ru": "Направленного внутридневного режима нет: рынок в диапазоне или сигналы расходятся.",
         "en": "No directional intraday regime: the market is ranging or the signals disagree."
       }
     },
     "CL": {
-      "signal": 0,
-      "metric": {
-        "ru": "у VWAP",
-        "en": "at VWAP"
-      },
+      "signal": 1,
+      "metric": "> VWAP",
       "note": {
-        "ru": "Направленного внутридневного режима нет: рынок в диапазоне или сигналы расходятся.",
-        "en": "No directional intraday regime: the market is ranging or the signals disagree."
+        "ru": "Цена выше VWAP, скользящие выстроены вверх: внутридневной режим бычий.",
+        "en": "Price is above VWAP and the moving averages are stacked up: the intraday regime is bullish."
       }
     },
     "GC": {
