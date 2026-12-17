@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-17",
-  "captured_at": "2026-12-17T15:25:32Z",
+  "captured_at": "2026-12-17T16:25:53Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -50,10 +50,10 @@
           "metric": "RR p85"
         },
         "sentiment": {
-          "signal": -1,
+          "signal": 0,
           "metric": {
-            "ru": "медведи 53%",
-            "en": "bears 53%"
+            "ru": "медведи 52%",
+            "en": "bears 52%"
           }
         },
         "flow": {
@@ -78,10 +78,10 @@
       },
       "consensus": {
         "bull": 2,
-        "bear": 2,
+        "bear": 1,
         "lead": 2,
         "total": 5,
-        "dir": "flat",
+        "dir": "bull",
         "aligned": false
       }
     },
@@ -98,8 +98,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "медведи 55%",
-            "en": "bears 55%"
+            "ru": "медведи 57%",
+            "en": "bears 57%"
           }
         },
         "flow": {
@@ -144,8 +144,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "медведи 53%",
-            "en": "bears 53%"
+            "ru": "медведи 52%",
+            "en": "bears 52%"
           }
         },
         "flow": {
@@ -188,11 +188,7 @@
           "metric": "RR p18"
         },
         "sentiment": {
-          "signal": 0,
-          "metric": {
-            "ru": "медведи 54%",
-            "en": "bears 54%"
-          }
+          "signal": 0
         },
         "flow": {
           "signal": 0,
@@ -234,10 +230,14 @@
           "metric": "RR p85"
         },
         "sentiment": {
-          "signal": 0
+          "signal": 0,
+          "metric": {
+            "ru": "медведи 71%",
+            "en": "bears 71%"
+          }
         },
         "flow": {
-          "signal": 0,
+          "signal": 1,
           "metric": "×5.5"
         },
         "levels": {
@@ -257,9 +257,9 @@
         }
       },
       "consensus": {
-        "bull": 2,
+        "bull": 3,
         "bear": 0,
-        "lead": 2,
+        "lead": 3,
         "total": 5,
         "dir": "bull",
         "aligned": false
