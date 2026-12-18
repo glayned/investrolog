@@ -2,17 +2,9 @@
   "schema": 1,
   "layer": "calendar",
   "source": "InvestroLog Calendar",
-  "report_date": "2026-12-17",
-  "valid_until": "2026-12-25",
+  "report_date": "2026-12-18",
+  "valid_until": "2026-12-26",
   "events": [
-    {
-      "title": {
-        "ru": "EIA: запасы газа",
-        "en": "EIA gas storage"
-      },
-      "asset": "NG",
-      "at": "2026-12-17T15:30:00Z"
-    },
     {
       "title": {
         "ru": "Baker Hughes: буровые",
