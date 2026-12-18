@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-18",
-  "captured_at": "2026-12-18T10:25:38Z",
+  "captured_at": "2026-12-18T11:05:46Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -100,7 +100,10 @@
         },
         "flow": {
           "signal": 0,
-          "metric": "×4.8"
+          "metric": {
+            "ru": "тихо",
+            "en": "quiet"
+          }
         },
         "levels": {
           "signal": 1,
