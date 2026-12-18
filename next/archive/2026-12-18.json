@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "date": "2026-12-18",
-  "captured_at": "2026-12-18T20:25:47Z",
+  "captured_at": "2026-12-18T20:44:36Z",
   "layers": {
     "cot": {
       "votes": true,
-      "report_date": "2026-12-14"
+      "report_date": "2026-12-16"
     },
     "options": {
       "votes": true,
@@ -89,7 +89,7 @@
       "cells": {
         "cot": {
           "signal": 1,
-          "metric": "p3"
+          "metric": "p4"
         },
         "options": {
           "signal": 0,
@@ -184,7 +184,7 @@
       "cells": {
         "cot": {
           "signal": 1,
-          "metric": "p9"
+          "metric": "p10"
         },
         "options": {
           "signal": 0,
@@ -230,7 +230,7 @@
       "cells": {
         "cot": {
           "signal": 1,
-          "metric": "p11"
+          "metric": "p9"
         },
         "options": {
           "signal": 1,
