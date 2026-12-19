@@ -821,30 +821,25 @@ function toggleTheme() {
 
 const ACCENT_KEY = 'ms-accent';
 function setAccent(accent) {
-  const isAmber = accent === 'amber';
-  if (isAmber) document.documentElement.setAttribute('data-accent', 'amber');
+  const isCyan = accent === 'cyan';
+  if (isCyan) document.documentElement.setAttribute('data-accent', 'cyan');
   else document.documentElement.removeAttribute('data-accent');
-  document.querySelectorAll('[data-accent-toggle]').forEach((btn) => {
-    btn.setAttribute('aria-pressed', String(isAmber));
-    const en = PAGE_LANGUAGE === 'en';
-    const label = isAmber
-      ? (en ? 'Accent: Amber (switch to Teal)' : 'Акцент: Янтарь (переключить на Бирюзу)')
-      : (en ? 'Accent: Teal (switch to Amber)' : 'Акцент: Бирюза (переключить на Янтарь)');
-    btn.setAttribute('title', label);
-    btn.setAttribute('aria-label', label);
-  });
 }
 function applyAccent() {
   let saved = null;
   try { saved = localStorage.getItem(ACCENT_KEY); } catch (e) {}
-  setAccent(saved === 'amber' ? 'amber' : 'teal');
+  setAccent(saved === 'cyan' ? 'cyan' : 'amber');
 }
 function toggleAccent() {
-  const next = document.documentElement.getAttribute('data-accent') === 'amber' ? 'teal' : 'amber';
+  const next = document.documentElement.getAttribute('data-accent') === 'cyan' ? 'amber' : 'cyan';
   setAccent(next);
   try { localStorage.setItem(ACCENT_KEY, next); } catch (e) {}
 }
 applyAccent();
+const dialEl = document.querySelector('.ms-dial');
+if (dialEl) {
+  dialEl.addEventListener('click', toggleAccent);
+}
 
 /* ════════════════════════════════════════
    MUSIC
