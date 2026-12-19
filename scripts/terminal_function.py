@@ -446,7 +446,11 @@ def bind(token, session, now, bucket, session_secret):
     if not bucket.replace(path, {"account": user_id, "linked_at": sub._stamp(now)}, etag):
         return {"result": "expired"}
     if was is not None and was != user_id:
-        bucket.put(f"accounts/{_owner(session_secret, was)}.json", {})
+        place = f"accounts/{_owner(session_secret, was)}.json"
+        kept, tag = bucket.read(place)
+        # Confirmed again meanwhile, the address is theirs once more: their record stays.
+        if (kept or {}).get("email") == ident and (bucket.get(path) or {}).get("account") != was:
+            bucket.replace(place, {}, tag)
     old = bucket.get(f"accounts/{_owner(session_secret, user_id)}.json") or {}
     if old.get("email") != ident:
         _unlink(bucket, session_secret, user_id)

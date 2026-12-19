@@ -456,6 +456,29 @@ class Email(unittest.TestCase):
         self.signin("second@mail.ru", now=later)
         self.assertEqual(tf.read_login(SHARED, self.link("login"), later)[0], 7)
 
+    def test_owner_confirming_again_at_the_same_moment_keeps_signing_in(self):
+        self.bound()
+        self.set(session=self.session, now=NOW + dt.timedelta(minutes=11))
+        again = self.link("bind")
+        other = signed_in(self.bucket, user_id=7)
+        self.set(session=other)
+        theirs = self.link("bind")
+        index = f"accounts/email/{tf._address(SESSION, 'trader@mail.ru')}.json"
+        replace, raced = self.bucket.replace, []
+
+        def interleaved(key, value, etag):
+            done = replace(key, value, etag)
+            # The other account has just taken the address; the owner's link lands before it finishes.
+            if key == index and value.get("account") == 7 and not raced:
+                raced.append(tf.bind(again, self.session, NOW, self.bucket, SESSION)["result"])
+            return done
+
+        self.bucket.replace = interleaved
+        tf.bind(theirs, other, NOW, self.bucket, SESSION)
+        self.assertEqual(raced, ["ok"])
+        self.assertEqual(self.signin(now=NOW + dt.timedelta(minutes=11)), {"result": "ok"})
+        self.assertEqual(tf.read_login(SHARED, self.link("login"), NOW)[0], 42)
+
     def test_needs_a_sign_in_and_stores_no_address(self):
         self.assertEqual(self.set(session="session.42.1.x.y"), {"result": "expired"})
         self.assertEqual(self.set("nope"), {"result": "invalid"})
