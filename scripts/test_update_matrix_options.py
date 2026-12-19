@@ -297,6 +297,7 @@ class NgBridgeTest(unittest.TestCase):
             db, TODAY, moex_fetcher=lambda _today: {"symbol": "NGZ6", "price": 3.582}
         )
         self.assertEqual(bridge["cme"]["symbol"], "NGF27")
+        self.assertNotIn("atm_iv", bridge["cme"])
         self.assertEqual(bridge["cme"]["settle"], 3.571)
         self.assertEqual(bridge["cme"]["put_walls"], [[3.5, 56673], [3.0, 52444]])
         self.assertEqual(bridge["cme"]["call_walls"], [[4.0, 30314], [4.5, 38001]])

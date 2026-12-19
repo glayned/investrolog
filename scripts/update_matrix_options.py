@@ -433,7 +433,6 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
             "symbol": symbol,
             "dte": dte,
             "settle": round(settle, 3),
-            "atm_iv": round(atm_iv, 4) if atm_iv is not None else None,
             "put_walls": put_walls,
             "call_walls": call_walls,
             "gamma_flip": gamma_flip,

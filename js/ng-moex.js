@@ -8,7 +8,6 @@
             symbol: 'NGF27',
             dte: 10,
             settle: 3.571,
-            atm_iv: 0.799,
             put_walls: [[3.5, 56673], [3.0, 52444]],
             call_walls: [[4.0, 30314], [4.5, 38001]],
             gamma_flip: 3.774,
