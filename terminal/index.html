@@ -16,8 +16,8 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
-<link href="/css/matrix.css?v=12" rel="stylesheet"/>
-<link href="/css/terminal-showcase.css?v=7" rel="stylesheet"/>
+<link href="/css/matrix.css?v=13" rel="stylesheet"/>
+<link href="/css/terminal-showcase.css?v=8" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
@@ -335,6 +335,13 @@
 <p class="subscribe-status" data-mail-status role="status"></p>
 </form>
 </div>
+<div class="tm-on-switch">
+<p>Ссылка открывает другой аккаунт. Если вы её не запрашивали, останьтесь в своём.</p>
+<p class="tm-switch">Сейчас · <b data-switch-now></b></p>
+<p class="tm-switch">По ссылке · <b data-switch-new></b></p>
+<button class="btn tms-btn-primary" data-switch="go" type="button">Войти по ссылке</button>
+<button class="btn tm-quiet" data-switch="stay" type="button">Остаться</button>
+</div>
 <div class="tm-on-down">
 <p>Не удалось проверить подписку. Попробуйте ещё раз через минуту.</p>
 <button class="btn" data-retry type="button">Повторить</button>
@@ -350,6 +357,7 @@
 <input class="order-input" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com" required/>
 </label>
 <p class="tm-pay-hint" data-checkout-guest>Уже есть аккаунт? Сначала <a href="#signin">войдите</a>: оплата продлит его, а не создаст новый.</p>
+<p class="tm-pay-hint" data-checkout-member hidden>Оплата на аккаунт <b data-checkout-account></b></p>
 <div class="tm-pay-row">
 <label class="tm-pay-field" data-checkout-product><span>Тариф</span>
 <select class="tm-agent-app" name="product">
@@ -380,7 +388,7 @@
 <span class="footer-tagline">Трейдинг, словно симфония чисел.</span>
 </footer>
 </div>
-<script src="/js/terminal.js?v=20"></script>
+<script src="/js/terminal.js?v=21"></script>
 <script defer src="/js/mcp-demo.js?v=2"></script>
 </body>
 </html>

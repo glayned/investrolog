@@ -194,7 +194,10 @@
         el.classList.toggle('is-ok', !!what && !bad);
     }
 
+    var currentHint = '';
+
     function mail(hint) {
+        currentHint = hint || '';
         if (!card) return;
         card.setAttribute('data-email', hint ? 'has' : 'none');
         card.querySelector('[data-email-hint]').textContent = hint || '';
@@ -236,6 +239,44 @@
         if (answer.access.active) agent();
     }
 
+    /* The account a session or a sign-in link belongs to: both carry its id after the purpose. */
+    function owner(token) {
+        var id = String(token || '').split('.')[1] || '';
+        return /^\d{1,16}$/.test(id) ? id : '';
+    }
+
+    // Telegram accounts by their id; site accounts (ids from 2^52) by the masked address they sign in with.
+    function accountLabel(id, hint) {
+        var en = document.documentElement.lang === 'en';
+        if (id && Number(id) < Math.pow(2, 52)) return 'Telegram ID ' + id;
+        return hint || (en ? 'email account' : 'аккаунт по e-mail');
+    }
+
+    function exchange(token) {
+        return ask('login', { token: token }).then(function (answer) {
+            // A link opened twice by someone already signed in falls back to their session.
+            if (answer.result !== 'ok' && stored()) return resume();
+            settle(answer, 'expired');
+        }).catch(function () { pending = token; show('down'); });
+    }
+
+    /* A link to another account never replaces a live session by itself: the visitor
+       sees both accounts and chooses. A stale session gives way without asking. */
+    var switching = null;
+    function confirmSwitch(token, session) {
+        return ask('session', { session: session }).then(function (answer) {
+            if (answer.result !== 'ok') return exchange(token);
+            switching = { token: token, answer: answer };
+            root.querySelectorAll('[data-switch-now]').forEach(function (el) {
+                el.textContent = accountLabel(owner(session), answer.email);
+            });
+            root.querySelectorAll('[data-switch-new]').forEach(function (el) {
+                el.textContent = accountLabel(owner(token));
+            });
+            show('switch');
+        }).catch(function () { pending = token; show('down'); });
+    }
+
     function start() {
         show('loading');
         var match = /^#login=([\w.-]+)$/.exec(location.hash);
@@ -256,11 +297,9 @@
                 .then(resume);
         }
         if (match) {
-            return ask('login', { token: match[1] }).then(function (answer) {
-                // A link opened twice by someone already signed in falls back to their session.
-                if (answer.result !== 'ok' && stored()) return resume();
-                settle(answer, 'expired');
-            }).catch(function () { pending = match[1]; show('down'); });
+            var current = stored();
+            if (current && owner(current) !== owner(match[1])) return confirmSwitch(match[1], current);
+            return exchange(match[1]);
         }
         return resume();
     }
@@ -289,6 +328,15 @@
             }).catch(function () { say(card.querySelector('[data-mail-status]'), 'down', true); });
         } else if (event.target.closest('[data-agent-do]')) {
             if (!box.hasAttribute('data-busy')) agent(event.target.closest('[data-agent-do]').getAttribute('data-agent-do'));
+        } else if (event.target.closest('[data-switch]') && switching) {
+            var choice = switching;
+            switching = null;
+            if (event.target.closest('[data-switch]').getAttribute('data-switch') === 'go') {
+                show('loading');
+                exchange(choice.token);
+            } else {
+                settle(choice.answer, 'guest');
+            }
         } else if (event.target.closest('[data-retry]')) {
             if (pending) { location.hash = 'login=' + pending; pending = null; }
             start();
@@ -398,7 +446,13 @@
         checkoutBox.querySelectorAll('[data-checkout-guest]').forEach(function (element) {
             element.hidden = !!checkoutSession;
         });
-        checkoutBox.querySelector('[data-checkout-member]').hidden = !checkoutSession;
+        checkoutBox.querySelectorAll('[data-checkout-member]').forEach(function (element) {
+            element.hidden = !checkoutSession;
+        });
+        // The account the payment goes to, so a visitor signed in by someone else's link notices it.
+        checkoutBox.querySelectorAll('[data-checkout-account]').forEach(function (element) {
+            element.textContent = checkoutSession ? accountLabel(owner(checkoutSession), currentHint) : '';
+        });
         checkoutForm.querySelector('[data-checkout-product]').hidden = siteOnly;
         var products = checkoutForm.elements.product;
         Array.prototype.forEach.call(products.options, function (option) {
