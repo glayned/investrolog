@@ -433,7 +433,7 @@ def document(lang, title, description, path, head_links, body, robots=None, trai
         "<script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');"
         "document.querySelector('meta[name=\"theme-color\"]').setAttribute('content','#ffffff')}"
         "if(localStorage.getItem('ms-accent')==='cyan'){document.documentElement.setAttribute('data-accent','cyan')}}catch(e){}</script>",
-        '<link href="/css/matrix.css?v=5" rel="stylesheet"/>',
+        '<link href="/css/matrix.css?v=6" rel="stylesheet"/>',
         "</head>",
         "<body>",
         '<div class="container">',

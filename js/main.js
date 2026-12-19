@@ -839,6 +839,11 @@ function toggleAccent() {
   const next = document.documentElement.getAttribute('data-accent') === 'cyan' ? 'amber' : 'cyan';
   setAccent(next);
   try { localStorage.setItem(ACCENT_KEY, next); } catch (e) {}
+  if (dialTrigger) {
+    dialTrigger.classList.remove('is-pulsing');
+    void dialTrigger.offsetWidth;
+    dialTrigger.classList.add('is-pulsing');
+  }
 }
 if (dialEl) {
   dialTrigger = document.createElement('button');
@@ -846,6 +851,7 @@ if (dialEl) {
   dialTrigger.className = 'ms-dial-trigger';
   dialTrigger.setAttribute('aria-label', PAGE_LANGUAGE === 'en' ? 'Switch accent color' : 'Переключить акцентный цвет');
   dialTrigger.addEventListener('click', toggleAccent);
+  dialTrigger.addEventListener('animationend', () => dialTrigger.classList.remove('is-pulsing'));
   dialEl.appendChild(dialTrigger);
 }
 applyAccent();

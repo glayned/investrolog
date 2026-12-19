@@ -389,6 +389,23 @@
             cursor: pointer;
             padding: 0;
         }
+        .ms-dial-trigger::after {
+            content: '';
+            position: absolute;
+            inset: 10px;
+            border-radius: 50%;
+            border: 1.5px solid var(--signal-accent);
+            opacity: 0;
+            transform: scale(0.35);
+            pointer-events: none;
+        }
+        .ms-dial-trigger.is-pulsing::after {
+            animation: msDialPulse 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes msDialPulse {
+            0% { opacity: 0.85; transform: scale(0.35); }
+            100% { opacity: 0; transform: scale(1.25); }
+        }
         .ms-dial-trigger:focus-visible {
             outline: 1px solid color-mix(in srgb, var(--signal-accent) 70%, transparent);
             outline-offset: 2px;
@@ -575,6 +592,7 @@
         @media (prefers-reduced-motion: reduce) {
             .btn, .btn::before { transition: none; }
             .btn:hover, .btn:active { transform: none; }
+            .ms-dial-trigger.is-pulsing::after { animation: none; }
         }
 
         .btn-label-full { display: none; }
