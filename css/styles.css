@@ -23,6 +23,11 @@
             --font-display: 'Syne', sans-serif;
         }
 
+        [data-accent="cyan"] {
+            --signal-accent: #0f766e;
+            --session-halo: rgba(15, 118, 110, 0.055);
+        }
+
         [data-theme="dark"] {
             color-scheme: dark;
             --bg-primary: #080808;
@@ -36,6 +41,11 @@
             --grid-color: rgba(255,255,255,0.016);
             --signal-accent: #c89235;
             --session-halo: rgba(200, 146, 53, 0.07);
+        }
+
+        [data-theme="dark"][data-accent="cyan"] {
+            --signal-accent: #2ec4b6;
+            --session-halo: rgba(46, 196, 182, 0.08);
         }
 
         html {
@@ -365,7 +375,24 @@
         .ms-tz-pop .ms-opt .ms-off { color: var(--text-secondary); font-size: 9px; }
         .ms-tz-pop .ms-opt.active .ms-off { color: var(--bg-primary); opacity: 0.7; }
 
-        .ms-dial { width: 100%; aspect-ratio: 1 / 1; margin-top: 12px; }
+        .ms-dial { position: relative; width: 100%; aspect-ratio: 1 / 1; margin-top: 12px; user-select: none; }
+        .ms-dial-trigger {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 72px;
+            height: 72px;
+            transform: translate(-50%, -50%);
+            border: none;
+            border-radius: 50%;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+        }
+        .ms-dial-trigger:focus-visible {
+            outline: 1px solid color-mix(in srgb, var(--signal-accent) 70%, transparent);
+            outline-offset: 2px;
+        }
         .ms-dial svg { width: 100%; height: 100%; display: block; overflow: visible; }
         .ms-dial svg .ms-roman { font-family: 'Cormorant Garamond', 'IBM Plex Mono', serif; font-weight: 700; }
         .ms-dial svg text { font-family: var(--font-mono); }
@@ -498,33 +525,57 @@
             color: var(--text-primary);
             font-family: var(--font-sans);
             font-size: 14px;
-            font-weight: 600;
+            font-weight: 500;
             cursor: pointer;
-            transition: all 0.25s ease;
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.25s ease, background 0.22s ease, color 0.22s ease;
             text-decoration: none;
             display: inline-block;
             position: relative;
             overflow: hidden;
             border-radius: 10px;
             z-index: 10;
-            letter-spacing: 0.3px;
+            letter-spacing: 0.25px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
         }
 
         .btn::before {
             content: '';
             position: absolute;
             inset: 0;
-            background: var(--text-primary);
-            transform: translateX(-101%);
-            transition: transform 0.3s ease;
+            background: radial-gradient(120% 110% at 50% 0%, color-mix(in srgb, var(--signal-accent) 18%, transparent), transparent 72%);
+            opacity: 0;
+            transition: opacity 0.25s ease;
             z-index: -1;
+            pointer-events: none;
         }
 
-        .btn:hover::before { transform: translateX(0); }
-        .btn:hover { color: var(--bg-primary); border-color: var(--text-primary); }
+        .btn:hover::before { opacity: 1; }
+        .btn:hover {
+            color: var(--text-primary);
+            border-color: color-mix(in srgb, var(--signal-accent) 60%, var(--border));
+            transform: translateY(-1px);
+            box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--signal-accent) 45%, transparent), 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+        .btn:active {
+            transform: translateY(0) scale(0.985);
+            transition-duration: 0.08s;
+        }
 
-        [data-theme="dark"] .btn { background: var(--bg-secondary); border-color: var(--border); }
-        [data-theme="dark"] .btn:hover { color: var(--bg-primary); }
+        [data-theme="dark"] .btn {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01)), var(--bg-secondary);
+            border-color: rgba(255, 255, 255, 0.11);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+        [data-theme="dark"] .btn:hover {
+            color: var(--text-primary);
+            border-color: color-mix(in srgb, var(--signal-accent) 65%, rgba(255, 255, 255, 0.16));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 26px -10px color-mix(in srgb, var(--signal-accent) 48%, transparent);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .btn, .btn::before { transition: none; }
+            .btn:hover, .btn:active { transform: none; }
+        }
 
         .btn-label-full { display: none; }
 

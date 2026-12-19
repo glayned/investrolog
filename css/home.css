@@ -90,13 +90,47 @@ header { align-items: flex-start; gap: 24px; }
 .hero .description { margin-bottom: 26px; }
 .btn-primary,
 [data-theme="dark"] .btn-primary {
-    background: var(--text-primary);
-    color: var(--bg-primary);
-    border-color: var(--text-primary);
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--signal-accent) 88%, #ffffff 18%) 0%,
+        var(--signal-accent) 52%,
+        color-mix(in srgb, var(--signal-accent) 86%, #000000 18%) 100%
+    );
+    color: #ffffff;
+    border-color: color-mix(in srgb, var(--signal-accent) 78%, #ffffff 22%);
+    font-weight: 600;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+        0 8px 24px -10px color-mix(in srgb, var(--signal-accent) 58%, transparent);
 }
-.btn-primary::before { background: var(--signal-accent); }
-.btn-primary:hover { border-color: var(--signal-accent); color: #ffffff; }
-[data-theme="dark"] .btn-primary:hover { border-color: var(--signal-accent); color: #080808; }
+[data-theme="dark"] .btn-primary {
+    color: #080808;
+    border-color: color-mix(in srgb, var(--signal-accent) 74%, #ffffff 26%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.38),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+        0 10px 28px -10px color-mix(in srgb, var(--signal-accent) 55%, transparent);
+}
+.btn-primary::before {
+    background: radial-gradient(120% 110% at 50% 0%, rgba(255, 255, 255, 0.28), transparent 68%);
+}
+.btn-primary:hover {
+    border-color: color-mix(in srgb, var(--signal-accent) 68%, #ffffff 32%);
+    color: #ffffff;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.42),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+        0 14px 32px -8px color-mix(in srgb, var(--signal-accent) 72%, transparent);
+}
+[data-theme="dark"] .btn-primary:hover {
+    border-color: color-mix(in srgb, var(--signal-accent) 68%, #ffffff 32%);
+    color: #080808;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.48),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.32),
+        0 14px 34px -8px color-mix(in srgb, var(--signal-accent) 75%, transparent);
+}
 .btn .lbl-s { display: none; }
 .cta-note {
     margin-top: 12px;
