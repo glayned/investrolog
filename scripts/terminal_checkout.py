@@ -261,21 +261,45 @@ def timer_event(event):
         and (msg.get("details") or {}).get("trigger_id") == trigger for msg in messages)
 
 
-def queue_page(bucket, after):
-    query = urllib.parse.urlencode({"list-type": 2, "prefix": QUEUE, "max-keys": 12, "start-after": after})
+def queue_page(bucket, after, prefix=QUEUE):
+    query = urllib.parse.urlencode({"list-type": 2, "prefix": prefix, "max-keys": 12, "start-after": after})
     request = urllib.request.Request(bucket.base + "?" + query, headers=bucket.headers)
     with urllib.request.urlopen(request, timeout=5) as response:
         page = ET.fromstring(response.read())
     return [node.text for node in page.findall("{*}Contents/{*}Key") if node.text]
 
 
+def deliver_signins(bucket, iam, now, send, deadline):
+    """Sign-in letters first: a visitor is waiting for them."""
+    try:
+        keys = queue_page(bucket, "", terminal.SIGNIN_QUEUE)
+    except (OSError, http.client.HTTPException, ET.ParseError) as error:
+        print(f"signin letters deferred: {type(error).__name__}")
+        return
+    for key in keys:
+        if time.monotonic() >= deadline:
+            break
+        request = key.removeprefix(terminal.SIGNIN_QUEUE).removesuffix(".json")
+        if not NONCE.fullmatch(request):
+            continue
+        try:
+            terminal.deliver_signin(request, now, bucket,
+                                    lambda name, sealed: crypt(iam, name, sealed, decrypt=True), send,
+                                    os.environ["SITE_SHARED_SECRET"], os.environ["SESSION_SECRET"])
+        except (OSError, http.client.HTTPException, ValueError, KeyError, RuntimeError) as error:
+            print(f"signin letter deferred: {type(error).__name__}")
+
+
 def tick(context, now):
     iam = context.token["access_token"]
     bucket = sub.Bucket(os.environ["SUBSCRIBERS_BUCKET"], iam)
+    started = time.monotonic()
+    deliver_signins(bucket, iam, now, lambda *args: sub.send_letter(
+        iam, os.environ.get("MAIL_FROM", sub.MAIL_FROM), *args), started + 4)
     cursor = (bucket.get(CURSOR) or {}).get("after", "")
     keys = queue_page(bucket, cursor)
     next_key = ""
-    deadline = time.monotonic() + 12
+    deadline = min(time.monotonic() + 12, started + 15)
     for key in keys:
         if time.monotonic() >= deadline:
             break

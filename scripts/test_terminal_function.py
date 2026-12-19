@@ -5,6 +5,7 @@ import io
 import json
 import os
 import pathlib
+import time
 import unittest
 import urllib.error
 from types import SimpleNamespace
@@ -33,6 +34,16 @@ def signed_in(bucket, user_id=42, now=NOW, ident="a" * 16):
     """A session as `login` gives it: signed and written to the subscriber's list."""
     tf.open_session(bucket, SESSION, user_id, now, ident)
     return tf.make_session(SESSION, user_id, now, ident)
+
+
+def seal(request, address):
+    return f"{request}:{address[::-1]}"
+
+
+def unseal(request, sealed):
+    name, _, address = sealed.partition(":")
+    assert name == request
+    return address[::-1]
 
 
 class Checkout(unittest.TestCase):
@@ -298,6 +309,22 @@ class Login(unittest.TestCase):
         self.assertEqual(self.login(token)["result"], "ok")
 
 
+class SlowBucket:
+    """A bucket 20 ms away; counts the requests made during each address's sign-in."""
+
+    def __init__(self, inner):
+        self.inner, self.calls, self.current = inner, {}, None
+
+    def __getattr__(self, name):
+        method = getattr(self.inner, name)
+
+        def slow(*args):
+            self.calls[self.current] = self.calls.get(self.current, 0) + 1
+            time.sleep(0.02)
+            return method(*args)
+        return slow
+
+
 class Email(unittest.TestCase):
     def setUp(self):
         self.bucket = FakeBucket()
@@ -314,7 +341,12 @@ class Email(unittest.TestCase):
         return tf.email(session or self.session, "set", address, lang, now, self.bucket, self.send, SESSION)
 
     def signin(self, address="trader@mail.ru", source="10.0.0.1", now=NOW):
-        return tf.signin(address, "ru", source, now, self.bucket, self.send, SHARED, SESSION)
+        """The form's request, then the timer's run over the queue."""
+        answer = tf.signin(address, "ru", source, now, self.bucket, seal)
+        for key in [key for key in self.bucket.objects if key.startswith(tf.SIGNIN_QUEUE)]:
+            request = key.removeprefix(tf.SIGNIN_QUEUE).removesuffix(".json")
+            tf.deliver_signin(request, now, self.bucket, unseal, self.send, SHARED, SESSION)
+        return answer
 
     def bound(self):
         self.set()
@@ -360,6 +392,71 @@ class Email(unittest.TestCase):
         self.assertEqual(self.signin("stranger@mail.ru"), self.signin())
         self.assertEqual([to for to, _ in self.letters[1:]], ["trader@mail.ru"])
         self.assertEqual(self.signin("not an address"), {"result": "invalid"})
+
+    def test_answer_takes_the_same_time_for_any_address(self):
+        self.bound()
+        slow = SlowBucket(self.bucket)
+        times = {}
+        for address in ("trader@mail.ru", "stranger@mail.ru") * 2:
+            slow.current = address
+            started = time.perf_counter()
+            self.assertEqual(tf.signin(address, "ru", address, NOW, slow, seal), {"result": "ok"})
+            times.setdefault(address, []).append(time.perf_counter() - started)
+        self.assertLess(abs(min(times["trader@mail.ru"]) - min(times["stranger@mail.ru"])), 0.05)
+        self.assertEqual(slow.calls["trader@mail.ru"], slow.calls["stranger@mail.ru"])
+        self.assertFalse(any("trader@mail.ru" in value for value in self.bucket.objects.values()))
+        queued = sorted(key for key in self.bucket.objects if key.startswith(tf.SIGNIN_QUEUE))
+        self.assertEqual(len(queued), 4)
+        for key in queued:
+            tf.deliver_signin(key.removeprefix(tf.SIGNIN_QUEUE).removesuffix(".json"), NOW, self.bucket,
+                              unseal, self.send, SHARED, SESSION)
+        self.assertEqual([to for to, _ in self.letters[1:]], ["trader@mail.ru"])
+        self.assertFalse(any(key.startswith(tf.SIGNIN_QUEUE) for key in self.bucket.objects))
+
+    def test_queued_request_waits_out_a_failed_letter_and_then_expires(self):
+        self.bound()
+        tf.signin("trader@mail.ru", "en", "10.0.0.1", NOW, self.bucket, seal)
+        key = next(key for key in self.bucket.objects if key.startswith(tf.SIGNIN_QUEUE))
+        request = key.removeprefix(tf.SIGNIN_QUEUE).removesuffix(".json")
+        for _ in range(tf.DAILY_PER_ADDRESS + 1):
+            with self.assertRaises(OSError):
+                tf.deliver_signin(request, NOW, self.bucket, unseal, mock.Mock(side_effect=OSError), SHARED, SESSION)
+        self.assertIn(key, self.bucket.objects)
+        ident = tf._address(SESSION, "trader@mail.ru")
+        self.assertEqual(self.bucket.get(f"limits/{NOW:%Y-%m-%d}/signin-{ident}.json"), {"count": 0})
+        self.assertEqual(self.bucket.get(f"limits/{NOW:%Y-%m-%d}/terminal-letters.json"), {"count": 1})
+        later = NOW + dt.timedelta(minutes=1)
+        tf.deliver_signin(request, later, self.bucket, unseal, self.send, SHARED, SESSION)
+        self.assertIn("/en/terminal/#login=", self.letters[-1][1])
+        self.assertNotIn(key, self.bucket.objects)
+        tf.signin("trader@mail.ru", "ru", "10.0.0.1", NOW, self.bucket, seal)
+        key = next(key for key in self.bucket.objects if key.startswith(tf.SIGNIN_QUEUE))
+        tf.deliver_signin(key.removeprefix(tf.SIGNIN_QUEUE).removesuffix(".json"),
+                          NOW + tf.SIGNIN_WAIT + dt.timedelta(minutes=12), self.bucket, unseal, self.send,
+                          SHARED, SESSION)
+        self.assertEqual(len(self.letters), 2)
+        self.assertNotIn(key, self.bucket.objects)
+
+    def test_timer_sends_queued_sign_in_letters(self):
+        self.bound()
+        tf.signin("trader@mail.ru", "ru", "10.0.0.1", NOW, self.bucket, seal)
+        queued = [key for key in self.bucket.objects if key.startswith(tf.SIGNIN_QUEUE)]
+        send = mock.Mock()
+
+        def page(bucket, after, prefix=tc.QUEUE):
+            return queued if prefix == tf.SIGNIN_QUEUE else []
+
+        context = SimpleNamespace(token={"access_token": "iam"})
+        with mock.patch.object(tc, "crypt", side_effect=lambda iam, name, sealed, decrypt: unseal(name, sealed)), \
+                mock.patch.object(tc, "queue_page", side_effect=page), \
+                mock.patch.object(sub, "Bucket", return_value=self.bucket), \
+                mock.patch.object(sub, "send_letter", send), \
+                mock.patch.dict(os.environ, {"SUBSCRIBERS_BUCKET": "test", "SESSION_SECRET": SESSION,
+                                             "SITE_SHARED_SECRET": SHARED}):
+            tc.tick(context, NOW + dt.timedelta(seconds=40))
+        self.assertEqual(send.call_args.args[2], "trader@mail.ru")
+        self.assertIn("/terminal/#login=login.42.", send.call_args.args[4])
+        self.assertFalse(any(key.startswith(tf.SIGNIN_QUEUE) for key in self.bucket.objects))
 
     def test_letters_are_limited(self):
         self.bound()
