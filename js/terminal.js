@@ -266,7 +266,7 @@
     function confirmSwitch(token, session) {
         return ask('session', { session: session }).then(function (answer) {
             if (answer.result !== 'ok') return exchange(token);
-            switching = { token: token, answer: answer };
+            switching = token;
             root.querySelectorAll('[data-switch-now]').forEach(function (el) {
                 el.textContent = accountLabel(owner(session), answer.email);
             });
@@ -333,9 +333,11 @@
             switching = null;
             if (event.target.closest('[data-switch]').getAttribute('data-switch') === 'go') {
                 show('loading');
-                exchange(choice.token);
+                exchange(choice);
             } else {
-                settle(choice.answer, 'guest');
+                // Asked again: another tab may have changed the stored session meanwhile.
+                show('loading');
+                resume();
             }
         } else if (event.target.closest('[data-retry]')) {
             if (pending) { location.hash = 'login=' + pending; pending = null; }
