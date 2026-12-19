@@ -354,3 +354,9 @@
         font-size: 0.84rem;
     }
 }
+
+[data-theme="dark"] .ngb-meta,
+[data-theme="dark"] .ngb-card,
+[data-theme="dark"] .ngb-cta {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}

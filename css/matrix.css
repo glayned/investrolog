@@ -903,3 +903,12 @@
 .tm[data-never] .tm-was, .tm:not([data-never]) .tm-never { display: none; }
 .tm:not([data-pay]) [data-renew], .tm:not([data-pay]) .tm-ended-web,
 .tm[data-pay] .tm-ended-bot, .tm[data-pay][data-site-account] .tm-renew-bot { display: none; }
+
+[data-theme="dark"] .cmx-detail,
+[data-theme="dark"] .access-col,
+[data-theme="dark"] .subscribe,
+[data-theme="dark"] .mh-closed,
+[data-theme="dark"] .tk-stat {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.tk-num { font-variant-numeric: tabular-nums; }

@@ -168,6 +168,9 @@ header { align-items: flex-start; gap: 24px; }
     text-decoration: none;
     transition: border-color .2s;
 }
+[data-theme="dark"] .today-tile {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
 .today-tile:hover { border-color: var(--text-secondary); }
 .today-tile.is-aligned { border-color: var(--signal-accent); }
 .today-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
