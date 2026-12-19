@@ -327,6 +327,8 @@ def render_page(instrument, instruments, layers, days, lang, head_links):
         f'href="{t["base"]}/{item["id"].lower()}/" title="{esc(text(item["name"], lang, 40))}">{esc(item["id"])}</a>'
         for item in instruments
     )
+    if lang == "ru" and ticker == "NG":
+        switch += '<a class="mh-tool-link" href="/ng-moex/">Калькулятор NG ↔ MOEX →</a>'
     legend = "".join(
         f'<span class="cmx-legend-item" data-s="{state}"><span class="cmx-glyph"></span>{esc(t["states"][state])}</span>'
         for state in ("bull", "bear", "flat", "na")

@@ -47,6 +47,7 @@
     "aria-label=\"Разделы\"": "aria-label=\"Sections\"",
     ">Матрица<": ">Matrix<",
     ">Рынки<": ">Markets<",
+    "\n<a class=\"site-nav-link\" href=\"/ng-moex/\">NG ↔ MOEX</a>": "",
     "Открыть Терминал": "Open the Terminal",
     "Смотреть матрицу": "View the matrix",
     "Письмо по субботам": "Saturday letter",
