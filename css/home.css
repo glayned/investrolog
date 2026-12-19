@@ -88,7 +88,8 @@ header { align-items: flex-start; gap: 24px; }
 .hero-content { grid-area: content; }
 .hero-widget { grid-area: widget; padding-top: 0; }
 .hero .description { margin-bottom: 26px; }
-.btn-primary {
+.btn-primary,
+[data-theme="dark"] .btn-primary {
     background: linear-gradient(
         180deg,
         color-mix(in srgb, var(--signal-accent) 88%, #ffffff 18%) 0%,
