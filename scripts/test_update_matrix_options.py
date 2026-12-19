@@ -271,5 +271,50 @@ class Files(unittest.TestCase):
         self.assertRegex(auth, r"Signature=[0-9a-f]{64}$")
 
 
+class NgBridgeTest(unittest.TestCase):
+    def test_build_and_write_ng_bridge_with_moex_fallback(self):
+        db = make_db(
+            sessions=10,
+            ticker="NG",
+            dte=10,
+            atm_iv=0.80,
+            futures_price=3.571,
+            flip_strike=3.774,
+            flip_quality="ok",
+        )
+        db.execute("CREATE TABLE oi_history (symbol, date, option_type, strike, open_interest)")
+        for opt_type, strike, oi in (
+            ("Put", 3.5, 56673),
+            ("Put", 3.0, 52444),
+            ("Put", 2.75, 45325),
+            ("Call", 4.5, 38001),
+            ("Call", 4.0, 30314),
+            ("Call", 6.0, 31367),
+        ):
+            db.execute("INSERT INTO oi_history VALUES (?,?,?,?,?)", ("NGF27", LAST.isoformat(), opt_type, strike, oi))
+
+        bridge = umo.build_ng_bridge(
+            db, TODAY, moex_fetcher=lambda _today: {"symbol": "NGZ6", "price": 3.582}
+        )
+        self.assertEqual(bridge["cme"]["symbol"], "NGF27")
+        self.assertEqual(bridge["cme"]["settle"], 3.571)
+        self.assertEqual(bridge["cme"]["put_walls"], [[3.5, 56673], [3.0, 52444]])
+        self.assertEqual(bridge["cme"]["call_walls"], [[4.0, 30314], [4.5, 38001]])
+        self.assertEqual(bridge["cme"]["gamma_flip"], 3.774)
+        self.assertAlmostEqual(bridge["cme"]["em_1s"], 0.473, places=3)
+        self.assertEqual(bridge["moex"], {"symbol": "NGZ6", "price": 3.582, "spread": 0.011})
+
+        # When MOEX ISS is unavailable, keep previous MOEX contract and recompute spread.
+        kept = umo.build_ng_bridge(db, TODAY, previous=bridge, moex_fetcher=lambda _today: None)
+        self.assertEqual(kept["moex"], {"symbol": "NGZ6", "price": 3.582, "spread": 0.011})
+
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            umo.write_ng_bridge(bridge, folder)
+            loaded = umo.read_ng_bridge(folder)
+            self.assertEqual(loaded["layer"], "ng_bridge")
+            self.assertEqual(loaded["cme"]["symbol"], "NGF27")
+
+
 if __name__ == "__main__":
     unittest.main()

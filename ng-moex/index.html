@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="ru" translate="no">
+<head>
+<meta charset="utf-8"/>
+<meta content="notranslate" name="google"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="dark light" name="color-scheme"/>
+<meta content="#080808" name="theme-color"/>
+<title>Калькулятор NG: NYMEX ↔ MOEX — опционные стены и ход 1σ — InvestroLog × DataMatrix</title>
+<meta content="Бесплатный калькулятор перевода опционных стен CME (Put wall, Call wall, Gamma flip и ожидаемый ход 1σ) по природному газу NG на текущий фьючерс Мосбиржи (MOEX FORTS)." name="description"/>
+<link href="https://investrolog.pro/ng-moex/" rel="canonical"/>
+<meta content="Калькулятор NG: NYMEX ↔ MOEX — опционные стены и ход 1σ — InvestroLog × DataMatrix" property="og:title"/>
+<meta content="Бесплатный калькулятор перевода опционных стен CME (Put wall, Call wall, Gamma flip и ожидаемый ход 1σ) по природному газу NG на текущий фьючерс Мосбиржи (MOEX FORTS)." property="og:description"/>
+<meta content="website" property="og:type"/>
+<meta content="https://investrolog.pro/ng-moex/" property="og:url"/>
+<meta content="ru_RU" property="og:locale"/>
+<meta content="InvestroLog × DataMatrix" property="og:site_name"/>
+<meta content="https://investrolog.pro/og.jpg" property="og:image"/>
+<meta content="1200" property="og:image:width"/>
+<meta content="630" property="og:image:height"/>
+<meta content="InvestroLog × DataMatrix — Дмитрий Мальцев" property="og:image:alt"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="Калькулятор NG: NYMEX ↔ MOEX — опционные стены и ход 1σ — InvestroLog × DataMatrix" name="twitter:title"/>
+<meta content="Бесплатный калькулятор перевода опционных стен CME (Put wall, Call wall, Gamma flip и ожидаемый ход 1σ) по природному газу NG на текущий фьючерс Мосбиржи (MOEX FORTS)." name="twitter:description"/>
+<meta content="https://investrolog.pro/og.jpg" name="twitter:image"/>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "InvestroLog × DataMatrix", "item": "https://investrolog.pro/"}, {"@type": "ListItem", "position": 2, "name": "Калькулятор NG: NYMEX ↔ MOEX", "item": "https://investrolog.pro/ng-moex/"}]}</script>
+<link href="/css/fonts.css?v=1" rel="stylesheet"/>
+<link href="/css/styles.css?v=19" rel="stylesheet"/>
+<link href="/css/ng-moex.css?v=1" rel="stylesheet"/>
+<link href="/favicon.ico" rel="icon" sizes="48x48"/>
+<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
+<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
+<script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
+</head>
+<body>
+<div class="container">
+<main class="ngb">
+<nav class="ngb-nav" aria-label="Навигация">
+<div class="ngb-nav-links">
+<a href="/">← Матрица</a>
+<a href="/markets/ng/">История NG</a>
+</div>
+<a href="/terminal/">DiTrade Terminal →</a>
+</nav>
+
+<span class="ngb-kicker">NG · Природный газ · CME ↔ MOEX</span>
+<h1 class="ngb-title">Калькулятор уровней NYMEX ↔ MOEX</h1>
+<p class="ngb-lead">Перевод ключевых опционных стен CME (Put wall, Call wall, Gamma flip и ожидаемый ход 1σ до экспирации) в текущий контракт Мосбиржи с учётом актуального спреда.</p>
+
+<div class="ngb-meta" aria-live="polite">
+<div class="ngb-meta-items">
+<span>CME: <strong id="ngbMetaCme">—</strong></span>
+<span>MOEX: <strong id="ngbMetaMoex">—</strong></span>
+<span>Спред: <strong class="ngb-accent" id="ngbMetaSpread">—</strong></span>
+<span>Срез: <strong id="ngbMetaDate">—</strong></span>
+</div>
+<button class="ngb-reset" id="ngbReset" type="button">Сбросить к сеттлу</button>
+</div>
+
+<section class="ngb-card" aria-label="Параметры спреда">
+<div class="ngb-card-head">
+<h2 class="ngb-card-title">Живой спред и база расчёта</h2>
+<span class="ngb-card-hint">Введите текущие цены или сдвиньте спред — таблица пересчитается мгновенно</span>
+</div>
+<div class="ngb-controls">
+<div class="ngb-field">
+<label for="ngbCme">Цена NYMEX (CME)</label>
+<input id="ngbCme" inputmode="decimal" type="text" autocomplete="off"/>
+</div>
+<div class="ngb-field">
+<label for="ngbMoex">Цена Мосбиржи (MOEX)</label>
+<input id="ngbMoex" inputmode="decimal" type="text" autocomplete="off"/>
+</div>
+<div class="ngb-field ngb-field-spread">
+<label for="ngbSpread">Спред (MOEX − CME)</label>
+<input id="ngbSpread" inputmode="decimal" type="text" autocomplete="off"/>
+</div>
+</div>
+<div class="ngb-nudges">
+<span>Сдвиг спреда:</span>
+<button class="ngb-nudge" data-delta="-0.010" type="button">−0,010</button>
+<button class="ngb-nudge" data-delta="-0.005" type="button">−0,005</button>
+<button class="ngb-nudge" data-delta="0.005" type="button">+0,005</button>
+<button class="ngb-nudge" data-delta="0.010" type="button">+0,010</button>
+</div>
+</section>
+
+<section class="ngb-card" aria-label="Ключевые опционные уровни">
+<div class="ngb-card-head">
+<h2 class="ngb-card-title">Опционные стены и ход 1σ</h2>
+<span class="ngb-card-hint">По дневным сеттлам CME</span>
+</div>
+<div class="ngb-table-wrap">
+<table class="ngb-table">
+<thead>
+<tr>
+<th>Уровень</th>
+<th class="num" id="ngbThCme">CME</th>
+<th class="num" id="ngbThMoex">MOEX</th>
+<th class="num">До цены</th>
+</tr>
+</thead>
+<tbody id="ngbRows"></tbody>
+</table>
+</div>
+</section>
+
+<section class="ngb-card" aria-label="Произвольный перевод уровня">
+<div class="ngb-card-head">
+<h2 class="ngb-card-title">Свой уровень NYMEX ↔ MOEX</h2>
+<span class="ngb-card-hint">Работает в обе стороны по текущему спреду</span>
+</div>
+<div class="ngb-conv">
+<div class="ngb-field">
+<label for="ngbConvCme">Страйк / уровень на CME</label>
+<input id="ngbConvCme" inputmode="decimal" placeholder="3.500" type="text" autocomplete="off"/>
+</div>
+<div class="ngb-conv-arrow" aria-hidden="true">↔</div>
+<div class="ngb-field">
+<label for="ngbConvMoex">Ориентир на MOEX</label>
+<input id="ngbConvMoex" inputmode="decimal" placeholder="3.511" type="text" autocomplete="off"/>
+</div>
+</div>
+</section>
+
+<aside class="ngb-cta">
+<div class="ngb-cta-copy">
+<h2>Полная опционная карта и MCP</h2>
+<p>Все страйки по 6 рынкам, дневная ΔOI, гамма-лестница, MOEX FUTOI, погода ECMWF × EIA и доступ по MCP для ИИ-агента — в DiTrade Terminal.</p>
+</div>
+<div class="ngb-cta-actions">
+<a class="btn" href="/terminal/">Открыть Терминал</a>
+<a class="ngb-btn-ghost" href="https://t.me/DiTradeApp" rel="noopener" target="_blank">@DiTradeApp ↗</a>
+</div>
+</aside>
+
+<p class="ngb-foot">Данные обновляются автоматически после публикации дневных сеттлов CME и котировок MOEX ISS. Перевод линейный (CME + спред) — служит ориентиром при спокойном ролле и не учитывает резкое расширение базиса в дни экспирации. Не является индивидуальной инвестиционной рекомендацией.</p>
+</main>
+</div>
+<script defer src="/js/ng-moex.js?v=1"></script>
+</body>
+</html>

@@ -10,6 +10,8 @@ SITE = "https://investrolog.pro"
 MARKETS = ("ng", "cl", "gc", "si", "cc", "kc")
 # Russian address of every page that search engines should index; the English one is /en + it.
 INDEXED = ("/", "/about/", "/methodology/", "/track/", *(f"/markets/{m}/" for m in MARKETS))
+# Russian-only indexed utility pages (no /en mirror).
+INDEXED_RU_ONLY = ("/ng-moex/",)
 MOVED = ("/", "/methodology/", "/privacy/", *(f"/markets/{m}/" for m in MARKETS))
 
 
@@ -44,6 +46,20 @@ class IndexedPagesTest(unittest.TestCase):
                     self.assertIn(f'<link href="{SITE}{ru}" hreflang="x-default" rel="alternate"/>', html)
                     self.assertRegex(html, r"<title>[^<]{10,}</title>")
                     self.assertRegex(html, r'<meta content="[^"]{50,}" name="description"/>')
+
+    def test_ru_only_head_tags(self):
+        for address in INDEXED_RU_ONLY:
+            with self.subTest(address=address):
+                html = head(address)
+                self.assertNotIn("noindex", html)
+                self.assertEqual(html.count('rel="canonical"'), 1)
+                self.assertIn(f'<link href="{SITE}{address}" rel="canonical"/>', html)
+                self.assertRegex(html, r"<title>[^<]{10,}</title>")
+                self.assertRegex(html, r'<meta content="[^"]{50,}" name="description"/>')
+                items = structured(address, "BreadcrumbList")["itemListElement"]
+                self.assertEqual([item["position"] for item in items], [1, 2])
+                self.assertEqual(items[0]["item"], f"{SITE}/")
+                self.assertEqual(items[-1]["item"], SITE + address)
 
     def test_home_keeps_social_and_structured_data(self):
         for address in ("/", "/en/"):
@@ -155,7 +171,10 @@ class CheckoutPageTest(unittest.TestCase):
 class SitemapTest(unittest.TestCase):
     def test_lists_exactly_the_indexed_pages(self):
         xml = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
-        expected = sorted(SITE + prefix + ru for ru in INDEXED for prefix in ("", "/en"))
+        expected = sorted(
+            [SITE + prefix + ru for ru in INDEXED for prefix in ("", "/en")]
+            + [SITE + ru for ru in INDEXED_RU_ONLY]
+        )
         self.assertEqual(sorted(re.findall(r"<loc>(.*?)</loc>", xml)), expected)
         self.assertNotIn("/next/", xml)
 

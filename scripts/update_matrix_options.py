@@ -48,6 +48,13 @@ HV_DAYS = 20
 TERM_GAP = 0.01  # front IV above the next contract by a volatility point reads as backwardation
 NOTE_MAX = 240  # same limit as next/matrix.js
 MOVES_NAME = "moves.json"
+NG_BRIDGE_NAME = "ng_bridge.json"
+MOEX_NG_URL = (
+    "https://iss.moex.com/iss/engines/futures/markets/forts/boards/RFUD/securities.json"
+    "?iss.meta=off&iss.only=securities,marketdata"
+    "&securities.columns=SECID,LASTTRADEDATE,ASSETCODE"
+    "&marketdata.columns=SECID,LAST,SETTLEPRICE,OPENPOSITION"
+)
 
 
 def sign(key, message):
@@ -326,6 +333,132 @@ def write_moves(moves, layers_dir=LAYERS_DIR):
     print(f"moves: {len(moves['cells'])} markets, {moves['report_date']}")
 
 
+def fetch_moex_ng(today=None):
+    """Fetch the active front-month MOEX FORTS NG contract price via public ISS."""
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    try:
+        req = urllib.request.Request(MOEX_NG_URL, headers={"User-Agent": "InvestroLog/1.0"})
+        with urllib.request.urlopen(req, timeout=15) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        sec_cols = payload["securities"]["columns"]
+        md_cols = payload["marketdata"]["columns"]
+        md_map = {row[0]: dict(zip(md_cols, row)) for row in payload["marketdata"]["data"]}
+        candidates = []
+        for row in payload["securities"]["data"]:
+            sec = dict(zip(sec_cols, row))
+            secid = sec.get("SECID") or ""
+            ltd = sec.get("LASTTRADEDATE") or ""
+            if sec.get("ASSETCODE") != "NG" or len(secid) > 5 or not ltd:
+                continue
+            if ltd < today.isoformat():
+                continue
+            md = md_map.get(secid, {})
+            price = md.get("LAST") or md.get("SETTLEPRICE")
+            oi = md.get("OPENPOSITION") or 0
+            if price and price > 0:
+                candidates.append((oi, ltd, secid, float(price)))
+        if not candidates:
+            return None
+        # Pick the most liquid active NG contract (highest open interest).
+        candidates.sort(key=lambda item: (-item[0], item[1]))
+        _, _, symbol, price = candidates[0]
+        return {"symbol": symbol, "price": round(price, 3)}
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, OSError) as error:
+        print(f"ng_bridge: MOEX ISS skipped ({error})")
+        return None
+
+
+def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
+    """Build the public NG NYMEX <-> MOEX calculator snapshot (4 headline CME levels + MOEX spread)."""
+    db.row_factory = sqlite3.Row
+    row = db.execute(
+        "SELECT date, symbol, dte, atm_iv, futures_price, flip_strike, flip_quality "
+        "FROM daily_metrics "
+        "WHERE substr(symbol, 1, length(symbol) - 3) = 'NG' AND dte >= 1 AND futures_price > 0 "
+        "ORDER BY date DESC, (dte < ?) ASC, dte ASC LIMIT 1",
+        (MIN_DTE,),
+    ).fetchone()
+    if row is None:
+        return None
+    report_date = row["date"]
+    if (today - dt.date.fromisoformat(report_date)).days > MAX_AGE_DAYS:
+        return None
+
+    symbol = row["symbol"]
+    settle = float(row["futures_price"])
+    dte = int(row["dte"])
+    atm_iv = float(row["atm_iv"]) if row["atm_iv"] and row["atm_iv"] > 0 else None
+    em_1s = round(settle * atm_iv * math.sqrt(max(dte, 1) / 365.0), 3) if atm_iv else None
+    gamma_flip = (
+        round(float(row["flip_strike"]), 3)
+        if row["flip_strike"] is not None and row["flip_quality"] != "weak"
+        else None
+    )
+
+    lo = max(1.0, math.floor(settle * 2) / 2 - 1.0)
+    hi = math.ceil((settle + 1.25) * 2) / 2
+    put_walls, call_walls = [], []
+    has_oi = db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='oi_history'"
+    ).fetchone()
+    if has_oi:
+        puts = db.execute(
+            "SELECT strike, SUM(open_interest) AS oi FROM oi_history "
+            "WHERE symbol = ? AND date = ? AND option_type = 'Put' AND strike >= ? AND strike <= ? "
+            "GROUP BY strike ORDER BY oi DESC LIMIT 2",
+            (symbol, report_date, lo, hi),
+        ).fetchall()
+        put_walls = sorted([[round(float(r[0]), 3), int(r[1])] for r in puts if r[1]], key=lambda x: -x[0])
+
+        calls = db.execute(
+            "SELECT strike, SUM(open_interest) AS oi FROM oi_history "
+            "WHERE symbol = ? AND date = ? AND option_type = 'Call' AND strike >= ? AND strike <= ? "
+            "GROUP BY strike ORDER BY oi DESC LIMIT 2",
+            (symbol, report_date, lo, hi),
+        ).fetchall()
+        call_walls = sorted([[round(float(r[0]), 3), int(r[1])] for r in calls if r[1]], key=lambda x: x[0])
+
+    moex = moex_fetcher(today) if moex_fetcher else None
+    if moex is None and isinstance(previous, dict) and isinstance(previous.get("moex"), dict):
+        moex = dict(previous["moex"])
+    if moex and "price" in moex:
+        moex["spread"] = round(float(moex["price"]) - settle, 3)
+
+    return {
+        "schema": 1,
+        "layer": "ng_bridge",
+        "source": "CME Settle + MOEX ISS",
+        "report_date": report_date,
+        "cme": {
+            "symbol": symbol,
+            "dte": dte,
+            "settle": round(settle, 3),
+            "atm_iv": round(atm_iv, 4) if atm_iv is not None else None,
+            "put_walls": put_walls,
+            "call_walls": call_walls,
+            "gamma_flip": gamma_flip,
+            "em_1s": em_1s,
+        },
+        "moex": moex,
+    }
+
+
+def read_ng_bridge(layers_dir=LAYERS_DIR):
+    try:
+        return json.loads((layers_dir / NG_BRIDGE_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def write_ng_bridge(bridge, layers_dir=LAYERS_DIR):
+    if bridge is None:
+        print("ng_bridge: no data")
+        return
+    text = json.dumps(bridge, ensure_ascii=False, separators=(",", ":")) + "\n"
+    (layers_dir / NG_BRIDGE_NAME).write_text(text, encoding="utf-8")
+    print(f"ng_bridge: {bridge['cme']['symbol']}, {bridge['report_date']}")
+
+
 def prune(today, layers_dir=LAYERS_DIR):
     """Remove layer files that are unreadable or older than MAX_AGE_DAYS."""
     for layer_id in ("options", "vol"):
@@ -421,6 +554,7 @@ def main():
             try:
                 layers = build_layers(db, today)
                 moves = build_moves(db, read_moves(), today=today)
+                ng_bridge = build_ng_bridge(db, today, previous=read_ng_bridge())
                 private = publish_private(db)
             finally:
                 db.close()
@@ -430,6 +564,7 @@ def main():
             return 1
     write_layers(layers)
     write_moves(moves)
+    write_ng_bridge(ng_bridge)
     return 0 if private else 1
 
 
