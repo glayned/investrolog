@@ -36,9 +36,9 @@ import subscribe_function as sub
 ARCHIVE_URL = f"{sub.SITE}/next/archive"
 MARKETS = ("NG", "CL", "GC", "SI", "CC", "KC")
 MOSCOW = dt.timezone(dt.timedelta(hours=3))
-# Postbox accepts one letter a second and 200 a day. The run draws from the daily
-# counter of the signup letters (`sub.DAILY_LETTERS`) and stops below its limit,
-# so confirmations keep a share of the day.
+# Postbox accepts one letter a second and 200 a day. The run draws from a daily
+# counter of its own, apart from the form's letters (`sub.daily_letters`): no
+# number of form requests can stop the weekly letter.
 SEND_PAUSE_SEC = 1.1
 RUN_LETTERS = 100
 DEADLINE_RESERVE_MS = 30_000
@@ -425,5 +425,5 @@ def _run(event, context):
                      send, secret, pause=lambda: time.sleep(SEND_PAUSE_SEC),
                      has_time=lambda: context.get_remaining_time_in_millis() > DEADLINE_RESERVE_MS,
                      take_quota=lambda: sub._count(
-                         bucket, f"limits/{dt.datetime.now(dt.timezone.utc):%Y-%m-%d}/letters.json", RUN_LETTERS))
+                         bucket, f"limits/{dt.datetime.now(dt.timezone.utc):%Y-%m-%d}/weekly-letters.json", RUN_LETTERS))
     return {"ok": True, "week": week["monday"].isoformat(), **done}
