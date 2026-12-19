@@ -316,6 +316,14 @@ class NgBridgeTest(unittest.TestCase):
             self.assertEqual(loaded["layer"], "ng_bridge")
             self.assertEqual(loaded["cme"]["symbol"], "NGF27")
 
+    def test_prefers_settle_price_over_futures_price(self):
+        db = make_db(sessions=5, ticker="NG", dte=10, atm_iv=0.80, futures_price=3.610)
+        db.execute("ALTER TABLE daily_metrics ADD COLUMN settle_price REAL")
+        db.execute("UPDATE daily_metrics SET settle_price = 3.571 WHERE date = ?", (LAST.isoformat(),))
+        bridge = umo.build_ng_bridge(db, TODAY, moex_fetcher=lambda _today: {"symbol": "NGZ6", "price": 3.582})
+        self.assertEqual(bridge["cme"]["settle"], 3.571)
+        self.assertEqual(bridge["moex"]["spread"], 0.011)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -371,10 +371,12 @@ def fetch_moex_ng(today=None):
 def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
     """Build the public NG NYMEX <-> MOEX calculator snapshot (4 headline CME levels + MOEX spread)."""
     db.row_factory = sqlite3.Row
+    cols = {r[1] for r in db.execute("PRAGMA table_info(daily_metrics)")}
+    settle_expr = "COALESCE(NULLIF(settle_price, 0), futures_price)" if "settle_price" in cols else "futures_price"
     row = db.execute(
-        "SELECT date, symbol, dte, atm_iv, futures_price, flip_strike, flip_quality "
+        f"SELECT date, symbol, dte, atm_iv, {settle_expr} AS settle_px, flip_strike, flip_quality "
         "FROM daily_metrics "
-        "WHERE substr(symbol, 1, length(symbol) - 3) = 'NG' AND dte >= 1 AND futures_price > 0 "
+        f"WHERE substr(symbol, 1, length(symbol) - 3) = 'NG' AND dte >= 1 AND {settle_expr} > 0 "
         "ORDER BY date DESC, (dte < ?) ASC, dte ASC LIMIT 1",
         (MIN_DTE,),
     ).fetchone()
@@ -385,7 +387,7 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
         return None
 
     symbol = row["symbol"]
-    settle = float(row["futures_price"])
+    settle = float(row["settle_px"])
     dte = int(row["dte"])
     atm_iv = float(row["atm_iv"]) if row["atm_iv"] and row["atm_iv"] > 0 else None
     em_1s = round(settle * atm_iv * math.sqrt(max(dte, 1) / 365.0), 3) if atm_iv else None
