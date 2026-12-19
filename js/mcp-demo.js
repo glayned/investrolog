@@ -313,16 +313,18 @@
         const cal = await loadJson('/next/layers/calendar.json');
         if (reqId !== activeReq) return;
 
-        const events = cal && Array.isArray(cal.events) ? cal.events : [];
-        const now = Date.now() - 3 * 3600 * 1000;
-        const upcoming = events
+        if (!cal || !isFresh(cal) || !Array.isArray(cal.events)) {
+            outEl.replaceChildren(el('p', { class: 'mcpd-loading', text: T.unavailable }));
+            return;
+        }
+        const now = Date.now();
+        const upcoming = cal.events
             .map(ev => ({ ev, ts: Date.parse(ev.at) }))
             .filter(x => Number.isFinite(x.ts) && x.ts >= now)
             .sort((a, b) => a.ts - b.ts)
             .slice(0, 5);
 
-        const listToShow = upcoming.length ? upcoming : events.slice(-4).map(ev => ({ ev, ts: Date.parse(ev.at) }));
-        if (!listToShow.length) {
+        if (!upcoming.length) {
             outEl.replaceChildren(el('p', { class: 'mcpd-loading', text: T.calEmpty }));
             return;
         }
@@ -330,8 +332,8 @@
         const fmt = new Intl.DateTimeFormat(LANG === 'en' ? 'en-US' : 'ru-RU', {
             weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow'
         });
-        const items = listToShow.map(({ ev, ts }) => ({
-            k: Number.isFinite(ts) ? `${fmt.format(ts)} MSK` : '—',
+        const items = upcoming.map(({ ev, ts }) => ({
+            k: `${fmt.format(ts)} MSK`,
             v: `${loc(ev.title)} · ${loc(ev.asset)}`
         }));
 
