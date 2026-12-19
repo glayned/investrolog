@@ -17,7 +17,7 @@
 <script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#ffffff')}}catch(e){}</script>
 <link href="/css/styles.css?v=19" rel="stylesheet"/>
 <link href="/css/matrix.css?v=12" rel="stylesheet"/>
-<link href="/css/terminal-showcase.css?v=6" rel="stylesheet"/>
+<link href="/css/terminal-showcase.css?v=7" rel="stylesheet"/>
 </head>
 <body>
 <div class="container">
@@ -172,6 +172,32 @@
 <li>Запасной канал для планирования в браузере, до 2 устройств одновременно</li>
 </ul>
 </article>
+</div>
+</section>
+
+<section class="tms-section" id="mcpDemo">
+<div class="tms-section-head">
+<div>
+<h2>Как работает DataMatrix MCP</h2>
+<p class="tms-section-sub">Нажмите на вопрос — пример ответа на актуальных данных матрицы, который получает ваш Claude, ChatGPT или Cursor по личному MCP-ключу.</p>
+</div>
+</div>
+<div class="mcpd-prompts" role="group" aria-label="Примеры запросов к MCP">
+<button class="mcpd-btn" data-mcp-q="ng" aria-pressed="true" type="button">Разбери NG: опционные стены и MOEX</button>
+<button class="mcpd-btn" data-mcp-q="state" aria-pressed="false" type="button">Где сейчас согласие слоёв по 6 рынкам?</button>
+<button class="mcpd-btn" data-mcp-q="calendar" aria-pressed="false" type="button">Ближайшие события по сырью в календаре</button>
+</div>
+<div class="mcpd-console">
+<div class="mcpd-bar" data-mcp-tools>
+<span class="mcpd-server">investrolog-datamatrix</span>
+</div>
+<div class="mcpd-body" data-mcp-out aria-live="polite">
+<p class="mcpd-loading">Читаем актуальные публичные слои…</p>
+</div>
+<div class="mcpd-foot">
+<span class="mcpd-foot-note">Демо на открытых слоях · без ИИ-галлюцинаций</span>
+<a class="btn tms-btn-primary" href="#plans">Подключить MCP</a>
+</div>
 </div>
 </section>
 
@@ -355,5 +381,6 @@
 </footer>
 </div>
 <script src="/js/terminal.js?v=20"></script>
+<script defer src="/js/mcp-demo.js?v=2"></script>
 </body>
 </html>
