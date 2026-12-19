@@ -285,10 +285,10 @@ class NgBridgeTest(unittest.TestCase):
         db.execute("CREATE TABLE oi_history (symbol, date, option_type, strike, open_interest)")
         for opt_type, strike, oi in (
             ("Put", 3.5, 56673),
-            ("Put", 3.0, 52444),
+            ("P", 3.0, 52444),
             ("Put", 2.75, 45325),
             ("Call", 4.5, 38001),
-            ("Call", 4.0, 30314),
+            ("C", 4.0, 30314),
             ("Call", 6.0, 31367),
         ):
             db.execute("INSERT INTO oi_history VALUES (?,?,?,?,?)", ("NGF27", LAST.isoformat(), opt_type, strike, oi))

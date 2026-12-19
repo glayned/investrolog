@@ -417,7 +417,7 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
     if has_oi:
         puts = db.execute(
             "SELECT strike, SUM(open_interest) AS oi FROM oi_history "
-            "WHERE symbol = ? AND date = ? AND option_type = 'Put' AND strike >= ? AND strike <= ? "
+            "WHERE symbol = ? AND date = ? AND lower(option_type) LIKE 'p%' AND strike >= ? AND strike <= ? "
             "GROUP BY strike ORDER BY oi DESC LIMIT 2",
             (symbol, report_date, lo, hi),
         ).fetchall()
@@ -425,7 +425,7 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
 
         calls = db.execute(
             "SELECT strike, SUM(open_interest) AS oi FROM oi_history "
-            "WHERE symbol = ? AND date = ? AND option_type = 'Call' AND strike >= ? AND strike <= ? "
+            "WHERE symbol = ? AND date = ? AND lower(option_type) LIKE 'c%' AND strike >= ? AND strike <= ? "
             "GROUP BY strike ORDER BY oi DESC LIMIT 2",
             (symbol, report_date, lo, hi),
         ).fetchall()
