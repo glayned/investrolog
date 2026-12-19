@@ -349,6 +349,8 @@
             setPeriod(event.target.closest('[data-period]').getAttribute('data-period'));
         } else if (event.target.closest('[data-theme-toggle]')) {
             toggleTheme();
+        } else if (event.target.closest('[data-accent-toggle]')) {
+            toggleAccent();
         } else if (event.target.closest('[data-video-toggle]')) {
             toggleVideo();
         }
@@ -597,6 +599,28 @@
             try { localStorage.setItem('ms-theme', 'dark'); } catch (e) {}
         }
     }
+
+    function syncAccentButton() {
+        var isAmber = document.documentElement.getAttribute('data-accent') === 'amber';
+        var en = document.documentElement.lang === 'en';
+        var label = isAmber
+            ? (en ? 'Accent: Amber (switch to Teal)' : 'Акцент: Янтарь (переключить на Бирюзу)')
+            : (en ? 'Accent: Teal (switch to Amber)' : 'Акцент: Бирюза (переключить на Янтарь)');
+        document.querySelectorAll('[data-accent-toggle]').forEach(function (btn) {
+            btn.setAttribute('aria-pressed', String(isAmber));
+            btn.setAttribute('title', label);
+            btn.setAttribute('aria-label', label);
+        });
+    }
+
+    function toggleAccent() {
+        var next = document.documentElement.getAttribute('data-accent') === 'amber' ? 'teal' : 'amber';
+        if (next === 'amber') document.documentElement.setAttribute('data-accent', 'amber');
+        else document.documentElement.removeAttribute('data-accent');
+        try { localStorage.setItem('ms-accent', next); } catch (e) {}
+        syncAccentButton();
+    }
+    syncAccentButton();
 
     var demoVideo = root.querySelector('.tms-video-frame video');
     var videoBtn = root.querySelector('[data-video-toggle]');

@@ -114,24 +114,29 @@
 
 .tm a.btn.tms-btn-primary,
 .tm button.btn.tms-btn-primary {
-    background: var(--text-primary);
-    color: var(--bg-primary);
-    border-color: var(--text-primary);
+    background: var(--signal-accent);
+    color: #ffffff;
+    border-color: var(--signal-accent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 20px -8px color-mix(in srgb, var(--signal-accent) 55%, transparent);
 }
 
 .tm a.btn.tms-btn-primary::before,
 .tm button.btn.tms-btn-primary::before {
-    background: var(--signal-accent);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 60%);
 }
 
 .tm a.btn.tms-btn-primary:hover,
 .tm button.btn.tms-btn-primary:hover {
     border-color: var(--signal-accent);
     color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 12px 28px -8px color-mix(in srgb, var(--signal-accent) 65%, transparent);
 }
 
+[data-theme="dark"] .tm a.btn.tms-btn-primary,
+[data-theme="dark"] .tm button.btn.tms-btn-primary,
 [data-theme="dark"] .tm a.btn.tms-btn-primary:hover,
 [data-theme="dark"] .tm button.btn.tms-btn-primary:hover {
+    background: var(--signal-accent);
     color: #080808;
 }
 
@@ -164,7 +169,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    border: 1px solid rgba(200, 146, 53, 0.22);
+    border: 1px solid color-mix(in srgb, var(--signal-accent) 26%, transparent);
     pointer-events: none;
 }
 
@@ -624,6 +629,14 @@
     border-radius: 14px;
     background: var(--card-bg);
     overflow: hidden;
+}
+[data-theme="dark"] .mcpd-console,
+[data-theme="dark"] .tms-card,
+[data-theme="dark"] .tms-plan {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.mcpd-lines, .tms-price {
+    font-variant-numeric: tabular-nums;
 }
 .mcpd-bar {
     display: flex;

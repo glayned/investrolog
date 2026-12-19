@@ -819,6 +819,33 @@ function toggleTheme() {
   try { localStorage.setItem(THEME_KEY, willBeDark ? 'dark' : 'light'); } catch (e) {}
 }
 
+const ACCENT_KEY = 'ms-accent';
+function setAccent(accent) {
+  const isAmber = accent === 'amber';
+  if (isAmber) document.documentElement.setAttribute('data-accent', 'amber');
+  else document.documentElement.removeAttribute('data-accent');
+  document.querySelectorAll('[data-accent-toggle]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(isAmber));
+    const en = PAGE_LANGUAGE === 'en';
+    const label = isAmber
+      ? (en ? 'Accent: Amber (switch to Teal)' : 'Акцент: Янтарь (переключить на Бирюзу)')
+      : (en ? 'Accent: Teal (switch to Amber)' : 'Акцент: Бирюза (переключить на Янтарь)');
+    btn.setAttribute('title', label);
+    btn.setAttribute('aria-label', label);
+  });
+}
+function applyAccent() {
+  let saved = null;
+  try { saved = localStorage.getItem(ACCENT_KEY); } catch (e) {}
+  setAccent(saved === 'amber' ? 'amber' : 'teal');
+}
+function toggleAccent() {
+  const next = document.documentElement.getAttribute('data-accent') === 'amber' ? 'teal' : 'amber';
+  setAccent(next);
+  try { localStorage.setItem(ACCENT_KEY, next); } catch (e) {}
+}
+applyAccent();
+
 /* ════════════════════════════════════════
    MUSIC
 ════════════════════════════════════════ */
