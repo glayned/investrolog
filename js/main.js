@@ -821,12 +821,13 @@ function toggleTheme() {
 
 const ACCENT_KEY = 'ms-accent';
 const dialEl = document.querySelector('.ms-dial');
+let dialTrigger = null;
 function setAccent(accent) {
-  const isCyan = accent === 'cyan';
-  if (isCyan) document.documentElement.setAttribute('data-accent', 'cyan');
+  const isAlt = accent === 'cyan';
+  if (isAlt) document.documentElement.setAttribute('data-accent', 'cyan');
   else document.documentElement.removeAttribute('data-accent');
-  if (dialEl) {
-    dialEl.setAttribute('aria-pressed', String(isCyan));
+  if (dialTrigger) {
+    dialTrigger.setAttribute('aria-pressed', String(isAlt));
   }
 }
 function applyAccent() {
@@ -840,16 +841,12 @@ function toggleAccent() {
   try { localStorage.setItem(ACCENT_KEY, next); } catch (e) {}
 }
 if (dialEl) {
-  dialEl.setAttribute('role', 'button');
-  dialEl.setAttribute('tabindex', '0');
-  dialEl.setAttribute('aria-label', PAGE_LANGUAGE === 'en' ? 'Switch accent color' : 'Переключить акцентный цвет');
-  dialEl.addEventListener('click', toggleAccent);
-  dialEl.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      toggleAccent();
-    }
-  });
+  dialTrigger = document.createElement('button');
+  dialTrigger.type = 'button';
+  dialTrigger.className = 'ms-dial-trigger';
+  dialTrigger.setAttribute('aria-label', PAGE_LANGUAGE === 'en' ? 'Switch accent color' : 'Переключить акцентный цвет');
+  dialTrigger.addEventListener('click', toggleAccent);
+  dialEl.appendChild(dialTrigger);
 }
 applyAccent();
 

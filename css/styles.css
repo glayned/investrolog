@@ -24,8 +24,8 @@
         }
 
         [data-accent="cyan"] {
-            --signal-accent: #0891b2;
-            --session-halo: rgba(8, 145, 178, 0.06);
+            --signal-accent: #0f766e;
+            --session-halo: rgba(15, 118, 110, 0.055);
         }
 
         [data-theme="dark"] {
@@ -44,8 +44,8 @@
         }
 
         [data-theme="dark"][data-accent="cyan"] {
-            --signal-accent: #22d3ee;
-            --session-halo: rgba(34, 211, 238, 0.085);
+            --signal-accent: #2ec4b6;
+            --session-halo: rgba(46, 196, 182, 0.08);
         }
 
         html {
@@ -375,7 +375,24 @@
         .ms-tz-pop .ms-opt .ms-off { color: var(--text-secondary); font-size: 9px; }
         .ms-tz-pop .ms-opt.active .ms-off { color: var(--bg-primary); opacity: 0.7; }
 
-        .ms-dial { width: 100%; aspect-ratio: 1 / 1; margin-top: 12px; cursor: pointer; user-select: none; }
+        .ms-dial { position: relative; width: 100%; aspect-ratio: 1 / 1; margin-top: 12px; user-select: none; }
+        .ms-dial-trigger {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 72px;
+            height: 72px;
+            transform: translate(-50%, -50%);
+            border: none;
+            border-radius: 50%;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+        }
+        .ms-dial-trigger:focus-visible {
+            outline: 1px solid color-mix(in srgb, var(--signal-accent) 70%, transparent);
+            outline-offset: 2px;
+        }
         .ms-dial svg { width: 100%; height: 100%; display: block; overflow: visible; }
         .ms-dial svg .ms-roman { font-family: 'Cormorant Garamond', 'IBM Plex Mono', serif; font-weight: 700; }
         .ms-dial svg text { font-family: var(--font-mono); }
