@@ -193,7 +193,7 @@
             const v = parseNum(e.target.value);
             if (!Number.isFinite(v)) return;
             spread = v;
-            moexPx = cmePx + spread;
+            if (Number.isFinite(cmePx)) moexPx = cmePx + spread;
             renderAll('ngbSpread');
         });
 
@@ -202,7 +202,6 @@
             if (!Number.isFinite(v) || v <= 0) return;
             cmePx = v;
             if (Number.isFinite(moexPx)) spread = moexPx - cmePx;
-            else moexPx = cmePx + spread;
             renderAll('ngbCme');
         });
 
@@ -211,7 +210,6 @@
             if (!Number.isFinite(v) || v <= 0) return;
             moexPx = v;
             if (Number.isFinite(cmePx)) spread = moexPx - cmePx;
-            else cmePx = moexPx - spread;
             renderAll('ngbMoex');
         });
 
@@ -220,7 +218,7 @@
                 const delta = Number(btn.dataset.delta);
                 if (!Number.isFinite(delta)) return;
                 spread = Math.round((spread + delta) * 1000) / 1000;
-                moexPx = cmePx + spread;
+                if (Number.isFinite(cmePx)) moexPx = cmePx + spread;
                 renderAll(null);
             });
         });
