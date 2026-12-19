@@ -838,7 +838,16 @@ function toggleAccent() {
 applyAccent();
 const dialEl = document.querySelector('.ms-dial');
 if (dialEl) {
+  dialEl.setAttribute('role', 'button');
+  dialEl.setAttribute('tabindex', '0');
+  dialEl.setAttribute('aria-label', PAGE_LANGUAGE === 'en' ? 'Switch accent color' : 'Переключить акцентный цвет');
   dialEl.addEventListener('click', toggleAccent);
+  dialEl.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      toggleAccent();
+    }
+  });
 }
 
 /* ════════════════════════════════════════
