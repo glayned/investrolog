@@ -2,30 +2,28 @@
     'use strict';
 
     const DATA_URL = '/next/layers/ng_bridge.json';
-    const FALLBACK = {
-        report_date: '2026-12-18',
+    const MAX_AGE_MS = 6 * 86400 * 1000;
+    const EMPTY = {
+        report_date: '',
         cme: {
-            symbol: 'NGF27',
-            dte: 10,
-            settle: 3.571,
-            put_walls: [[3.5, 56673], [3.0, 52444]],
-            call_walls: [[4.0, 30314], [4.5, 38001]],
-            gamma_flip: 3.774,
-            em_1s: 0.471
+            symbol: 'NG',
+            dte: null,
+            settle: NaN,
+            put_walls: [],
+            call_walls: [],
+            gamma_flip: NaN,
+            em_1s: NaN
         },
-        moex: {
-            symbol: 'NGZ6',
-            price: 3.582,
-            spread: 0.011
-        }
+        moex: null
     };
 
     const $ = id => document.getElementById(id);
 
-    let base = FALLBACK;
-    let cmePx = FALLBACK.cme.settle;
-    let moexPx = FALLBACK.moex.price;
-    let spread = FALLBACK.moex.spread;
+    let base = EMPTY;
+    let isFresh = false;
+    let cmePx = NaN;
+    let moexPx = NaN;
+    let spread = 0;
 
     function parseNum(raw) {
         if (typeof raw !== 'string') return NaN;
@@ -125,6 +123,10 @@
 
     function renderTable() {
         const tbody = $('ngbRows');
+        if (!isFresh) {
+            tbody.innerHTML = '<tr><td colspan="4" class="ngb-tag">Свежий снимок уровней CME/MOEX временно недоступен — введите свои цены NYMEX, MOEX или спред выше, чтобы пересчитать произвольный уровень.</td></tr>';
+            return;
+        }
         const rows = buildRows();
         tbody.innerHTML = rows.map(r => {
             const moexVal = r.cme + spread;
@@ -144,12 +146,14 @@
     function renderMeta() {
         const c = base.cme;
         const m = base.moex || {};
-        $('ngbMetaCme').textContent = `${c.symbol} · сеттл ${fmtNum(c.settle, 3)} (${c.dte} DTE)`;
-        $('ngbMetaMoex').textContent = m.symbol ? `${m.symbol} · ${fmtNum(m.price, 3)}` : 'MOEX NG';
+        $('ngbMetaCme').textContent = isFresh
+            ? `${c.symbol} · сеттл ${fmtNum(c.settle, 3)} (${c.dte} DTE)`
+            : 'нет свежего снимка';
+        $('ngbMetaMoex').textContent = isFresh && m.symbol ? `${m.symbol} · ${fmtNum(m.price, 3)}` : 'MOEX NG';
         $('ngbMetaSpread').textContent = fmtSigned(spread, 3);
-        $('ngbMetaDate').textContent = fmtDate(base.report_date);
-        $('ngbThCme').textContent = `CME (${c.symbol})`;
-        $('ngbThMoex').textContent = m.symbol ? `MOEX (${m.symbol})` : 'MOEX';
+        $('ngbMetaDate').textContent = isFresh ? fmtDate(base.report_date) : 'устарел / недоступен';
+        $('ngbThCme').textContent = isFresh ? `CME (${c.symbol})` : 'CME';
+        $('ngbThMoex').textContent = isFresh && m.symbol ? `MOEX (${m.symbol})` : 'MOEX';
     }
 
     function renderConverter(source) {
@@ -197,7 +201,8 @@
             const v = parseNum(e.target.value);
             if (!Number.isFinite(v) || v <= 0) return;
             cmePx = v;
-            spread = moexPx - cmePx;
+            if (Number.isFinite(moexPx)) spread = moexPx - cmePx;
+            else moexPx = cmePx + spread;
             renderAll('ngbCme');
         });
 
@@ -205,7 +210,8 @@
             const v = parseNum(e.target.value);
             if (!Number.isFinite(v) || v <= 0) return;
             moexPx = v;
-            spread = moexPx - cmePx;
+            if (Number.isFinite(cmePx)) spread = moexPx - cmePx;
+            else cmePx = moexPx - spread;
             renderAll('ngbMoex');
         });
 
@@ -224,6 +230,12 @@
         $('ngbConvMoex').addEventListener('input', () => renderConverter('moex'));
     }
 
+    function isSnapshotFresh(json) {
+        if (!json || !json.report_date || !json.cme || !Number.isFinite(Number(json.cme.settle))) return false;
+        const ts = Date.parse(`${json.report_date}T23:59:59Z`);
+        return Number.isFinite(ts) && (Date.now() - ts) <= MAX_AGE_MS;
+    }
+
     async function init() {
         bindEvents();
         resetToSnapshot();
@@ -231,12 +243,13 @@
             const res = await fetch(DATA_URL, { cache: 'no-cache' });
             if (!res.ok) return;
             const json = await res.json();
-            if (json && json.cme && Number.isFinite(Number(json.cme.settle))) {
+            if (isSnapshotFresh(json)) {
                 base = json;
+                isFresh = true;
                 resetToSnapshot();
             }
         } catch (_) {
-            // Keep bundled fallback silently if offline.
+            // Leave manual converter active with an explicit unavailable notice.
         }
     }
 

@@ -335,6 +335,18 @@ class NgBridgeTest(unittest.TestCase):
         self.assertIsNotNone(bridge)
         self.assertLess(bridge["report_date"], LAST.isoformat())
 
+    def test_removes_stale_ng_bridge_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            stale = folder / umo.NG_BRIDGE_NAME
+            stale.write_text(json.dumps({"report_date": "2026-11-10"}), encoding="utf-8")
+            umo.prune(TODAY, folder)
+            self.assertFalse(stale.exists())
+
+            stale.write_text(json.dumps({"report_date": LAST.isoformat()}), encoding="utf-8")
+            umo.write_ng_bridge(None, folder)
+            self.assertFalse(stale.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

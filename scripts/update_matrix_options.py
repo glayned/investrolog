@@ -463,17 +463,20 @@ def read_ng_bridge(layers_dir=LAYERS_DIR):
 
 
 def write_ng_bridge(bridge, layers_dir=LAYERS_DIR):
+    path = layers_dir / NG_BRIDGE_NAME
     if bridge is None:
+        if path.exists():
+            path.unlink()
         print("ng_bridge: no data")
         return
     text = json.dumps(bridge, ensure_ascii=False, separators=(",", ":")) + "\n"
-    (layers_dir / NG_BRIDGE_NAME).write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8")
     print(f"ng_bridge: {bridge['cme']['symbol']}, {bridge['report_date']}")
 
 
 def prune(today, layers_dir=LAYERS_DIR):
     """Remove layer files that are unreadable or older than MAX_AGE_DAYS."""
-    for layer_id in ("options", "vol"):
+    for layer_id in ("options", "vol", "ng_bridge"):
         path = layers_dir / f"{layer_id}.json"
         if not path.exists():
             continue
