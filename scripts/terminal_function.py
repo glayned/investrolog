@@ -63,10 +63,14 @@ bot's admin asks which account an address signs in to and gets the number and
 the masked hint.
 
 `signin` answers "ok" whether or not the address belongs to an account, so the
-form does not tell whose addresses are here. For a known address it sends a
-login link signed exactly as the bot's, and `login` takes it from there: the
-same sessions, the same MAX_SESSIONS. Letters are limited per network, per
-address, per account and per day.
+form does not tell whose addresses are here. Neither does the time of the
+answer: for any address it only counts the network, seals the address with the
+checkout's KMS key and puts the request into `limits/signin-queue/`. The
+minute timer of `terminal_checkout.tick` opens the queue: for a known address it
+sends a login link signed exactly as the bot's, and `login` takes it from there:
+the same sessions, the same MAX_SESSIONS. Letters are limited per network, per
+address, per account and per day. A request the timer could not serve in
+SIGNIN_WAIT is dropped; the lifecycle rule of `limits/` is the backstop.
 
 It is released together with `subscribe_function.py` (it imports its bucket
 client). Environment: SUBSCRIBERS_BUCKET, SITE_SHARED_SECRET, SESSION_SECRET,
@@ -114,6 +118,10 @@ DAILY_LETTERS = 40
 DAILY_BINDS = 5
 # Sign-in letters one address gets in a day.
 DAILY_PER_ADDRESS = 6
+# Sign-in requests wait here for the timer; the address in them is sealed.
+SIGNIN_QUEUE = "limits/signin-queue/"
+# A request older than this gets no letter: the visitor has given up or asked again.
+SIGNIN_WAIT = dt.timedelta(minutes=15)
 
 LETTERS = {
     "ru": {
@@ -442,36 +450,59 @@ def bind(token, now, bucket, session_secret):
     return {"result": "ok", "email": asked.get("hint")}
 
 
-def signin(address, lang, source, now, bucket, send, shared_secret, session_secret):
-    """Send a login link to the address if an account has it. The answer is
-    the same either way."""
+def signin(address, lang, source, now, bucket, seal):
+    """Queue a login letter for the timer. The work and the answer are the same
+    for every address: whether an account has it is decided by the timer.
+    `seal(request id, address)` encrypts the address."""
     address = _mailbox(address)
     if not address:
         return {"result": "invalid"}
     origin = hashlib.sha256(f"{now:%Y-%m-%d}:{source}".encode("utf-8")).hexdigest()[:32]
     if not sub._count(bucket, f"limits/{now:%Y-%m-%dT%H}/signin-{origin}.json", sub.PER_SOURCE_HOURLY):
         return {"result": "limit"}
+    request = os.urandom(16).hex()
+    bucket.put(f"{SIGNIN_QUEUE}{request}.json",
+               {"ciphertext": seal(request, address), "lang": lang, "asked_at": sub._stamp(now)})
+    return {"result": "ok"}
+
+
+def deliver_signin(request, now, bucket, unseal, send, shared_secret, session_secret):
+    """Serve one queued request: a login link to the address if an account has it.
+    A request whose letter did not leave stays for the next run."""
+    place = f"{SIGNIN_QUEUE}{request}.json"
+    asked = bucket.get(place)
+    if not asked:
+        return
+    when = asked.get("asked_at")
+    if when and now - dt.datetime.fromisoformat(when.replace("Z", "+00:00")) <= SIGNIN_WAIT:
+        address = _mailbox(unseal(request, asked.get("ciphertext", "")))
+        if address:
+            lang = "en" if asked.get("lang") == "en" else "ru"
+            _signin_letter(address, lang, now, bucket, send, shared_secret, session_secret)
+    bucket.delete(place)
+
+
+def _signin_letter(address, lang, now, bucket, send, shared_secret, session_secret):
     ident = _address(session_secret, address)
     account = (bucket.get(f"accounts/email/{ident}.json") or {}).get("account")
     key = f"limits/signins/{ident}.json"
     if account is None or _recent(bucket.get(key), now):
-        return {"result": "ok"}
+        return
     # The account's own record decides: an address it no longer names does not sign in.
     if (bucket.get(f"accounts/{_owner(session_secret, account)}.json") or {}).get("email") != ident:
-        return {"result": "ok"}
+        return
     # One mailbox cannot use up the day of everyone's letters.
     if not sub._count(bucket, f"limits/{now:%Y-%m-%d}/signin-{ident}.json", DAILY_PER_ADDRESS):
-        return {"result": "ok"}
+        return
     if not sub._count(bucket, f"limits/{now:%Y-%m-%d}/terminal-letters.json", DAILY_LETTERS):
         print("signin: the day's letters are used up")
-        return {"result": "ok"}
+        return
     bucket.put(key, {"last_letter_at": sub._stamp(now)})
     try:
         send(address, *_letter("signin", lang, f"{_page(lang)}#login={make_login(shared_secret, account, now)}"))
     except Exception:
         bucket.delete(key)
         raise
-    return {"result": "ok"}
 
 
 def _visitor(token, now, bucket, session_secret):
@@ -610,7 +641,10 @@ def handler(event, context):
         elif action == "bind":
             answer = bind(payload.get("token", ""), now, bucket, session_secret)
         elif action == "signin":
-            answer = signin(payload.get("email"), lang, source, now, bucket, send, shared_secret, session_secret)
+            import terminal_checkout
+            answer = signin(payload.get("email"), lang, source, now, bucket,
+                            lambda request, address: terminal_checkout.crypt(
+                                context.token["access_token"], request, address))
         elif action == "login":
             answer = login(payload.get("token", ""), now, bucket, subscriptions, shared_secret, session_secret)
         elif action == "options":

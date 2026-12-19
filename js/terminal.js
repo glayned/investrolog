@@ -173,8 +173,8 @@
 
     /* Sign-in by e-mail: the address of the account in the cabinet, the form for those without Telegram. */
     var SAID = {
-        sent: ['Если адрес привязан к подписке, письмо со ссылкой уже отправлено. Проверьте почту и папку «Спам».',
-               'If the address is linked to a subscription, a letter with a link is on its way. Check your inbox and spam.'],
+        sent: ['Если адрес привязан к подписке, письмо со ссылкой придёт в течение минуты. Проверьте почту и папку «Спам».',
+               'If the address is linked to a subscription, a letter with a link arrives within a minute. Check your inbox and spam.'],
         confirm: ['Письмо отправлено. Откройте ссылку из него, чтобы привязать адрес.',
                   'Letter sent. Open the link in it to link the address.'],
         invalid: ['Проверьте адрес.', 'Check the address.'],
