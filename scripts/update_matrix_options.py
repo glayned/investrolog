@@ -371,15 +371,26 @@ def fetch_moex_ng(today=None):
 def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
     """Build the public NG NYMEX <-> MOEX calculator snapshot (4 headline CME levels + MOEX spread)."""
     db.row_factory = sqlite3.Row
+    try:
+        held = {
+            r[0]
+            for r in db.execute(
+                "SELECT session_date FROM publications "
+                "WHERE family = 'NG' AND channel = 'morning' AND status LIKE 'held%'"
+            )
+        }
+    except sqlite3.OperationalError:
+        held = set()
     cols = {r[1] for r in db.execute("PRAGMA table_info(daily_metrics)")}
     settle_expr = "COALESCE(NULLIF(settle_price, 0), futures_price)" if "settle_price" in cols else "futures_price"
-    row = db.execute(
+    rows = db.execute(
         f"SELECT date, symbol, dte, atm_iv, {settle_expr} AS settle_px, flip_strike, flip_quality "
         "FROM daily_metrics "
         f"WHERE substr(symbol, 1, length(symbol) - 3) = 'NG' AND dte >= 1 AND {settle_expr} > 0 "
-        "ORDER BY date DESC, (dte < ?) ASC, dte ASC LIMIT 1",
+        "ORDER BY date DESC, (dte < ?) ASC, dte ASC",
         (MIN_DTE,),
-    ).fetchone()
+    ).fetchall()
+    row = next((r for r in rows if r["date"] not in held), None)
     if row is None:
         return None
     report_date = row["date"]

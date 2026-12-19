@@ -324,6 +324,17 @@ class NgBridgeTest(unittest.TestCase):
         self.assertEqual(bridge["cme"]["settle"], 3.571)
         self.assertEqual(bridge["moex"]["spread"], 0.011)
 
+    def test_skips_held_morning_sessions(self):
+        db = make_db(sessions=5, ticker="NG", dte=10, atm_iv=0.80, futures_price=3.571)
+        db.execute("CREATE TABLE publications (family, channel, session_date, status)")
+        db.execute(
+            "INSERT INTO publications VALUES ('NG', 'morning', ?, 'held_stale_oi')",
+            (LAST.isoformat(),),
+        )
+        bridge = umo.build_ng_bridge(db, TODAY, moex_fetcher=lambda _today: None)
+        self.assertIsNotNone(bridge)
+        self.assertLess(bridge["report_date"], LAST.isoformat())
+
 
 if __name__ == "__main__":
     unittest.main()
