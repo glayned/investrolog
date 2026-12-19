@@ -418,9 +418,13 @@ class Email(unittest.TestCase):
         tf.signin("trader@mail.ru", "en", "10.0.0.1", NOW, self.bucket, seal)
         key = next(key for key in self.bucket.objects if key.startswith(tf.SIGNIN_QUEUE))
         request = key.removeprefix(tf.SIGNIN_QUEUE).removesuffix(".json")
-        with self.assertRaises(OSError):
-            tf.deliver_signin(request, NOW, self.bucket, unseal, mock.Mock(side_effect=OSError), SHARED, SESSION)
+        for _ in range(tf.DAILY_PER_ADDRESS + 1):
+            with self.assertRaises(OSError):
+                tf.deliver_signin(request, NOW, self.bucket, unseal, mock.Mock(side_effect=OSError), SHARED, SESSION)
         self.assertIn(key, self.bucket.objects)
+        ident = tf._address(SESSION, "trader@mail.ru")
+        self.assertEqual(self.bucket.get(f"limits/{NOW:%Y-%m-%d}/signin-{ident}.json"), {"count": 0})
+        self.assertEqual(self.bucket.get(f"limits/{NOW:%Y-%m-%d}/terminal-letters.json"), {"count": 1})
         later = NOW + dt.timedelta(minutes=1)
         tf.deliver_signin(request, later, self.bucket, unseal, self.send, SHARED, SESSION)
         self.assertIn("/en/terminal/#login=", self.letters[-1][1])

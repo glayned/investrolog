@@ -492,17 +492,29 @@ def _signin_letter(address, lang, now, bucket, send, shared_secret, session_secr
     if (bucket.get(f"accounts/{_owner(session_secret, account)}.json") or {}).get("email") != ident:
         return
     # One mailbox cannot use up the day of everyone's letters.
-    if not sub._count(bucket, f"limits/{now:%Y-%m-%d}/signin-{ident}.json", DAILY_PER_ADDRESS):
+    mailbox = f"limits/{now:%Y-%m-%d}/signin-{ident}.json"
+    if not sub._count(bucket, mailbox, DAILY_PER_ADDRESS):
         return
-    if not sub._count(bucket, f"limits/{now:%Y-%m-%d}/terminal-letters.json", DAILY_LETTERS):
+    day = f"limits/{now:%Y-%m-%d}/terminal-letters.json"
+    if not sub._count(bucket, day, DAILY_LETTERS):
+        _refund(bucket, mailbox)
         print("signin: the day's letters are used up")
         return
     bucket.put(key, {"last_letter_at": sub._stamp(now)})
     try:
         send(address, *_letter("signin", lang, f"{_page(lang)}#login={make_login(shared_secret, account, now)}"))
     except Exception:
+        # The request stays queued: its retry is charged again, so this try is not.
         bucket.delete(key)
+        _refund(bucket, mailbox)
+        _refund(bucket, day)
         raise
+
+
+def _refund(bucket, key):
+    used = (bucket.get(key) or {}).get("count", 0)
+    if used > 0:
+        bucket.put(key, {"count": used - 1})
 
 
 def _visitor(token, now, bucket, session_secret):
