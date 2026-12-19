@@ -431,7 +431,8 @@ def document(lang, title, description, path, head_links, body, robots=None, trai
         '<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>',
         '<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>',
         "<script>try{if(localStorage.getItem('ms-theme')==='light'){document.documentElement.removeAttribute('data-theme');"
-        "document.querySelector('meta[name=\"theme-color\"]').setAttribute('content','#ffffff')}}catch(e){}</script>",
+        "document.querySelector('meta[name=\"theme-color\"]').setAttribute('content','#ffffff')}"
+        "if(localStorage.getItem('ms-accent')==='amber'){document.documentElement.setAttribute('data-accent','amber')}}catch(e){}</script>",
         '<link href="/css/matrix.css?v=4" rel="stylesheet"/>',
         "</head>",
         "<body>",
