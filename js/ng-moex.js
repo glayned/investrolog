@@ -168,11 +168,63 @@
         }
     }
 
+    let copyTimer = null;
+
+    function buildCopyText() {
+        if (!isFresh) return '';
+        const c = base.cme;
+        const m = base.moex || {};
+        const header = `NG NYMEX ↔ MOEX (${c.symbol}${m.symbol ? ` / ${m.symbol}` : ''} · спред ${fmtSigned(spread, 3)})`;
+        const lines = buildRows().map(r => {
+            const moexVal = r.cme + spread;
+            const diffPct = Number.isFinite(cmePx) && cmePx > 0 ? ((r.cme - cmePx) / cmePx) * 100 : NaN;
+            const dist = r.kind === 'spot' ? 'база' : `${fmtSigned(diffPct, 1)}%`;
+            return `• ${r.name}: CME ${fmtNum(r.cme, 3)} → MOEX ${fmtNum(moexVal, 3)} (${dist})`;
+        });
+        return `${header}\n${lines.join('\n')}\nКалькулятор: https://investrolog.pro/ng-moex/`;
+    }
+
+    async function copyLevels() {
+        const btn = $('ngbCopy');
+        const text = buildCopyText();
+        if (!btn || !text) return;
+        let ok = false;
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+                ok = true;
+            }
+        } catch (_) {}
+        if (!ok) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+            } catch (_) {}
+        }
+        if (!ok) return;
+        btn.textContent = 'Скопировано ✓';
+        btn.classList.add('is-copied');
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+            btn.textContent = 'Скопировать уровни';
+            btn.classList.remove('is-copied');
+        }, 1800);
+    }
+
     function renderAll(skipId) {
         syncInputs(skipId);
         renderMeta();
         renderTable();
         renderConverter('cme');
+        const copyBtn = $('ngbCopy');
+        if (copyBtn) copyBtn.disabled = !isFresh;
     }
 
     function resetToSnapshot() {
@@ -224,6 +276,8 @@
         });
 
         $('ngbReset').addEventListener('click', resetToSnapshot);
+        const copyBtn = $('ngbCopy');
+        if (copyBtn) copyBtn.addEventListener('click', copyLevels);
         $('ngbConvCme').addEventListener('input', () => renderConverter('cme'));
         $('ngbConvMoex').addEventListener('input', () => renderConverter('moex'));
     }

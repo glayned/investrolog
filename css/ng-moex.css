@@ -355,6 +355,40 @@
     }
 }
 
+.ngb-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ngb-copy {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.ngb-copy:hover:not(:disabled) {
+    border-color: var(--signal-accent);
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--signal-accent) 8%, transparent);
+}
+
+.ngb-copy.is-copied {
+    border-color: var(--signal-accent);
+    color: var(--signal-accent);
+}
+
+.ngb-copy:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 [data-theme="dark"] .ngb-meta,
 [data-theme="dark"] .ngb-card,
 [data-theme="dark"] .ngb-cta {
