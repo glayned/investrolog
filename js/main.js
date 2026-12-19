@@ -820,10 +820,14 @@ function toggleTheme() {
 }
 
 const ACCENT_KEY = 'ms-accent';
+const dialEl = document.querySelector('.ms-dial');
 function setAccent(accent) {
   const isCyan = accent === 'cyan';
   if (isCyan) document.documentElement.setAttribute('data-accent', 'cyan');
   else document.documentElement.removeAttribute('data-accent');
+  if (dialEl) {
+    dialEl.setAttribute('aria-pressed', String(isCyan));
+  }
 }
 function applyAccent() {
   let saved = null;
@@ -835,8 +839,6 @@ function toggleAccent() {
   setAccent(next);
   try { localStorage.setItem(ACCENT_KEY, next); } catch (e) {}
 }
-applyAccent();
-const dialEl = document.querySelector('.ms-dial');
 if (dialEl) {
   dialEl.setAttribute('role', 'button');
   dialEl.setAttribute('tabindex', '0');
@@ -849,6 +851,7 @@ if (dialEl) {
     }
   });
 }
+applyAccent();
 
 /* ════════════════════════════════════════
    MUSIC
