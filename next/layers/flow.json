@@ -20,24 +20,24 @@
         "en": "quiet"
       },
       "note": {
-        "ru": "За сутки всплесков объёма не было.",
-        "en": "No volume spikes over the last day."
+        "ru": "За сутки всплесков объёма не было. Данные по Brent.",
+        "en": "No volume spikes over the last day. Based on Brent."
       }
     },
     "GC": {
       "signal": -1,
       "metric": "×7.0",
       "note": {
-        "ru": "Всплесков объёма за сутки: 17, перевес на стороне продажи; крупнейший — ×7.0 к среднему объёму.",
-        "en": "Volume spikes over the last day: 17, the balance favours sellers; the largest was ×7.0 the average volume."
+        "ru": "Всплесков объёма за сутки: 16, перевес на стороне продажи; крупнейший — ×7.0 к среднему объёму.",
+        "en": "Volume spikes over the last day: 16, the balance favours sellers; the largest was ×7.0 the average volume."
       }
     },
     "SI": {
       "signal": 0,
       "metric": "×22.1",
       "note": {
-        "ru": "Всплесков объёма за сутки: 25, перевеса одной стороны нет; крупнейший — ×22.1 к среднему объёму.",
-        "en": "Volume spikes over the last day: 25, neither side dominates; the largest was ×22.1 the average volume."
+        "ru": "Всплесков объёма за сутки: 24, перевеса одной стороны нет; крупнейший — ×22.1 к среднему объёму.",
+        "en": "Volume spikes over the last day: 24, neither side dominates; the largest was ×22.1 the average volume."
       }
     },
     "CC": {
