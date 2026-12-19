@@ -468,6 +468,14 @@
         const chip = c.aligned
             ? el('span', { class: 'cmx-state is-aligned', 'data-s': c.dir }, glyph(), el('span', { text: T.aligned }))
             : el('span', { class: 'cmx-state', text: T.notAligned });
+        const historyLink = /^[A-Z0-9]+$/.test(instrument.id) && el('a', {
+            class: 'cmx-history', text: T.history,
+            href: `/${LANG === 'en' ? 'en/' : ''}markets/${instrument.id.toLowerCase()}/`
+        });
+        const ngCalcLink = LANG !== 'en' && instrument.id === 'NG' && el('a', {
+            class: 'cmx-history', text: 'Калькулятор NG ↔ MOEX →',
+            href: '/ng-moex/'
+        });
         return [
             el('div', null,
                 el('span', { class: 'cmx-detail-kicker', text: `${instrument.id} · ${T.wholeMarket}` }),
@@ -475,10 +483,7 @@
                 el('p', { class: 'cmx-detail-text', text: verdict(c) }),
                 lines,
                 // scripts/build_market_pages.py builds a page for every instrument of the snapshot
-                /^[A-Z0-9]+$/.test(instrument.id) && el('a', {
-                    class: 'cmx-history', text: T.history,
-                    href: `/${LANG === 'en' ? 'en/' : ''}markets/${instrument.id.toLowerCase()}/`
-                })),
+                (historyLink || ngCalcLink) && el('div', { class: 'cmx-history-links' }, historyLink, ngCalcLink)),
             closedBlock(T.rowClosed, null)
         ];
     }
@@ -494,13 +499,18 @@
         const note = cell.state === 'na' ? T.notCovered : cell.note;
         const origin = layer.live ? liveLabel(layer) : snapshot.demo ? T.demo : '';
         const closed = layer.closed ? layer.closed.charAt(0).toUpperCase() + layer.closed.slice(1) + '.' : '';
+        const ngCellLink = LANG !== 'en' && instrument.id === 'NG' && (layer.id === 'options' || layer.id === 'moex') && el('a', {
+            class: 'cmx-history', text: 'Перевести уровни NYMEX ↔ MOEX →',
+            href: '/ng-moex/'
+        });
         return [
             el('div', null,
                 el('span', { class: 'cmx-detail-kicker', text: [HORIZONS[layer.horizon], layer.label, origin].filter(Boolean).join(' · ') }),
                 el('h3', { class: 'cmx-detail-title' }, el('span', { text: instrument.name }), chip),
                 note && el('p', { class: 'cmx-detail-text', text: note }),
                 wasLine(cell),
-                layer.about && el('p', { class: 'cmx-detail-about', text: layer.about })),
+                layer.about && el('p', { class: 'cmx-detail-about', text: layer.about }),
+                ngCellLink),
             closedBlock(closed || T.cellClosed, layer.url, layer.label)
         ];
     }
