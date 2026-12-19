@@ -2,36 +2,32 @@
   "schema": 1,
   "layer": "sentiment",
   "source": "Track",
-  "report_date": "2026-12-18",
-  "valid_until": "2026-12-20",
+  "report_date": "2026-12-19",
+  "valid_until": "2026-12-21",
   "cells": {
     "NG": {
       "signal": -1,
       "metric": {
-        "ru": "медведи 55%",
-        "en": "bears 55%"
+        "ru": "медведи 53%",
+        "en": "bears 53%"
       },
       "note": {
-        "ru": "Толпа в бычьей крайности на всплеске обсуждений — контрарный сигнал в пользу снижения. Действует сутки.",
-        "en": "The crowd is at a bullish extreme on a surge of comments — a contrarian signal in favour of a decline. Valid for 24 hours."
+        "ru": "Сигнал в пользу снижения подан, когда толпа была в бычьей крайности; действует сутки. Метрика в клетке — перекос толпы за окно 6 часов с задержкой публикации.",
+        "en": "The signal in favour of a decline fired when the crowd was at a bullish extreme; valid for 24 hours. The cell metric is the crowd skew over a 6-hour window, published with a delay."
       }
     },
     "CL": {
       "signal": 0,
-      "metric": {
-        "ru": "медведи 60%",
-        "en": "bears 60%"
-      },
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
-        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
+        "ru": "Контрарного сигнала за последние сутки нет. Комментариев слишком мало, чтобы оценить перекос толпы.",
+        "en": "No contrarian signal in the last 24 hours. Too few comments to measure the crowd skew."
       }
     },
     "GC": {
       "signal": 0,
       "metric": {
-        "ru": "быки 58%",
-        "en": "bulls 58%"
+        "ru": "быки 55%",
+        "en": "bulls 55%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
@@ -41,8 +37,8 @@
     "SI": {
       "signal": 0,
       "metric": {
-        "ru": "быки 65%",
-        "en": "bulls 65%"
+        "ru": "быки 64%",
+        "en": "bulls 64%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
