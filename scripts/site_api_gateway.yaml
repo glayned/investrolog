@@ -1,0 +1,18 @@
+# API Gateway `site-api` in front of `matrix-subscribe`: the site, the bot and the
+# MCP worker call the gateway, the function itself has no public access.
+# The gateway builds the event of the request (requestContext.identity.sourceIp
+# included); a direct call of the function with `?integration=raw` would let the
+# caller write that event, and with it the address the limits count by.
+# The service account may only invoke this one function.
+openapi: 3.0.0
+info:
+  title: site-api
+  version: 1.0.0
+paths:
+  /:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: d4e10a35209hoff21u3p
+        service_account_id: SERVICE_ACCOUNT_ID
+        payload_format_version: '0.1'

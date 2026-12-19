@@ -91,8 +91,9 @@ public access, with the same `SUBSCRIBERS_BUCKET` and `TOKEN_SECRET`. It reads t
 `/next/archive/` of the live site. A timer message or `{"send": "all"}` sends the finished week to every active subscriber once
 (markers in `weekly/<monday>/` of the bucket); `{"test_to": "address"}` sends one letter to that address only
 (`"week": "YYYY-MM-DD"` picks the week of that date for such a test).
-One run sends at most 100 letters (it draws from the daily counter of the signup letters, so
-confirmations keep a share of the Postbox day) and stops before the function timeout; a second run on the same
+One run sends at most 100 letters (a daily counter of its own, `limits/<date>/weekly-letters.json`; on Saturday and
+Sunday the form gets 50 letters instead of 150, so the Postbox day of 200 holds both and the Terminal's 40, and no
+number of form requests stops the weekly letter) and stops before the function timeout; a second run on the same
 weekend (the timer ticks on Saturday and on Sunday) sends the rest.
 
 `scripts/terminal_function.py` signs a DiTrade Terminal subscriber in to the private section `/terminal/`
@@ -139,6 +140,13 @@ service account needs to list/read/write/delete checkout objects in the existing
 send through Postbox. Give `checkout/mail/` a 3-day lifecycle as a backstop for failed timer runs;
 do not enable versioning on the bucket without also expiring noncurrent ciphertext versions.
 Leave the flag off on the public version until a controlled end-to-end payment is verified.
+
+The limits per network address read `requestContext.identity.sourceIp` of the event. A public function called with
+`?integration=raw` takes the caller's JSON as the event, so the address must come from API Gateway `site-api`
+(`scripts/site_api_gateway.yaml`): its service account alone may invoke `matrix-subscribe`, which has no public access.
+Order of the move: create the service account (role `functions.functionInvoker` on this function only) and the
+gateway; point `js/matrix.js`, `js/terminal.js`, `js/terminal-options.js`, `scripts/mcp_worker.js` and termbot's
+`SITE_API_URL` at the gateway; only then take `allUsers` off the function.
 
 `matrix-subscribe` is released by hand from GitHub: Actions → "Release the site function" → Run workflow, on `main`
 (`.github/workflows/release-function.yml`, `scripts/release_function.py`). The new version takes every setting of
