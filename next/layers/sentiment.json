@@ -6,14 +6,14 @@
   "valid_until": "2026-12-21",
   "cells": {
     "NG": {
-      "signal": -1,
+      "signal": 0,
       "metric": {
-        "ru": "медведи 53%",
-        "en": "bears 53%"
+        "ru": "медведи 52%",
+        "en": "bears 52%"
       },
       "note": {
-        "ru": "Сигнал в пользу снижения подан, когда толпа была в бычьей крайности; действует сутки. Метрика в клетке — перекос толпы за окно 6 часов с задержкой публикации.",
-        "en": "The signal in favour of a decline fired when the crowd was at a bullish extreme; valid for 24 hours. The cell metric is the crowd skew over a 6-hour window, published with a delay."
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
+        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
       }
     },
     "CL": {
@@ -25,13 +25,9 @@
     },
     "GC": {
       "signal": 0,
-      "metric": {
-        "ru": "быки 67%",
-        "en": "bulls 67%"
-      },
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
-        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
+        "ru": "Контрарного сигнала за последние сутки нет. Комментариев слишком мало, чтобы оценить перекос толпы.",
+        "en": "No contrarian signal in the last 24 hours. Too few comments to measure the crowd skew."
       }
     },
     "SI": {
