@@ -21,7 +21,7 @@
         unavailable: 'Live snapshot is temporarily unavailable. Full data is served via your personal MCP key.',
         ngTitle: 'Natural Gas (NG) — CME options & MOEX spread',
         ngMeta: (d) => `Snapshot ${d}`,
-        ngClosed: 'Full strike ladder, daily ΔOI, Net GEX profile, and all 6 markets are returned via your personal MCP key.',
+        ngClosed: 'With a personal MCP key, options_market("NG") adds GEX walls, full strike ladder, daily ΔOI, and Net GEX across all 6 markets.',
         stateTitle: 'Consensus matrix across 6 commodity markets',
         stateNone: 'No market currently has 4+ aligned layers; showing strongest directional tilts:',
         stateAligned: (n) => `Markets with 4+ aligned layers: ${n}`,
@@ -32,8 +32,8 @@
         up: 'bullish',
         down: 'bearish',
         flat: 'neutral',
-        wallsPut: 'Put walls',
-        wallsCall: 'Call walls',
+        wallsPut: 'Put walls (OI)',
+        wallsCall: 'Call walls (OI)',
         flip: 'Gamma flip',
         em: 'Expected move (±1σ)',
         moex: 'MOEX reference',
@@ -46,7 +46,7 @@
         unavailable: 'Свежий срез временно недоступен. Полные данные отдаются по личному MCP-ключу.',
         ngTitle: 'Природный газ (NG) — опционы CME и связка с MOEX',
         ngMeta: (d) => `Срез от ${d}`,
-        ngClosed: 'Полная лестница страйков, дневной ΔOI, профиль Net GEX и все 6 рынков доступны через личный MCP-ключ.',
+        ngClosed: 'По личному MCP-ключу инструмент options_market("NG") добавляет стены по GEX, полную лестницу страйков, дневной ΔOI и Net GEX по всем 6 рынкам.',
         stateTitle: 'Согласие слоёв по 6 сырьевым рынкам',
         stateNone: 'Сейчас ни на одном рынке нет 4+ согласованных слоёв — главные перекосы дня:',
         stateAligned: (n) => `Рынков с согласием (4+ слоёв): ${n}`,
@@ -57,8 +57,8 @@
         up: 'вверх',
         down: 'вниз',
         flat: 'нейтрально',
-        wallsPut: 'Put-стены',
-        wallsCall: 'Call-стены',
+        wallsPut: 'Put-стены (OI)',
+        wallsCall: 'Call-стены (OI)',
         flip: 'Gamma flip',
         em: 'Ход 1σ до экспирации',
         moex: 'Ориентир MOEX',
@@ -187,7 +187,7 @@
     }
 
     async function showNg(reqId) {
-        renderTools(['market("NG")', 'options_market("NG")']);
+        renderTools(['market("NG")']);
         outEl.replaceChildren(el('p', { class: 'mcpd-loading', text: T.loading }));
         const [bridge, cot, opt, moex, levels] = await Promise.all([
             loadJson('/next/layers/ng_bridge.json'),
