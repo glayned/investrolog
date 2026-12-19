@@ -5,6 +5,8 @@ import unittest
 import urllib.parse
 
 import subscribe_function as sf
+import terminal_function as tf
+import weekly_letter_function as weekly
 
 SECRET = "test-secret"
 NOW = dt.datetime(2026, 11, 27, 12, 0, tzinfo=dt.timezone.utc)
@@ -183,6 +185,14 @@ class Flow(unittest.TestCase):
         self.assertIsNone(self.request("more@example.com"))
         self.submit("more@example.com", source="fresh", now=NOW + dt.timedelta(days=1))
         self.assertEqual(len(self.letters), sf.DAILY_LETTERS + 1)
+
+    def test_weekend_leaves_the_weekly_letter_its_share(self):
+        saturday = dt.datetime(2026, 11, 28, 12, 0, tzinfo=dt.timezone.utc)
+        for n in range(sf.WEEKEND_LETTERS):
+            self.submit(f"t{n}@example.com", source=f"s{n}", now=saturday)
+        with self.assertRaises(sf.Refused):
+            self.submit("more@example.com", source="fresh", now=saturday)
+        self.assertLessEqual(sf.WEEKEND_LETTERS + weekly.RUN_LETTERS + tf.DAILY_LETTERS, 200)
 
     def test_source_address_is_not_stored(self):
         self.submit(source="203.0.113.77")

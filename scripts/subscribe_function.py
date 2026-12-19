@@ -55,6 +55,14 @@ RESEND_AFTER = dt.timedelta(minutes=10)
 # must not become a way to flood strangers' inboxes or spend the Postbox quota.
 PER_SOURCE_HOURLY = 5
 DAILY_LETTERS = 150
+# Postbox sends 200 a day. On Saturday and Sunday the weekly letter keeps its own
+# 100 (`weekly_letter_function.RUN_LETTERS`) and the Terminal 40, so the form gets
+# what is left: filling the form cannot stop the weekly letter.
+WEEKEND_LETTERS = 50
+
+
+def daily_letters(now):
+    return WEEKEND_LETTERS if now.weekday() >= 5 else DAILY_LETTERS
 
 TEXT = {
     "ru": {
@@ -269,7 +277,7 @@ def subscribe(payload, source, now, bucket, send, secret):
     last = record.get("last_letter_at")
     if last and now - dt.datetime.fromisoformat(last.replace("Z", "+00:00")) < RESEND_AFTER:
         return
-    if not _count(bucket, f"limits/{now:%Y-%m-%d}/letters.json", DAILY_LETTERS):
+    if not _count(bucket, f"limits/{now:%Y-%m-%d}/letters.json", daily_letters(now)):
         raise Refused(429, "rate")
 
     token = make_token(secret, action, ident, expires)
