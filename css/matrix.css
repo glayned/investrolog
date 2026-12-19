@@ -840,7 +840,11 @@
 .tm[data-state="guest"] > .tm-on-guest,
 .tm[data-state="expired"] > .tm-on-expired,
 .tm[data-state="replaced"] > .tm-on-replaced,
+.tm[data-state="switch"] > .tm-on-switch,
 .tm[data-state="down"] > .tm-on-down { display: block; }
+.tm[data-state="switch"] > .tm-pay { display: none; }
+.tm p.tm-switch { margin-top: 10px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.4px; color: var(--text-secondary); white-space: nowrap; }
+.tm p.tm-switch b { font-weight: 500; color: var(--text-primary); }
 .tm:not([data-state="loading"]) > .tm-on-loading { display: none; }
 .tm-on-loading { color: var(--text-secondary); }
 .tm-agent { margin-top: 44px; padding-top: 24px; border-top: 1px solid var(--border); }

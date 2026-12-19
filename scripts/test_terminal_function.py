@@ -917,6 +917,15 @@ class RenewalHint(unittest.TestCase):
             self.assertIn(f'id="od-left"><b></b> <a href="{home}#web-checkout">',
                           self.read(page), page)
 
+    def test_a_link_to_another_account_asks_before_replacing_the_session(self):
+        script = self.read("js/terminal.js")
+        self.assertIn("owner(current) !== owner(match[1])) return confirmSwitch(", script)
+        for page in ("terminal/index.html", "en/terminal/index.html"):
+            html = self.read(page)
+            for marker in ('class="tm-on-switch"', 'data-switch="go"', 'data-switch="stay"',
+                           "<b data-switch-now></b>", "<b data-switch-new></b>", "<b data-checkout-account></b>"):
+                self.assertIn(marker, html, page)
+
     def test_both_scripts_use_the_same_week(self):
         for script in ("js/terminal.js", "js/terminal-options.js"):
             self.assertIn("days <= 7", self.read(script), script)
