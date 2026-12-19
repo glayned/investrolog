@@ -141,9 +141,10 @@ class Checkout(unittest.TestCase):
         session = signed_in(self.bucket, owner)
         self.assertEqual(tf.email(session, "remove", None, "en", NOW, self.bucket, send, SESSION)["result"],
                          "protected")
-        self.bucket.put(f"limits/binds/{self.ident}.json", {"account": 42})
+        self.bucket.put(tf._pending(SESSION, self.ident, 42), {"account": 42})
         payload = f"bind.42.{int(NOW.timestamp() + 600)}.{self.ident}"
-        self.assertEqual(tf.bind(f"{payload}.{tf._sign(SESSION, payload)}", NOW, self.bucket, SESSION),
+        self.assertEqual(tf.bind(f"{payload}.{tf._sign(SESSION, payload)}", signed_in(self.bucket), NOW,
+                                 self.bucket, SESSION),
                          {"result": "protected"})
 
     def telegram_order(self, backend, bound=None):
@@ -350,7 +351,7 @@ class Email(unittest.TestCase):
 
     def bound(self):
         self.set()
-        return tf.bind(self.link("bind"), NOW, self.bucket, SESSION)
+        return tf.bind(self.link("bind"), self.session, NOW, self.bucket, SESSION)
 
     def test_address_is_linked_only_after_its_letter(self):
         self.assertEqual(self.set(), {"result": "ok", "email": None, "sent": True})
@@ -483,9 +484,33 @@ class Email(unittest.TestCase):
         self.set(session=other)
         self.set()
         self.assertEqual(len(self.letters), 2)
-        self.assertEqual(tf.bind(self.link("bind", 0), NOW, self.bucket, SESSION), {"result": "expired"})
-        self.assertEqual(tf.bind(self.link("bind"), NOW, self.bucket, SESSION)["result"], "ok")
+        self.assertEqual(tf.bind(self.link("bind", 0), self.session, NOW, self.bucket, SESSION),
+                         {"result": "elsewhere"})
+        self.assertEqual(tf.bind(self.link("bind"), self.session, NOW, self.bucket, SESSION)["result"], "ok")
         self.assertIsNotNone(tf.linked(self.bucket, SESSION, 42))
+
+    def test_strangers_letter_does_not_take_the_address(self):
+        self.set()
+        mine = self.link("bind")
+        other = signed_in(self.bucket, user_id=7)
+        self.assertEqual(self.set(session=other)["result"], "ok")
+        theirs = self.link("bind")
+        # The owner of the mailbox opens the stranger's letter: signed in to their own account, or not at all.
+        self.assertEqual(tf.bind(theirs, self.session, NOW, self.bucket, SESSION), {"result": "elsewhere"})
+        self.assertEqual(tf.bind(theirs, "", NOW, self.bucket, SESSION), {"result": "elsewhere"})
+        self.assertIsNone(tf.linked(self.bucket, SESSION, 7))
+        # Their own request still stands.
+        self.assertEqual(tf.bind(mine, self.session, NOW, self.bucket, SESSION)["result"], "ok")
+        self.assertEqual(tf.account("trader@mail.ru", self.bucket, SESSION)["account"], 42)
+
+    def test_confirmation_needs_the_sign_in_of_that_account(self):
+        self.set()
+        token = self.link("bind")
+        self.assertEqual(tf.bind(token, "", NOW, self.bucket, SESSION), {"result": "elsewhere"})
+        tf.close_session(self.bucket, SESSION, self.session, NOW)
+        self.assertEqual(tf.bind(token, self.session, NOW, self.bucket, SESSION), {"result": "elsewhere"})
+        again = signed_in(self.bucket, ident="b" * 16)
+        self.assertEqual(tf.bind(token, again, NOW, self.bucket, SESSION)["result"], "ok")
 
     def test_address_the_account_does_not_name_does_not_sign_in(self):
         self.bound()
@@ -503,30 +528,53 @@ class Email(unittest.TestCase):
     def test_confirmation_link(self):
         self.set()
         token = self.link("bind")
-        self.assertEqual(tf.bind(token[:-2] + "xx", NOW, self.bucket, SESSION), {"result": "expired"})
-        self.assertEqual(tf.bind(token, NOW + tf.BIND_TTL + dt.timedelta(seconds=1), self.bucket, SESSION),
-                         {"result": "expired"})
-        self.assertEqual(tf.bind(token, NOW, self.bucket, SESSION)["result"], "ok")
+        self.assertEqual(tf.bind(token[:-2] + "xx", self.session, NOW, self.bucket, SESSION), {"result": "expired"})
+        self.assertEqual(tf.bind(token, self.session, NOW + tf.BIND_TTL + dt.timedelta(seconds=1), self.bucket,
+                                 SESSION), {"result": "expired"})
+        self.assertEqual(tf.bind(token, self.session, NOW, self.bucket, SESSION)["result"], "ok")
         # Opened again after the address was removed, it does not bring it back.
         tf.email(self.session, "remove", None, "ru", NOW, self.bucket, self.send, SESSION)
-        self.assertEqual(tf.bind(token, NOW, self.bucket, SESSION), {"result": "expired"})
+        self.assertEqual(tf.bind(token, self.session, NOW, self.bucket, SESSION), {"result": "expired"})
         self.signin()
         self.assertEqual(len(self.letters), 1)
 
     def test_one_address_per_account_and_one_account_per_address(self):
         self.bound()
         self.set("second@mail.ru")
-        tf.bind(self.link("bind"), NOW, self.bucket, SESSION)
+        tf.bind(self.link("bind"), self.session, NOW, self.bucket, SESSION)
         self.signin()
         self.assertEqual(len(self.letters), 2)  # the first address no longer signs in
         # Another account confirms the same address: it moves there.
         other = signed_in(self.bucket, user_id=7)
         later = NOW + dt.timedelta(minutes=11)
         self.set("second@mail.ru", session=other, now=later)
-        tf.bind(self.link("bind"), later, self.bucket, SESSION)
+        tf.bind(self.link("bind"), other, later, self.bucket, SESSION)
         self.assertIsNone(tf.linked(self.bucket, SESSION, 42))
         self.signin("second@mail.ru", now=later)
         self.assertEqual(tf.read_login(SHARED, self.link("login"), later)[0], 7)
+
+    def test_owner_confirming_again_at_the_same_moment_keeps_signing_in(self):
+        self.bound()
+        self.set(session=self.session, now=NOW + dt.timedelta(minutes=11))
+        again = self.link("bind")
+        other = signed_in(self.bucket, user_id=7)
+        self.set(session=other)
+        theirs = self.link("bind")
+        index = f"accounts/email/{tf._address(SESSION, 'trader@mail.ru')}.json"
+        replace, raced = self.bucket.replace, []
+
+        def interleaved(key, value, etag):
+            done = replace(key, value, etag)
+            # The other account has just taken the address; the owner's link lands before it finishes.
+            if key == index and value.get("account") == 7 and not raced:
+                raced.append(tf.bind(again, self.session, NOW, self.bucket, SESSION)["result"])
+            return done
+
+        self.bucket.replace = interleaved
+        tf.bind(theirs, other, NOW, self.bucket, SESSION)
+        self.assertEqual(raced, ["ok"])
+        self.assertEqual(self.signin(now=NOW + dt.timedelta(minutes=11)), {"result": "ok"})
+        self.assertEqual(tf.read_login(SHARED, self.link("login"), NOW)[0], 42)
 
     def test_needs_a_sign_in_and_stores_no_address(self):
         self.assertEqual(self.set(session="session.42.1.x.y"), {"result": "expired"})

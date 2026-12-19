@@ -11,7 +11,7 @@ answers with a session and with what the subscription covers.
     POST ?action=logout   {"session"}  -> the sign-in is closed
     POST ?action=agent    {"session", "do"}  -> the key of the subscriber's agent
     POST ?action=email    {"session", "do", "email", "lang"}  -> the address of the account
-    POST ?action=bind     {"token"}    -> the address is the account's
+    POST ?action=bind     {"token", "session"}  -> the address is the account's
     POST ?action=signin   {"email", "lang"}  -> a letter with a one-time link
 
 `options` gives a subscriber the options page of a market: the file that
@@ -55,8 +55,13 @@ without Telegram. `email` with `do: "set"` sends a letter to the address
 (link `/terminal/#bind=`, an hour); `bind` with its token writes
 `accounts/email/<hash of the address>.json` -> the account and
 `accounts/<hash of the account>.json` -> the hash and a masked hint; the
-address itself is not stored. An address confirmed for another account moves
-to it: whoever reads the mailbox decides. `do: "remove"` deletes both.
+address itself is not stored. The request waits in
+`limits/binds/<hash of the address>/<hash of the account>.json`, one per
+account, so another account asking for the same address does not cancel it.
+The link binds only in a browser signed in to the account that asked: the
+letter does not say which account that is, so a link someone else asked for
+cannot take the address. An address confirmed for another account moves to it.
+`do: "remove"` deletes both.
 
 `account` is not for the page: with the checkout secret in its header the
 bot's admin asks which account an address signs in to and gets the number and
@@ -132,7 +137,7 @@ LETTERS = {
         "bind": ("Подтвердите адрес для входа", "Подтвердите адрес",
                  "Этот адрес указали в закрытом разделе investrolog.pro как резервный способ входа без Telegram.",
                  "Подтвердить адрес",
-                 "Ссылка действует час. Если адрес указали не вы, ничего не делайте: без подтверждения он не привяжется."),
+                 "Откройте ссылку в течение часа в браузере, где вы вошли в кабинет. Если адрес указали не вы, ничего не делайте."),
         "paid": ("Оплата получена: доступ открыт", "Оплата получена",
                  "Доступ к закрытому разделу investrolog.pro оплачен на {days} дней. Нажмите кнопку, чтобы войти.",
                  "Войти",
@@ -150,7 +155,7 @@ LETTERS = {
         "bind": ("Confirm your sign-in address", "Confirm the address",
                  "This address was entered in the private section of investrolog.pro as a way to sign in without Telegram.",
                  "Confirm the address",
-                 "The link works for an hour. If it was not you, do nothing: the address is not linked without it."),
+                 "Open the link within an hour in the browser where you are signed in. If it was not you, do nothing."),
         "paid": ("Payment received: access is open", "Payment received",
                  "Access to the private section of investrolog.pro is paid for {days} days. Press the button to sign in.",
                  "Sign in",
@@ -401,9 +406,8 @@ def email(token, do, address, lang, now, bucket, send, session_secret):
         if not address:
             return {"result": "invalid"}
         ident = _address(session_secret, address)
-        key = f"limits/binds/{ident}.json"
+        key = _pending(session_secret, ident, user_id)
         asked = bucket.get(key) or {}
-        # Another account's recent request does not stand in for this one's: its link is not ours.
         if asked.get("account") != user_id or not _recent(asked, now):
             if not sub._count(bucket, f"limits/{now:%Y-%m-%d}/bind-{_owner(session_secret, user_id)}.json", DAILY_BINDS):
                 return {"result": "limit"}
@@ -421,15 +425,25 @@ def email(token, do, address, lang, now, bucket, send, session_secret):
     return {"result": "ok", "email": linked(bucket, session_secret, user_id)}
 
 
-def bind(token, now, bucket, session_secret):
-    """Follow the link of a confirmation letter: the address becomes the account's."""
+def _pending(secret, ident, user_id):
+    """Where an account's request to bind an address waits for its letter."""
+    return f"limits/binds/{ident}/{_owner(secret, user_id)}.json"
+
+
+def bind(token, session, now, bucket, session_secret):
+    """Follow the link of a confirmation letter: the address becomes the account's.
+    Only in a browser signed in to that account: whose link it is, the letter does not say."""
     found = _read(session_secret, token, "bind", 3, now)
     if not found or not re.fullmatch(r"[0-9a-f]{32}", found[2]):
         return {"result": "expired"}
     user_id, ident = int(found[0]), found[2]
-    asked = bucket.get(f"limits/binds/{ident}.json") or {}
+    pending = _pending(session_secret, ident, user_id)
+    asked = bucket.get(pending) or {}
     if asked.get("account") != user_id:
         return {"result": "expired"}
+    viewer, refused = _visitor(session, now, bucket, session_secret)
+    if refused or viewer != user_id:
+        return {"result": "elsewhere"}
     if is_site_account(user_id):
         return {"result": "protected"}
     path = f"accounts/email/{ident}.json"
@@ -440,13 +454,17 @@ def bind(token, now, bucket, session_secret):
     if not bucket.replace(path, {"account": user_id, "linked_at": sub._stamp(now)}, etag):
         return {"result": "expired"}
     if was is not None and was != user_id:
-        bucket.put(f"accounts/{_owner(session_secret, was)}.json", {})
+        place = f"accounts/{_owner(session_secret, was)}.json"
+        kept, tag = bucket.read(place)
+        # Confirmed again meanwhile, the address is theirs once more: their record stays.
+        if (kept or {}).get("email") == ident and (bucket.get(path) or {}).get("account") != was:
+            bucket.replace(place, {}, tag)
     old = bucket.get(f"accounts/{_owner(session_secret, user_id)}.json") or {}
     if old.get("email") != ident:
         _unlink(bucket, session_secret, user_id)
     bucket.put(f"accounts/{_owner(session_secret, user_id)}.json",
                {"email": ident, "hint": asked.get("hint"), "linked_at": sub._stamp(now)})
-    bucket.delete(f"limits/binds/{ident}.json")
+    bucket.delete(pending)
     return {"result": "ok", "email": asked.get("hint")}
 
 
@@ -651,7 +669,7 @@ def handler(event, context):
             answer = email(payload.get("session", ""), payload.get("do"), payload.get("email"), lang, now,
                            bucket, send, session_secret)
         elif action == "bind":
-            answer = bind(payload.get("token", ""), now, bucket, session_secret)
+            answer = bind(payload.get("token", ""), payload.get("session", ""), now, bucket, session_secret)
         elif action == "signin":
             import terminal_checkout
             answer = signin(payload.get("email"), lang, source, now, bucket,
