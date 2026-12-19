@@ -271,5 +271,82 @@ class Files(unittest.TestCase):
         self.assertRegex(auth, r"Signature=[0-9a-f]{64}$")
 
 
+class NgBridgeTest(unittest.TestCase):
+    def test_build_and_write_ng_bridge_with_moex_fallback(self):
+        db = make_db(
+            sessions=10,
+            ticker="NG",
+            dte=10,
+            atm_iv=0.80,
+            futures_price=3.571,
+            flip_strike=3.774,
+            flip_quality="ok",
+        )
+        db.execute("CREATE TABLE oi_history (symbol, date, option_type, strike, open_interest)")
+        for opt_type, strike, oi in (
+            ("Put", 3.5, 56673),
+            ("P", 3.0, 52444),
+            ("Put", 2.75, 45325),
+            ("Call", 4.5, 38001),
+            ("C", 4.0, 30314),
+            ("Call", 6.0, 31367),
+        ):
+            db.execute("INSERT INTO oi_history VALUES (?,?,?,?,?)", ("NGF27", LAST.isoformat(), opt_type, strike, oi))
+
+        bridge = umo.build_ng_bridge(
+            db, TODAY, moex_fetcher=lambda _today: {"symbol": "NGZ6", "price": 3.582}
+        )
+        self.assertEqual(bridge["cme"]["symbol"], "NGF27")
+        self.assertNotIn("atm_iv", bridge["cme"])
+        self.assertEqual(bridge["cme"]["settle"], 3.571)
+        self.assertEqual(bridge["cme"]["put_walls"], [[3.5, 56673], [3.0, 52444]])
+        self.assertEqual(bridge["cme"]["call_walls"], [[4.0, 30314], [4.5, 38001]])
+        self.assertEqual(bridge["cme"]["gamma_flip"], 3.774)
+        self.assertAlmostEqual(bridge["cme"]["em_1s"], 0.473, places=3)
+        self.assertEqual(bridge["moex"], {"symbol": "NGZ6", "price": 3.582, "spread": 0.011})
+
+        # When MOEX ISS is unavailable, keep previous MOEX contract and recompute spread.
+        kept = umo.build_ng_bridge(db, TODAY, previous=bridge, moex_fetcher=lambda _today: None)
+        self.assertEqual(kept["moex"], {"symbol": "NGZ6", "price": 3.582, "spread": 0.011})
+
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            umo.write_ng_bridge(bridge, folder)
+            loaded = umo.read_ng_bridge(folder)
+            self.assertEqual(loaded["layer"], "ng_bridge")
+            self.assertEqual(loaded["cme"]["symbol"], "NGF27")
+
+    def test_prefers_settle_price_over_futures_price(self):
+        db = make_db(sessions=5, ticker="NG", dte=10, atm_iv=0.80, futures_price=3.610)
+        db.execute("ALTER TABLE daily_metrics ADD COLUMN settle_price REAL")
+        db.execute("UPDATE daily_metrics SET settle_price = 3.571 WHERE date = ?", (LAST.isoformat(),))
+        bridge = umo.build_ng_bridge(db, TODAY, moex_fetcher=lambda _today: {"symbol": "NGZ6", "price": 3.582})
+        self.assertEqual(bridge["cme"]["settle"], 3.571)
+        self.assertEqual(bridge["moex"]["spread"], 0.011)
+
+    def test_skips_held_morning_sessions(self):
+        db = make_db(sessions=5, ticker="NG", dte=10, atm_iv=0.80, futures_price=3.571)
+        db.execute("CREATE TABLE publications (family, channel, session_date, status)")
+        db.execute(
+            "INSERT INTO publications VALUES ('NG', 'morning', ?, 'held_stale_oi')",
+            (LAST.isoformat(),),
+        )
+        bridge = umo.build_ng_bridge(db, TODAY, moex_fetcher=lambda _today: None)
+        self.assertIsNotNone(bridge)
+        self.assertLess(bridge["report_date"], LAST.isoformat())
+
+    def test_removes_stale_ng_bridge_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            stale = folder / umo.NG_BRIDGE_NAME
+            stale.write_text(json.dumps({"report_date": "2026-11-10"}), encoding="utf-8")
+            umo.prune(TODAY, folder)
+            self.assertFalse(stale.exists())
+
+            stale.write_text(json.dumps({"report_date": LAST.isoformat()}), encoding="utf-8")
+            umo.write_ng_bridge(None, folder)
+            self.assertFalse(stale.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
