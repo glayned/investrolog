@@ -182,6 +182,7 @@
         down: ['Не получилось. Попробуйте ещё раз через минуту.', 'It did not work. Try again in a minute.'],
         bound: ['Адрес привязан: теперь на сайт можно войти по письму.', 'Address linked: you can now sign in by letter.'],
         stale: ['Ссылка из письма устарела. Запросите новую в кабинете.', 'The link from the letter has expired. Ask for a new one in your account.'],
+        elsewhere: ['Откройте ссылку, войдя в кабинет.', 'Sign in and reopen the link.'],
         removed: ['Адрес отвязан.', 'Address unlinked.'],
         protected: ['Этот адрес нужен для входа. Его нельзя отвязать.', 'This address is required for sign-in and cannot be unlinked.']
     };
@@ -247,10 +248,12 @@
         if (bind) {
             history.replaceState(null, '', location.pathname);
             var notice = root.querySelector('[data-notice]');
-            return ask('bind', { token: bind[1] })
+            // Only the account that asked for the letter binds the address: the function compares the sign-in.
+            return ask('bind', { token: bind[1], session: stored() || '' })
                 .then(function (answer) {
                     say(notice, answer.result === 'ok' ? 'bound' :
-                        (answer.result === 'protected' ? 'protected' : 'stale'), answer.result !== 'ok');
+                        (answer.result === 'protected' || answer.result === 'elsewhere' ? answer.result : 'stale'),
+                        answer.result !== 'ok');
                 })
                 .catch(function () { say(notice, 'down', true); })
                 .then(resume);
