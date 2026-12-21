@@ -110,7 +110,6 @@
             justify-content: space-between;
             align-items: flex-start;
             padding: 40px 0;
-            animation: fadeInDown 0.8s ease;
         }
 
         .logo {
@@ -226,7 +225,6 @@
         /* нижний отступ компенсирует высоту COT-ленты в виджете */
         .hero {
             padding: 30px 0 0;
-            animation: fadeIn 2s ease;
             display: flex;
             align-items: flex-start;
             justify-content: space-between;
@@ -241,7 +239,6 @@
             flex-direction: column;
             align-items: center;
             padding-top: 20px;
-            animation: fadeIn 2s ease 0.5s backwards;
         }
 
         /* ── Market Sessions widget ── */
@@ -494,7 +491,6 @@
             letter-spacing: 2px;
             text-transform: uppercase;
             margin-bottom: 20px;
-            animation: slideInLeft 0.8s ease;
         }
 
         .hero h1 {
@@ -510,7 +506,6 @@
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
-            animation: slideInLeft 0.8s ease;
         }
 
         .hero h1 .cross {
@@ -525,7 +520,6 @@
             color: var(--text-secondary);
             margin-bottom: 36px;
             font-family: var(--font-mono);
-            animation: slideInLeft 0.8s ease 0.2s backwards;
         }
 
         .hero .description {
@@ -534,14 +528,12 @@
             line-height: 1.75;
             color: var(--text-secondary);
             margin-bottom: 44px;
-            animation: slideInLeft 0.8s ease 0.35s backwards;
         }
 
         .cta-buttons {
             display: flex;
             gap: 16px;
             flex-wrap: wrap;
-            animation: fadeInUp 0.8s ease 0.5s backwards;
         }
 
         .btn {
