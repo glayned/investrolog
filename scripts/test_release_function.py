@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 
 import release_function as rel
 
@@ -97,6 +98,26 @@ class Release(unittest.TestCase):
     def test_version_the_cloud_did_not_make(self):
         with self.assertRaises(rel.Failed):
             self.release(Cloud(error="quota"))
+
+    def test_ng_live_releases_only_its_handler_to_the_configured_function(self):
+        cloud = Cloud()
+
+        def ask(url, token=None, body=None):
+            if "versions:byTag" in url:
+                cloud.asked.append((url, token, body))
+                return 200, {**CURRENT, "entrypoint": "ng_live_function.handler"}
+            if url == f"{rel.INVOKE_URL}/liveid":
+                self.assertIsNone(body)
+                return 200, {"status": "stale"}
+            return cloud(url, token, body)
+
+        with patch.dict("os.environ", NG_LIVE_FUNCTION_ID="liveid"):
+            self.assertEqual(rel.release("ng-live", self.key, "test", now=lambda: 1000,
+                                         sleep=lambda seconds: None, ask=ask), "new")
+        _, _, body = next(c for c in cloud.asked if c[0].endswith("/versions"))
+        self.assertEqual(body["functionId"], "liveid")
+        packed = zipfile.ZipFile(io.BytesIO(base64.b64decode(body["content"])))
+        self.assertEqual(packed.namelist(), ["ng_live_function.py"])
 
     def test_no_secret_in_the_log(self):
         import contextlib

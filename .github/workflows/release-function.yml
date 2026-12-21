@@ -2,9 +2,17 @@ name: Release the site function
 
 # By hand only: Actions → Release the site function → Run workflow.
 # The repository secret SITE_YC_AUTHORIZED_KEY_JSON is the authorized key of a service account
-# that may release versions of matrix-subscribe.
+# that may release versions of the selected function.
 on:
   workflow_dispatch:
+    inputs:
+      function:
+        description: Function to release
+        type: choice
+        default: matrix-subscribe
+        options:
+          - matrix-subscribe
+          - ng-live
 
 permissions:
   contents: read
@@ -23,9 +31,11 @@ jobs:
 
       - name: Test the functions
         working-directory: scripts
-        run: python3 -m unittest test_subscribe_function test_terminal_function test_mcp_function test_release_function
+        run: python3 -m unittest test_subscribe_function test_terminal_function test_mcp_function test_ng_live_function test_release_function
 
-      - name: Release matrix-subscribe
+      - name: Release selected function
         env:
           YC_AUTHORIZED_KEY_JSON: ${{ secrets.SITE_YC_AUTHORIZED_KEY_JSON }}
-        run: python3 scripts/release_function.py matrix-subscribe "main ${GITHUB_SHA::7}"
+          NG_LIVE_FUNCTION_ID: ${{ vars.NG_LIVE_FUNCTION_ID }}
+          RELEASE_TARGET: ${{ inputs.function }}
+        run: python3 scripts/release_function.py "$RELEASE_TARGET" "main ${GITHUB_SHA::7}"

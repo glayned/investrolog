@@ -38,6 +38,7 @@ FUNCTIONS = {
     "matrix-subscribe": ("d4e10a35209hoff21u3p",
                          ("subscribe_function.py", "terminal_function.py", "terminal_checkout.py",
                           "mcp_function.py", "archive_matrix.py")),
+    "ng-live": (None, ("ng_live_function.py",)),
 }
 # What a new version takes from the current one, besides the code.
 KEPT = ("runtime", "entrypoint", "resources", "executionTimeout", "serviceAccountId", "environment", "secrets",
@@ -124,6 +125,10 @@ def _must(status, found, what):
 def checks(name, function_id, ask=call):
     """What the live function answers to a visitor without a sign-in, as (what, passed)."""
     url = f"{INVOKE_URL}/{function_id}"
+    if name == "ng-live":
+        status, found = ask(url)
+        return [("ng-live returns a quote status", status == 200
+                 and found.get("status") in ("ok", "stale", "unavailable"))]
     status, found = ask(f"{url}?action=session", body={"session": "none"})
     done = [("session without a sign-in is refused", status == 200 and found.get("result") == "expired")]
     if name == "matrix-subscribe":
@@ -138,11 +143,17 @@ def checks(name, function_id, ask=call):
 
 def release(name, key, description, now=time.time, sleep=time.sleep, ask=call):
     function_id, files = FUNCTIONS[name]
+    if name == "ng-live":
+        function_id = os.environ.get("NG_LIVE_FUNCTION_ID", "")
+        if not function_id.isalnum():
+            raise Failed("set NG_LIVE_FUNCTION_ID to the new ng-live function ID")
     token = _must(*ask(IAM_URL, body={"jwt": make_jwt(key, now())}), "IAM token").get("iamToken")
     if not token:
         raise Failed("IAM gave no token")
     current = _must(*ask(f"{FUNCTIONS_API}/versions:byTag?functionId={function_id}&tag=%24latest", token),
                     "current version")
+    if name == "ng-live" and current.get("entrypoint") != "ng_live_function.handler":
+        raise Failed("ng-live must have the entrypoint ng_live_function.handler")
     print(f"current version {current.get('id')}: {current.get('description', '')!r}, "
           f"settings {sorted(current.get('environment') or {})}")
     operation = _must(*ask(f"{FUNCTIONS_API}/versions", token,
