@@ -446,7 +446,15 @@ def fetch_moex_settle_candle(symbol, report_date):
     return None
 
 
-def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng, *, candle_fetcher=None):
+def candle_distance(price_time, settle_time):
+    try:
+        seconds = (dt.datetime.fromisoformat(settle_time) - dt.datetime.fromisoformat(price_time)).total_seconds()
+        return seconds if seconds >= 0 else math.inf
+    except (TypeError, ValueError):
+        return math.inf
+
+
+def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng, *, candle_fetcher=None, history=()):
     """Build the public NG NYMEX <-> MOEX calculator snapshot (4 headline CME levels + MOEX spread)."""
     db.row_factory = sqlite3.Row
     try:
@@ -528,9 +536,26 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng, *, can
         moex["spread"] = round(float(moex["price"]) - settle, 3)
     if moex and candle_fetcher and row["price_type"] == "settle":
         expected = ng_settle_moex_symbol(symbol, report_date)
-        candle = candle_fetcher(expected, report_date) if expected and moex.get("symbol") == expected else None
-        if candle:
-            moex = {**moex, **candle}
+        if expected and moex.get("symbol") == expected:
+            candles = [candle_fetcher(expected, report_date)]
+            if (previous and previous.get("report_date") == report_date
+                    and previous.get("cme", {}).get("symbol") == symbol):
+                old = previous.get("moex") or {}
+                if old.get("settle_source") == "settle_candle" and old.get("settle_symbol") == expected:
+                    candles.append({key: value for key, value in old.items() if key.startswith("settle_")})
+            for item in history:
+                if (item["date"], item["cme"], item["moex"], item["source"]) == (
+                    report_date, symbol, expected, "settle_candle"
+                ):
+                    candles.append({
+                        "settle_close": item["moex_price"], "settle_close_time": item["price_time"],
+                        "settle_source": "settle_candle", "settle_symbol": expected,
+                        "settle_time": item.get("settle_time"),
+                    })
+            best = min((candle for candle in candles if candle), default=None,
+                       key=lambda candle: candle_distance(candle.get("settle_close_time"), candle.get("settle_time")))
+            if best:
+                moex = {**moex, **best}
 
     return {
         "schema": 1,
@@ -572,6 +597,13 @@ def write_ng_bridge(bridge, layers_dir=LAYERS_DIR):
     print(f"ng_bridge: {bridge['cme']['symbol']}, {bridge['report_date']}")
 
 
+def read_ng_basis_history(layers_dir=LAYERS_DIR):
+    try:
+        return json.loads((layers_dir / NG_BASIS_HISTORY_NAME).read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return []
+
+
 def write_ng_basis_history(bridge, layers_dir):
     cme, moex = bridge["cme"], bridge["moex"]
     if cme.get("price_type") != "settle" or not moex:
@@ -587,10 +619,7 @@ def write_ng_basis_history(bridge, layers_dir):
     if not source or symbol != ng_settle_moex_symbol(cme["symbol"], bridge["report_date"]):
         return
     path = layers_dir / NG_BASIS_HISTORY_NAME
-    try:
-        history = json.loads(path.read_text(encoding="utf-8"))
-    except (FileNotFoundError, ValueError):
-        history = []
+    history = read_ng_basis_history(layers_dir)
     day = bridge["report_date"]
     entry = {
         "date": day, "cme": cme["symbol"], "moex": symbol,
@@ -599,8 +628,15 @@ def write_ng_basis_history(bridge, layers_dir):
         "settle_time": moex.get("settle_time"),
     }
     by_day = {item["date"]: item for item in history}
-    if day in by_day and (source != "settle_candle" or by_day[day]["source"] == "settle_candle"):
-        return
+    old = by_day.get(day)
+    if old:
+        if source != "settle_candle":
+            return
+        if old["source"] == "settle_candle" and (
+            (old["cme"], old["moex"]) != (entry["cme"], entry["moex"])
+            or candle_distance(price_time, entry["settle_time"]) >= candle_distance(old["price_time"], old.get("settle_time"))
+        ):
+            return
     by_day[day] = entry
     cutoff = (dt.date.fromisoformat(max(by_day)) - dt.timedelta(days=NG_BASIS_HISTORY_DAYS - 1)).isoformat()
     recent = [by_day[date] for date in sorted(by_day) if date >= cutoff]
@@ -702,7 +738,8 @@ def main():
             try:
                 layers = build_layers(db, today)
                 moves = build_moves(db, read_moves(), today=today)
-                ng_bridge = build_ng_bridge(db, today, previous=read_ng_bridge(), candle_fetcher=fetch_moex_settle_candle)
+                ng_bridge = build_ng_bridge(db, today, previous=read_ng_bridge(), candle_fetcher=fetch_moex_settle_candle,
+                                            history=read_ng_basis_history())
                 private = publish_private(db)
             finally:
                 db.close()

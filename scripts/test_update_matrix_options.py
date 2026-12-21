@@ -346,7 +346,7 @@ class NgBridgeTest(unittest.TestCase):
                                         candle_fetcher=candle_fetcher)
             self.assertTrue(cached["moex"]["cached"])
             self.assertEqual(cached["moex"]["price"], 3.582)
-            self.assertNotIn("settle_close", cached["moex"])
+            self.assertEqual(cached["moex"]["settle_close"], 3.578)
 
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
@@ -368,6 +368,37 @@ class NgBridgeTest(unittest.TestCase):
             self.assertEqual(entries[0]["date"], LAST.isoformat())
             self.assertEqual(entries[0]["source"], "settle_candle")
             self.assertEqual(entries[0]["basis"], 0.007)
+
+    def test_bridge_preserves_best_settle_candle_for_same_report_and_pair(self):
+        db = make_db(sessions=5, ticker="NG", dte=10, futures_price=3.571)
+        db.execute("ALTER TABLE daily_metrics ADD COLUMN settle_price REAL")
+        db.execute("UPDATE daily_metrics SET settle_price = futures_price")
+        target = f"{LAST}T22:30:00+03:00"
+        earlier = f"{LAST}T22:24:00+03:00"
+        quote = {"symbol": "NGZ6", "price": 3.512, "price_type": "last"}
+        candle = {"settle_symbol": "NGZ6", "settle_source": "settle_candle", "settle_close": 3.578,
+                  "settle_time": target, "settle_close_time": earlier}
+
+        def build(found=None, previous=None, history=(), moex=quote):
+            return umo.build_ng_bridge(db, TODAY, previous=previous, history=history,
+                                       moex_fetcher=lambda _: moex, candle_fetcher=lambda *_: found)
+
+        first = build(candle)
+        exact = build({**candle, "settle_close_time": target}, previous=first)
+        self.assertEqual(build(previous=exact)["moex"], exact["moex"])
+        different_day = {**exact, "report_date": "2026-11-19"}
+        self.assertNotIn("settle_close", build(previous=different_day)["moex"])
+        self.assertNotIn("settle_close", build(previous=exact, moex={**quote, "symbol": "NGF7"})["moex"])
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            umo.write_ng_bridge(first, folder)
+            umo.write_ng_bridge(exact, folder)
+            umo.write_ng_bridge(first, folder)
+            history = umo.read_ng_basis_history(folder)
+            self.assertEqual(history[0]["price_time"], target)
+            restored = build(candle, history=history)
+            self.assertEqual(restored["moex"], exact["moex"])
+            self.assertEqual(restored["moex"]["price"], 3.512)
 
     def test_iss_extends_default_trust_with_verified_tls_and_no_redirects(self):
         expected = "d26d2d0231b7c39f92cc738512ba54103519e4405d68b5bd703e9788ca8ecf31"
