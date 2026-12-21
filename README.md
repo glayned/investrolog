@@ -116,12 +116,20 @@ read-only) behind `matrix-subscribe?action=mcp`. The subscriber makes a key on `
 `terminal_function.py`; one key per subscriber, a new one or "revoke" stops the old one; only its id is kept, in
 `agents/` of `SUBSCRIBERS_BUCKET`) and gives the agent's program the address with `&key=<key>`. The cloud answers
 403 to an `Authorization` header before `functions.yandexcloud.net` passes it to the function; the header is still
-read for calls that do not pass through that gateway. Six tools: `market_state`, `market`, `week_dynamics`, `calendar` (the public
+read for calls that do not pass through that gateway. Tools: `market_state`, `market`, `week_dynamics`, `calendar`, `ng_moex` (the public
 files of the live site) and `options_overview`, `options_market` (the subscribers' options files, cut down to the
 day's numbers and levels, without the strikes). Every call of a tool asks the bot about the subscription and is
 counted in `usage/<date>/agent-<hash>.json`, 200 a day, apart from the pages' count. Release `matrix-subscribe`
 with `subscribe_function.py`, `terminal_function.py`, `terminal_checkout.py`, `mcp_function.py` and
-`archive_matrix.py` (the rules of the page's consensus).
+`archive_matrix.py` (the rules of the page's consensus) and `ng_live_function.py` (shared contract pairing).
+
+`ng_moex` reads the NG ↔ MOEX calculator snapshot without making live quote requests.
+It reports contract compatibility, price sources and timestamps, CME levels and their MOEX equivalents,
+nearest walls, and a separate Settle reference. Missing, stale or incompatible quotes suppress conversion.
+`history_days` is optional: 0 (default) omits the series, and 1–120 returns up to that many calendar days
+ending on the report date, with source and timing per observation. The norm is the median of 20
+previous exact Settle observations for the same pair, excluding the report date; it is null until enough
+comparable observations exist. `lang` accepts `ru` (default) or `en`.
 
 `/terminal/` gives the agent `https://mcp.investrolog.pro/?key=<key>`: the Cloudflare worker `mcp-relay`
 (`scripts/mcp_worker.js`, a custom domain in the account of the `investrolog.pro` zone, no secrets) passes it to

@@ -37,7 +37,7 @@ WAIT_SEC = 180
 FUNCTIONS = {
     "matrix-subscribe": ("d4e10a35209hoff21u3p",
                          ("subscribe_function.py", "terminal_function.py", "terminal_checkout.py",
-                          "mcp_function.py", "archive_matrix.py")),
+                          "mcp_function.py", "archive_matrix.py", "ng_live_function.py")),
     "ng-live": (None, ("ng_live_function.py",)),
 }
 # What a new version takes from the current one, besides the code.

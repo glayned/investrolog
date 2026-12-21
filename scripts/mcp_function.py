@@ -18,6 +18,7 @@ one JSON-RPC message per POST, one JSON object in answer. It only reads.
     options_overview  the last options session of the six markets
     options_market    the options of one market, without the strikes
     calendar          the events ahead
+    ng_moex           NG calculator snapshot and optional Settle basis history
 
 The matrix, the archive and the calendar are the public files of the site,
 read from it. The options are the subscribers' files of the bucket, cut down
@@ -35,14 +36,18 @@ import base64
 import datetime as dt
 import http.client
 import json
+import math
 import os
+import statistics
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from zoneinfo import ZoneInfo
 
 import archive_matrix as matrix
 import subscribe_function as sub
 import terminal_function as terminal
+from ng_live_function import _pair
 
 # Versions of the protocol this server answers in; the first is offered to a client that asks for another.
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2025-11-25")
@@ -55,6 +60,9 @@ WEEK_DAYS = 6
 SESSIONS = 10
 MOVES = "/next/layers/moves.json"
 CALENDAR = "/next/layers/calendar.json"
+NG_BRIDGE = "/next/layers/ng_bridge.json"
+NG_HISTORY = "/next/layers/ng_basis_history.json"
+NG_HISTORY_DAYS = 120
 SIDES = {1: "bull", -1: "bear", 0: "flat"}
 LEVELS = {0: "calm", 1: "elevated", 2: "extreme"}
 
@@ -65,6 +73,7 @@ How to read it
 - consensus.aligned is true when at least four voting layers point one way and none points the other. Anything less is a mixed picture, not a weak signal.
 - Layers have different clocks: COT is published twice a week (normally Wednesday for Monday and Friday for Wednesday), options are as of the last settlement, sentiment, flow and levels are intraday. Every answer gives report_date per layer; a layer with "stale": true is past its valid_until and is not counted. Say how old the data is when you quote it.
 - Options: a price below the gamma flip means dealers are short gamma and moves get amplified; above it they are dampened. Max Pain and the call and put walls are levels of the nearest contract, not targets. iv_percentile and rr_percentile are taken over the sessions in "sessions".
+- For NG levels in MOEX prices use ng_moex. Its conversion spread uses snapshot prices; it is not a live quote or the basis measured at CME Settle.
 
 Limits
 - This is research data, not a trading signal or investment advice. The matrix has a short public history; do not present its hit rate as known.
@@ -87,6 +96,9 @@ TOOLS = (
      "turned over, and the same numbers over the last sessions. No strike-by-strike data.", {"market": MARKET},
      ("market",)),
     ("calendar", "Scheduled events ahead with their time (UTC) and the markets they concern.", {"lang": LANG}, ()),
+    ("ng_moex", "NG calculator snapshot: contract compatibility, CME and MOEX levels, nearest wall distances, "
+     "and Settle basis. Set history_days to include up to 120 calendar days ending on the report date. No live quotes.",
+     {"lang": LANG, "history_days": {"type": "integer", "minimum": 0, "maximum": NG_HISTORY_DAYS, "default": 0}}, ()),
 )
 PROMPT = {
     "name": "market_briefing",
@@ -372,8 +384,193 @@ def calendar(args, read, bucket, now):
             "events": sorted(events, key=lambda item: item["at"])}
 
 
+def _ng_date(value):
+    try:
+        return dt.date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _ng_stamp(value):
+    try:
+        stamp = dt.datetime.fromisoformat(value)
+        return stamp if stamp.tzinfo else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _ng_fresh(day, now):
+    return day is not None and day <= now.date() and (
+        now - dt.datetime.combine(day, dt.time(23, 59, 59), dt.timezone.utc)
+    ) <= dt.timedelta(days=6)
+
+
+def _ng_number(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def _ng_positive(value):
+    return _ng_number(value) and value > 0
+
+
+def _ng_levels(cme, price, spread, moex):
+    rows = []
+
+    def add(name, value, **fields):
+        rows.append({"name": name, "cme": round(value, 3),
+                     "moex": round(value + spread, 3) if spread is not None else None, **fields})
+
+    for kind, label in (("call_walls", "Call wall"), ("put_walls", "Put wall")):
+        walls = [wall for wall in (cme.get(kind) or []) if isinstance(wall, list) and len(wall) == 2
+                 and _ng_positive(wall[0])]
+        for i, (strike, oi) in enumerate(walls, 1):
+            add(f"{label} #{i}" if len(walls) > 1 else label, strike, open_interest=oi)
+    if _ng_positive(cme.get("gamma_flip")):
+        add("Gamma flip", cme["gamma_flip"])
+    if _ng_positive(cme.get("max_pain")):
+        add("Max Pain", cme["max_pain"])
+    if _ng_number(cme.get("em_1s")) and cme["em_1s"] >= 0:
+        add("+1σ", price + cme["em_1s"])
+        add("−1σ", max(0.05, price - cme["em_1s"]))
+    rows.sort(key=lambda row: row["cme"], reverse=True)
+    if spread is None:
+        return rows, None
+
+    def distance(wall):
+        points = round(abs(wall["moex"] - moex["price"]), 3)
+        found = {"name": wall["name"], "moex": wall["moex"], "points": points}
+        if _ng_positive(moex.get("minstep")) and _ng_positive(moex.get("stepprice")):
+            ticks = points / moex["minstep"]
+            found.update(ticks=round(ticks, 2), rub_per_contract=round(ticks * moex["stepprice"], 2))
+        return found
+
+    upper, lower = None, None
+    for wall in rows:
+        if "open_interest" not in wall:
+            continue
+        delta = wall["moex"] - moex["price"]
+        if abs(delta) <= 1e-9:
+            return rows, {"at": distance(wall)}
+        if delta > 0:
+            upper = wall
+        elif lower is None:
+            lower = wall
+    return rows, {side: distance(wall) for side, wall in (("above", upper), ("below", lower)) if wall}
+
+
+def _ng_basis_kind(source, price_time, settle_time):
+    if source != "settle_candle":
+        return "unaligned"
+    close, target = _ng_stamp(price_time), _ng_stamp(settle_time)
+    if close is None or target is None or close > target:
+        return "unknown_candle_time"
+    return "exact" if close == target else "earlier_candle"
+
+
+def _ng_history(read, report):
+    try:
+        raw = json.loads(read(NG_HISTORY) or "")
+    except ValueError:
+        return None
+    if not isinstance(raw, list):
+        return None
+    days = {}
+    for row in raw:
+        if not isinstance(row, dict) or not _ng_number(row.get("basis")):
+            continue
+        day = _ng_date(row.get("date"))
+        if day and day <= report:
+            days[day] = {key: row.get(key) for key in (
+                "date", "cme", "moex", "basis", "source", "price_time", "settle_time", "cme_price", "moex_price"
+            )}
+            days[day]["kind"] = _ng_basis_kind(row.get("source"), row.get("price_time"), row.get("settle_time"))
+    return days
+
+
+def ng_moex(args, read, bucket, now):
+    days = args.get("history_days", 0)
+    if type(days) is not int or not 0 <= days <= NG_HISTORY_DAYS:
+        raise Refused("history_days must be an integer from 0 to 120.")
+    snapshot = matrix.load(read, NG_BRIDGE)
+    report = _ng_date(snapshot.get("report_date")) if snapshot else None
+    if not report:
+        raise Refused(_text({"ru": "Снимок NG ↔ MOEX недоступен.", "en": "The NG/MOEX snapshot is unavailable."}, _lang(args)))
+    cme, moex = (snapshot.get(leg) for leg in ("cme", "moex"))
+    cme = cme if isinstance(cme, dict) else {}
+    moex = moex if isinstance(moex, dict) else {}
+    try:
+        _pair(snapshot)
+        compatible = True
+    except (KeyError, TypeError, ValueError):
+        compatible = False
+    cme_price, moex_price = cme.get("settle"), moex.get("price")
+    quote_day = _ng_date(moex.get("quote_date"))
+    quote_stale = bool(moex.get("cached") or (moex.get("quote_date") and (
+        not _ng_fresh(quote_day, now) or quote_day < report
+    )))
+    reason = ("stale_snapshot" if not _ng_fresh(report, now) else
+              "missing_cme_price" if not _ng_positive(cme_price) else
+              "missing_moex_price" if not _ng_positive(moex_price) else
+              "incompatible_pair" if not compatible else "stale_moex_quote" if quote_stale else None)
+    spread = moex_price - cme_price if reason is None else None
+    expiry = _ng_date(moex.get("last_trade_date"))
+    dte = cme.get("dte")
+    near_roll = bool((expiry and (expiry - now.date()).days <= 5)
+                     or (_ng_number(dte) and dte - (now.date() - report).days <= 5))
+    quote_time = moex.get("price_time")
+    if not quote_time and quote_day and moex.get("quote_time"):
+        quote_time = f"{quote_day}T{moex['quote_time']}+03:00"
+    answer = {
+        "as_of": sub._stamp(now), "report_date": report.isoformat(), "mode": "snapshot",
+        "pair": {"cme": cme.get("symbol"), "moex": moex.get("symbol"), "compatible": compatible,
+                 "near_roll": near_roll, "cme_dte_at_report": dte, "moex_last_trade_date": moex.get("last_trade_date")},
+        "cme_quote": {"price": cme_price, "source": cme.get("price_type"),
+                      "date": report.isoformat()},
+        "moex_quote": {"price": moex_price, "source": moex.get("price_source") or moex.get("price_type"),
+                       "date": moex.get("quote_date"), "time": quote_time, "stale": quote_stale,
+                       "minstep": moex.get("minstep"), "stepprice_rub": moex.get("stepprice")},
+        "conversion_spread_points": round(spread, 3) if spread is not None else None,
+        "conversion_unavailable_reason": reason,
+    }
+    if cme.get("price_type") == "settle":
+        answer["cme_quote"]["time"] = dt.datetime.combine(
+            report, dt.time(14, 30), ZoneInfo("America/New_York")
+        ).isoformat()
+    if _ng_fresh(report, now) and _ng_positive(cme_price):
+        answer["levels"], answer["nearest_walls"] = _ng_levels(cme, cme_price, spread, moex)
+    else:
+        answer.update(levels=[], nearest_walls=None)
+
+    basis = None
+    if compatible and _ng_fresh(report, now) and cme.get("price_type") == "settle" and _ng_positive(cme_price):
+        close, target = moex.get("settle_close_time"), moex.get("settle_time")
+        if (moex.get("settle_source") == "settle_candle" and moex.get("settle_symbol") == moex.get("symbol")
+                and _ng_positive(moex.get("settle_close")) and _ng_stamp(close)):
+            basis = {"points": round(moex["settle_close"] - cme_price, 3), "moex_price": moex["settle_close"],
+                     "moex_symbol": moex["settle_symbol"], "source": moex["settle_source"],
+                     "price_time": close, "settle_time": target, "kind": _ng_basis_kind("settle_candle", close, target)}
+        elif spread is not None:
+            basis = {"points": round(spread, 3), "moex_price": moex_price, "moex_symbol": moex["symbol"],
+                     "source": answer["moex_quote"]["source"], "price_time": quote_time, "kind": "unaligned"}
+    answer["settle_reference"] = basis
+    history = _ng_history(read, report)
+    if days:
+        answer["basis_history"] = None if history is None else [
+            history[day] for day in sorted(history) if (report - day).days < days
+        ]
+    exact = [history[day]["basis"] for day in sorted(history or {}) if day < report
+             and history[day]["kind"] == "exact" and history[day]["cme"] == cme.get("symbol")
+             and history[day]["moex"] == moex.get("symbol")][-20:] if compatible else []
+    median = round(statistics.median(exact), 4) if len(exact) == 20 else None
+    answer["settle_norm"] = {"observations": len(exact), "median_points": median,
+                             "delta_points": round(basis["points"] - median, 4)
+                             if median is not None and basis and basis["kind"] == "exact" else None}
+    return answer
+
+
 RUN = {"market_state": market_state, "market": market, "week_dynamics": week_dynamics,
-       "options_overview": options_overview, "options_market": options_market, "calendar": calendar}
+       "options_overview": options_overview, "options_market": options_market, "calendar": calendar,
+       "ng_moex": ng_moex}
 # Tools that read the subscribers' files.
 PRIVATE = ("options_overview", "options_market")
 
