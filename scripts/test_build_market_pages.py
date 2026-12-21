@@ -96,10 +96,11 @@ class BuildTest(unittest.TestCase):
             self.assertTrue("noindex" not in page, path)
             address = "/" + path[: -len("index.html")]
             self.assertTrue(f'<link href="https://investrolog.pro{address}" rel="canonical"/>' in page, path)
-            # the only script is the inline theme switch of the head
-            # The theme script and the breadcrumb markup, which is data and not code
-            self.assertTrue(page.count("<script") == 2 and "<script src" not in page, path)
+            # The inline theme switch, JSON-LD breadcrumb markup, and the deferred Umami loader
+            self.assertEqual(page.count("<script"), 3, path)
             self.assertEqual(page.count('<script type="application/ld+json">'), 1, path)
+            self.assertEqual(page.count('<script defer src="/js/umami-investrolog.js"></script>'), 1, path)
+            self.assertNotIn("<script src", page, path)
 
     def test_languages(self):
         pages = self.build((1, 1, 1, 1, 0))
