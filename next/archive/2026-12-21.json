@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-21",
-  "captured_at": "2026-12-21T16:25:42Z",
+  "captured_at": "2026-12-21T17:06:00Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -104,7 +104,7 @@
         },
         "flow": {
           "signal": -1,
-          "metric": "×4.6"
+          "metric": "×5.7"
         },
         "levels": {
           "signal": 0,
@@ -150,7 +150,7 @@
         },
         "flow": {
           "signal": 0,
-          "metric": "×7.9"
+          "metric": "×16.2"
         },
         "levels": {
           "signal": -1,
@@ -278,7 +278,7 @@
           "signal": 0
         },
         "flow": {
-          "signal": 0,
+          "signal": 1,
           "metric": "×6.2"
         },
         "levels": {
@@ -298,9 +298,9 @@
         }
       },
       "consensus": {
-        "bull": 2,
+        "bull": 3,
         "bear": 0,
-        "lead": 2,
+        "lead": 3,
         "total": 5,
         "dir": "bull",
         "aligned": false
