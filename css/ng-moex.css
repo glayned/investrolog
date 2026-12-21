@@ -371,11 +371,12 @@
 }
 
 .ngb-conv-arrow {
-    font-family: var(--font-mono);
-    font-size: 1rem;
+    display: block;
+    justify-self: center;
+    width: 1rem;
+    height: 1rem;
     color: var(--text-secondary);
-    padding-bottom: 10px;
-    text-align: center;
+    margin-bottom: 14px;
 }
 
 .ngb-cta {
@@ -472,9 +473,8 @@
         grid-template-columns: 1fr;
     }
     .ngb-conv-arrow {
-        padding: 0;
-        font-size: 0.75rem;
-        line-height: 1;
+        margin-bottom: 0;
+        transform: rotate(90deg);
     }
     .ngb-table th,
     .ngb-table td {
