@@ -470,8 +470,10 @@
         nextSync = Date.now() + SYNC_INTERVAL_MS;
         message.textContent = '';
         updateSyncButton();
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 35000);
         try {
-            const response = await fetch(LIVE_URL, { cache: 'no-store', signal: AbortSignal.timeout(35000) });
+            const response = await fetch(LIVE_URL, { cache: 'no-store', signal: controller.signal });
             if (!response.ok) throw new Error();
             const pair = await response.json();
             if (revision !== priceRevision) return;
@@ -496,6 +498,7 @@
         } catch (_) {
             if (revision === priceRevision) message.textContent = 'Котировки недоступны';
         } finally {
+            clearTimeout(timeout);
             syncing = false;
             updateSyncButton();
             if (Date.now() < nextSync) setTimeout(updateSyncButton, nextSync - Date.now());
