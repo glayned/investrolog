@@ -21,6 +21,7 @@ MONTH_CODES = "FGHJKMNQUVXZ"
 TIMEOUT_SEC = 4
 CACHE_SEC = 15
 MAX_AGE_SEC = 60
+MAX_FUTURE_SEC = 5
 MAX_SKEW_SEC = 30
 TOKEN_FALLBACK_SEC = 600
 
@@ -162,12 +163,12 @@ def _live():
         stamp = quote["quote_time"]
         age = (now - stamp).total_seconds()
         ages.append(age)
-        body[name] = {**quote, "quote_time": stamp.isoformat().replace("+00:00", "Z"), "age_s": round(age, 3)}
+        body[name] = {**quote, "quote_time": stamp.isoformat().replace("+00:00", "Z"), "age_s": round(max(0, age), 3)}
     if reason:
         return {**body, "status": "unavailable", "reason": reason}
     skew = abs((legs["cme"]["quote_time"] - legs["moex"]["quote_time"]).total_seconds())
     body["skew_s"] = round(skew, 3)
-    if any(age < 0 or age > MAX_AGE_SEC for age in ages):
+    if any(age < -MAX_FUTURE_SEC or age > MAX_AGE_SEC for age in ages):
         return {**body, "status": "stale", "reason": "quote_age"}
     if skew > MAX_SKEW_SEC:
         return {**body, "status": "stale", "reason": "quote_skew"}
