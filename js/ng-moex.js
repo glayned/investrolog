@@ -37,6 +37,7 @@
     let moexPx = NaN;
     let spread = NaN;
     let manual = false;
+    let moexFromSnapshot = true;
     let livePair = null;
     let liveBasisValid = false;
     let priceRevision = 0;
@@ -89,6 +90,12 @@
         return Number.isFinite(month) ? `${symbol} (${MONTHS[month % 12]} ${Math.floor(month / 12)})` : symbol || '—';
     }
 
+    function staleMoexQuote() {
+        const leg = base.moex;
+        return Boolean(leg?.cached || (leg?.quote_date
+            && (leg.quote_date < base.report_date || !dateIsFresh(leg.quote_date))));
+    }
+
     function quoteLabel(isMoex) {
         const leg = isMoex ? base.moex : base.cme;
         const price = isMoex ? leg?.price : leg?.settle;
@@ -99,7 +106,7 @@
         if (isMoex && leg.updated_time) time = `обновлено в ${leg.updated_time} МСК`;
         if (isMoex && leg.quote_time) time = `${leg.quote_time} МСК`;
         const type = PRICE_TYPES[leg.price_type];
-        const stale = leg.cached || (date && (date < base.report_date || !dateIsFresh(date)));
+        const stale = isMoex ? staleMoexQuote() : date && !dateIsFresh(date);
         return [
             contractLabel(leg.symbol, isMoex), fmtNum(price), type,
             date ? fmtDate(date) : '', time,
@@ -107,11 +114,16 @@
         ].filter(Boolean).join(' · ');
     }
 
-    function pairingNote() {
+    function pairMatches() {
         const c = monthIndex(base.cme.symbol, false);
         const m = monthIndex(base.moex?.symbol, true);
-        if (!Number.isFinite(c) || !Number.isFinite(m)) return '';
-        return c === m + 1
+        return Number.isFinite(c) && Number.isFinite(m) ? c === m + 1 : null;
+    }
+
+    function pairingNote() {
+        const matches = pairMatches();
+        if (matches === null) return '';
+        return matches
             ? `${base.moex.symbol} ↔ ${base.cme.symbol}: месяц поставки NYMEX следует за месяцем исполнения MOEX.`
             : `Внимание: ${base.moex.symbol} и ${base.cme.symbol} не образуют обычную пару сроков. Спред включает разницу между месяцами.`;
     }
@@ -246,10 +258,12 @@
                     ? 'тика' : 'тиков';
             return `${fmtNum(ticks, whole ? 0 : 2)} ${tickWord} · ${fmtNum(ticks * stepprice, 2)} ₽/контр.`;
         };
-        const distances = walls.length && Number.isFinite(current)
+        const onWall = walls.find(row => Math.abs(delta(row)) <= 1e-9);
+        const distances = onWall ? [[onWall.name, 'Цена на стене']]
+            : walls.length && Number.isFinite(current)
             ? [['Выше', distance(above)], ['Ниже', distance(below)]]
             : [];
-        return { isNearest, distances, above, below };
+        return { isNearest, distances, above, below, onWall };
     }
 
     function priceDistance(row) {
@@ -312,10 +326,12 @@
         const mIn = $('ngbConvMoex');
         if (converterSource === 'moex') {
             const v = parseNum(mIn.value);
-            cIn.value = v > 0 && Number.isFinite(v - spread) ? (v - spread).toFixed(3) : '';
+            const result = v - spread;
+            cIn.value = v > 0 && result > 0 && Number.isFinite(result) ? result.toFixed(3) : '';
         } else {
             const v = parseNum(cIn.value);
-            mIn.value = v > 0 && Number.isFinite(v + spread) ? (v + spread).toFixed(3) : '';
+            const result = v + spread;
+            mIn.value = v > 0 && result > 0 && Number.isFinite(result) ? result.toFixed(3) : '';
         }
     }
 
@@ -448,7 +464,7 @@
     }
 
     function updateCardControls() {
-        const disabled = savingCard || !isFresh || !Number.isFinite(spread) || !(moexPx > 0);
+        const disabled = savingCard || !isFresh || !Number.isFinite(spread) || !(cmePx > 0) || !(moexPx > 0);
         $('ngbCardFormat').disabled = disabled;
         $('ngbSaveCard').disabled = disabled;
     }
@@ -461,15 +477,16 @@
         updateCardControls();
         try {
             const rows = buildRows();
-            const { distances, above, below, isNearest } = nearestWalls(rows);
+            const { distances, above, below, onWall, isNearest } = nearestWalls(rows);
             const quoteDate = base.moex?.quote_date;
             const quoteTime = base.moex?.quote_time;
             const liveTime = livePair && new Date(livePair.moex.quote_time);
             const derivedMoex = manual && !priceInputs.includes('ngbMoex');
+            const stale = moexFromSnapshot && staleMoexQuote();
             const stamp = liveTime
                 ? `MOEX Last: ${liveTime.toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' })} · ${moscowClock.format(liveTime)} МСК`
                 : derivedMoex ? 'Расчёт: спред изменён вручную'
-                    : manual ? 'Цена и спред: ручной ввод'
+                    : manual && !stale ? 'Цена и спред: ручной ввод'
                     : ['Котировки по снимку', quoteDate && fmtDate(quoteDate), quoteTime && `${quoteTime} МСК`]
                         .filter(Boolean).join(' · ');
             await NgMoexCard.save($('ngbCardFormat').value, {
@@ -478,8 +495,9 @@
                 moex: base.moex?.symbol || 'MOEX',
                 price: fmtNum(moexPx),
                 spread: fmtSigned(spread),
-                priceLabel: liveTime ? 'MOEX · Last' : derivedMoex ? 'MOEX · расчёт'
+                priceLabel: stale ? 'MOEX · устаревшая' : liveTime ? 'MOEX · Last' : derivedMoex ? 'MOEX · расчёт'
                     : manual ? 'MOEX · вручную' : 'MOEX · снимок',
+                pairWarning: pairMatches() === false,
                 stamp,
                 rows: rows.map(row => ({
                     name: row.name,
@@ -490,7 +508,9 @@
                     current: row.kind === 'current',
                     nearest: isNearest(row) || row === above || row === below
                 })),
-                walls: distances.map(([label, value], i) => ({ label, value, name: (i ? below : above)?.name }))
+                walls: distances.map(([label, value], i) => ({
+                    label, value, name: (onWall || (i ? below : above))?.name, onWall: Boolean(onWall)
+                }))
             });
         } catch (_) {
             status.textContent = 'Не удалось сохранить карточку.';
@@ -521,6 +541,7 @@
         liveBasisValid = false;
         $('ngbSyncStatus').textContent = '';
         manual = false;
+        moexFromSnapshot = true;
         cmePx = isFresh && base.cme.settle > 0 ? base.cme.settle : NaN;
         moexPx = isFresh && base.moex?.price > 0 ? base.moex.price : NaN;
         spread = moexPx - cmePx;
@@ -552,9 +573,11 @@
                 if (!priceInputs.includes(key)) values[key] = NaN;
             }
         }
-        cmePx = values.ngbCme;
-        moexPx = values.ngbMoex;
-        spread = values.ngbSpread;
+        if (id === 'ngbMoex' || !priceInputs.includes('ngbMoex')) moexFromSnapshot = false;
+        cmePx = values.ngbCme > 0 && Number.isFinite(values.ngbCme) ? values.ngbCme : NaN;
+        moexPx = values.ngbMoex > 0 && Number.isFinite(values.ngbMoex) ? values.ngbMoex : NaN;
+        spread = (Number.isFinite(values.ngbCme) && !Number.isFinite(cmePx))
+            || (Number.isFinite(values.ngbMoex) && !Number.isFinite(moexPx)) ? NaN : values.ngbSpread;
         renderAll(skipId);
     }
 
@@ -589,6 +612,8 @@
                     || (pair?.status === 'ok' &&
                         (pair.cme?.symbol !== base.cme.symbol || pair.moex?.symbol !== base.moex?.symbol))) {
                 message.textContent = 'Пара не совпала';
+            } else if (pair?.status === 'stale' && pair.reason === 'quote_skew') {
+                message.textContent = 'Котировки бирж разошлись по времени';
             } else if (pair?.status === 'stale') {
                 const ages = [pair.cme?.age_s, pair.moex?.age_s].filter(age => Number.isFinite(age) && age >= 0);
                 message.textContent = ages.length
@@ -602,6 +627,7 @@
                 livePair = pair;
                 liveBasisValid = true;
                 manual = false;
+                moexFromSnapshot = false;
                 cmePx = pair.cme.last;
                 moexPx = pair.moex.last;
                 spread = pair.spread;

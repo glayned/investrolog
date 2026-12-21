@@ -128,8 +128,10 @@ def checks(name, function_id, ask=call):
     url = f"{INVOKE_URL}/{function_id}"
     if name == "ng-live":
         status, found = ask(url)
-        return [("ng-live returns a quote status", status == 200
-                 and found.get("status") in ("ok", "stale", "unavailable"))]
+        valid = isinstance(found, dict) and (found.get("status") == "ok" or (
+            found.get("status") == "stale" and found.get("reason") in ("quote_age", "quote_skew")
+        ))
+        return [("ng-live returns quotes or a known stale status", status == 200 and valid)]
     status, found = ask(f"{url}?action=session", body={"session": "none"})
     done = [("session without a sign-in is refused", status == 200 and found.get("result") == "expired")]
     if name == "matrix-subscribe":
