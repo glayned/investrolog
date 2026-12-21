@@ -1,0 +1,79 @@
+name: Post the NG levels card
+
+on:
+  workflow_run:
+    workflows: ["Update options layers"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check permissions and render a preview, or publish to Telegram
+        type: choice
+        options: [check, post]
+        default: check
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ng-card-publication
+  cancel-in-progress: false
+
+jobs:
+  card:
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check whether the bot is configured
+        id: bot
+        env:
+          NG_CARD_BOT_TOKEN: ${{ secrets.NG_CARD_BOT_TOKEN }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -z "$NG_CARD_BOT_TOKEN" ]; then
+            if [ "$EVENT" = workflow_run ]; then
+              echo "::notice::NG_CARD_BOT_TOKEN is not configured; skipping the NG card"
+              exit 0
+            fi
+            echo "::error::Missing required repository secret NG_CARD_BOT_TOKEN"
+            exit 1
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.bot.outputs.configured == 'true'
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: ${{ github.event_name == 'workflow_run' || inputs.mode == 'post' }}
+
+      - name: Install Playwright
+        if: steps.bot.outputs.configured == 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ng-card-venv"
+          "$RUNNER_TEMP/ng-card-venv/bin/python" -m pip install 'playwright==1.66.1'
+
+      - name: Verify or publish the card
+        if: steps.bot.outputs.configured == 'true'
+        env:
+          NG_CARD_BOT_TOKEN: ${{ secrets.NG_CARD_BOT_TOKEN }}
+          MODE: ${{ github.event_name == 'workflow_run' && 'post' || inputs.mode || 'check' }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          "$RUNNER_TEMP/ng-card-venv/bin/python" scripts/ng_card_autopost.py "$MODE" --output "$RUNNER_TEMP/ng-card.png"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'check'
+        with:
+          name: ng-card-preview
+          path: ${{ runner.temp }}/ng-card.png
+          if-no-files-found: error
