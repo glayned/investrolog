@@ -213,7 +213,7 @@ class NgCalculatorTest(unittest.TestCase):
                     calls++;
                     return new Promise((resolve, reject) => {
                         options.signal.addEventListener('abort', () => reject(new Error('aborted')));
-                        pending = body => resolve({ ok: true, json: async () => body });
+                        pending = (body, status = 200) => resolve({ ok: status === 200, status, json: async () => body });
                     });
                 },
                 setTimeout(fn, delay) {
@@ -299,6 +299,7 @@ class NgCalculatorTest(unittest.TestCase):
                 await load;
                 assert.ok(![...timers.values()].includes(35000));
                 assert.deepEqual(prices(), ['3.492', '3.502', '+0.010']);
+                assert.equal(status(), 'Проверено 18:07:10');
                 assert.deepEqual(basis(), ['+0,011', '+0,010', '−0,001']);
                 assert.equal(element('ngbBasisTime').textContent, '21.12 · 18:07:09 МСК');
                 assert.match(element('ngbBasisStatus').textContent, /меньше, чем в снимке/);
@@ -324,13 +325,25 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.equal(liveCard.walls[0].value, '8 тиков · 66,76 ₽/контр.');
                 await button().handlers.click();
                 assert.equal(calls, 1);
-                const resync = async response => {
+                const resync = async (response, httpStatus) => {
                     await tick();
                     const request = button().handlers.click();
-                    pending(response);
+                    pending(response, httpStatus);
                     await request;
                 };
-                await resync({ status: 'stale' });
+                await resync(pair);
+                assert.equal(status(), 'Проверено 18:07:20 · цены не изменились');
+                assert.deepEqual(basis(), ['+0,011', '+0,010', '−0,001']);
+                await resync({
+                    status: 'stale', reason: 'quote_age',
+                    cme: { ...pair.cme, age_s: 78.3 }, moex: { ...pair.moex, age_s: 62.5 }
+                });
+                assert.equal(status(), 'Котировка устарела: последняя сделка 78 с назад');
+                noLiveBasis();
+                assert.deepEqual(prices(), ['3.492', '3.502', '+0.010']);
+                await resync(pair);
+                await resync(null, 429);
+                assert.equal(status(), 'Котировки недоступны');
                 noLiveBasis();
                 assert.deepEqual(prices(), ['3.492', '3.502', '+0.010']);
                 await resync(pair);
