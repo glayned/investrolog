@@ -102,24 +102,21 @@
 }
 
 .ngb-mode > *,
+.ngb-reset,
 .ngb-sync,
 .ngb-sync-status,
 .ngb-quote-time {
     white-space: nowrap;
 }
 
-.ngb-sync-row:not([hidden]) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    margin-bottom: 12px;
-}
-
 .ngb-sync-status,
 .ngb-quote-time {
     color: var(--text-secondary);
     font: 0.74rem/1.5 var(--font-mono);
+}
+
+.ngb-sync-status:not(:empty) {
+    margin: 0 0 8px;
 }
 
 .ngb-quote-time:not([hidden]) {
@@ -190,6 +187,12 @@
 .ngb-card-hint {
     font-size: 0.8rem;
     color: var(--text-secondary);
+}
+
+.ngb-card-head.ngb-conv-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
 }
 
 .ngb-controls {
@@ -307,6 +310,26 @@
     font-weight: 500;
 }
 
+.ngb-row-nearest td:first-child {
+    box-shadow: inset 2px 0 var(--signal-accent);
+    color: var(--signal-accent);
+}
+
+.ngb-nearest:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.ngb-nearest span {
+    white-space: nowrap;
+}
+
 .ngb-label {
     display: flex;
     flex-wrap: wrap;
@@ -404,6 +427,23 @@
 }
 
 @media (max-width: 680px) {
+    .ngb-prices-head .ngb-price-actions {
+        gap: 6px;
+    }
+    .ngb-price-actions button {
+        padding-inline: 6px;
+        font-size: 0.7rem;
+    }
+    .ngb-nudges {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .ngb-nudges > span {
+        grid-column: 1 / -1;
+    }
+    .ngb-nudge {
+        padding-inline: 0;
+    }
     .ngb-mode {
         font-size: 0.65rem;
     }
@@ -428,6 +468,9 @@
         padding: 8px 4px;
         font-size: 0.8rem;
     }
+    .ngb-table th.num {
+        font-size: 0.68rem;
+    }
     .ngb-label {
         gap: 2px 8px;
     }
@@ -442,6 +485,14 @@
     display: flex;
     align-items: center;
     gap: 12px;
+}
+
+.ngb-price-actions {
+    margin-left: auto;
+}
+
+.ngb-price-actions > span:not([hidden]) {
+    display: flex;
 }
 
 .ngb-copy {
