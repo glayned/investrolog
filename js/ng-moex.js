@@ -149,6 +149,7 @@
             rows.push({
                 name: 'Верхняя граница +1σ',
                 tag: Number.isFinite(c.dte) ? `до экспирации (${c.dte} DTE)` : '',
+                shortTag: Number.isFinite(c.dte) ? `${c.dte} DTE` : '',
                 cme: cmePx + c.em_1s,
                 kind: 'em'
             });
@@ -158,6 +159,7 @@
             rows.push({
                 name: 'Gamma flip',
                 tag: 'баланс дилерской гаммы',
+                shortTag: 'баланс гаммы',
                 cme: Number(c.gamma_flip),
                 kind: 'flip'
             });
@@ -185,6 +187,7 @@
             rows.push({
                 name: 'Нижняя граница −1σ',
                 tag: Number.isFinite(c.dte) ? `до экспирации (${c.dte} DTE)` : '',
+                shortTag: Number.isFinite(c.dte) ? `${c.dte} DTE` : '',
                 cme: Math.max(0.05, cmePx - c.em_1s),
                 kind: 'em'
             });
@@ -263,10 +266,11 @@
         tbody.innerHTML = rows.map(r => {
             const trClass = r.kind === 'spot' || r.kind === 'current' ? ' class="ngb-row-spot"'
                 : isNearest(r) ? ' class="ngb-row-nearest"' : '';
-            const detail = r.kind === 'flip' || r.kind === 'em' ? ' ngb-level-detail' : '';
+            const detail = r.shortTag ? ' ngb-level-detail' : '';
             const tagHtml = r.tag ? `<span class="ngb-tag${detail}">${r.tag}</span>` : '';
+            const shortTagHtml = r.shortTag ? `<span class="ngb-tag ngb-level-short">${r.shortTag}</span>` : '';
             return `<tr${trClass}>
-                <td><div class="ngb-label"><span>${r.name}</span>${tagHtml}</div></td>
+                <td><div class="ngb-label"><span>${r.name}</span>${tagHtml}${shortTagHtml}</div></td>
                 <td class="num">${fmtNum(r.cme, 3)}</td>
                 <td class="num ngb-moex-val">${fmtNum(r.moex, 3)}</td>
                 <td class="num ngb-dist">${priceDistance(r)}</td>
@@ -291,8 +295,10 @@
         $('ngbSpreadHint').textContent = Number.isFinite(spread)
             ? 'Уровни MOEX рассчитаны прибавлением спреда к уровням CME.'
             : 'Нет спреда: введите обе цены или задайте спред вручную.';
-        $('ngbThCme').textContent = isFresh ? `CME (${c.symbol})` : 'CME';
-        $('ngbThMoex').textContent = isFresh && m.symbol ? `MOEX (${m.symbol})` : 'MOEX';
+        for (const [id, symbol] of [['ngbThCme', c.symbol], ['ngbThMoex', m.symbol]]) {
+            $(id).hidden = !isFresh || !symbol;
+            $(id + 'Symbol').textContent = isFresh && symbol ? symbol : '';
+        }
         $('ngbLevelsSource').hidden = !isFresh;
         $('ngbLevelsSource').textContent = c.price_type === 'settle' ? 'По дневному сеттлу CME' : 'Дневные уровни CME';
     }

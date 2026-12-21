@@ -229,10 +229,15 @@ class NgCalculatorTest(unittest.TestCase):
                 const distances = () => element('ngbNearest').innerHTML;
                 assert.match(rows(), /Цена сейчас<\/span><span class="ngb-tag">База расчёта/);
                 assert.equal(element('ngbLevelsSource').textContent, 'Дневные уровни CME');
-                assert.equal(element('ngbThCme').textContent, 'CME (NGF27)');
-                assert.equal(element('ngbThMoex').textContent, 'MOEX (NGZ6)');
+                assert.equal(element('ngbThCme').hidden, false);
+                assert.equal(element('ngbThCmeSymbol').textContent, 'NGF27');
+                assert.equal(element('ngbThMoex').hidden, false);
+                assert.equal(element('ngbThMoexSymbol').textContent, 'NGZ6');
                 assert.match(rows(), /Gamma flip[^<]*<\/span><span[^>]*>баланс дилерской гаммы/);
                 assert.match(rows(), /Верхняя граница \+1σ[^<]*<\/span><span[^>]*>до экспирации \(10 DTE\)/);
+                assert.match(rows(), /баланс дилерской гаммы<\/span><span class="ngb-tag ngb-level-short">баланс гаммы/);
+                assert.match(rows(), /Верхняя граница \+1σ[^<]*<\/span><span[^>]*>до экспирации \(10 DTE\)<\/span><span class="ngb-tag ngb-level-short">10 DTE/);
+                assert.match(rows(), /Нижняя граница −1σ[^<]*<\/span><span[^>]*>до экспирации \(10 DTE\)<\/span><span class="ngb-tag ngb-level-short">10 DTE/);
                 assert.match(rows(), /Цена сейчас[^]*3,582[^]*Put wall #1/);
                 assert.equal((rows().match(/База расчёта/g) || []).length, 1);
                 assert.match(distances(), /Выше: <strong>—/);
