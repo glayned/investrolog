@@ -173,6 +173,31 @@ creating a version if the current version has no `FINAM_API_TOKEN` environment v
 Check for `status: ok` during an overlapping trading session
 before wiring the frontend. No timer is needed.
 
+### NG levels card in Telegram
+
+`post-ng-card.yml` publishes the calculator's vertical PNG to `@investrolog` after a successful
+main-branch **Update options layers** run, only for a fresh report newer than the last post.
+The card uses the calculator in snapshot mode, not live quotes. Add a dedicated Telegram bot as
+an administrator in the channel with **Post messages** only; it does not need edit, delete,
+invite, or administrator-management permissions. Put its token in **Settings → Secrets and
+variables → Actions → New repository secret** as `NG_CARD_BOT_TOKEN`. Do not share the token in chat.
+Automatic runs skip when the secret is absent.
+
+In Actions → **Post the NG levels card** → **Run workflow** on `main`, use **check** first
+(the default): it verifies the bot identity and channel permission, then uploads the
+`ng-card-preview` artifact without posting. **post** uses the same freshness and dedupe
+checks as an automatic run and can publish to the channel. A local preview without a token:
+`python3 scripts/ng_card_autopost.py render --output /path/to/ng-card.png`
+(requires Playwright and Chrome or Chromium on PATH).
+
+The workflow commits the last `report_date` and Telegram `message_id` to
+`.github/ng_card_post_state.json`; the workflow token needs permission to push that file
+to `main`, like the layer updates. A pending date is committed before sending to prevent
+duplicates if delivery succeeds but the run stops before saving the ID. If a run reports
+an unresolved publication, check the channel before changing the state: record the confirmed
+date and message ID and remove the pending date, or remove only the pending date if you
+have confirmed no post was sent. Do not blindly retry an ambiguous send.
+
 `/terminal/options/?m=<TICKER>` (`js/terminal-options.js`) is the subscribers' options page of a market; the
 markets are listed in `build_terminal_options.TICKERS`, `terminal_function.OPTIONS_MARKETS` and `MARKETS` of the
 script. A scale under the cards puts the levels of both contracts (expected range, gamma flip, Max Pain,

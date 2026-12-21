@@ -1,0 +1,61 @@
+import datetime as dt
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import call, patch
+
+import ng_card_autopost as card
+
+
+class NgCardAutopostTest(unittest.TestCase):
+    snapshot = {"report_date": "2026-12-18", "cme": {"symbol": "NGF27"}, "moex": {"symbol": "NGZ6"}}
+    day = dt.date(2026, 12, 18)
+    fresh = dt.datetime(2026, 12, 21, 5, tzinfo=dt.timezone.utc)
+
+    def test_only_fresh_newer_reports_are_posted(self):
+        self.assertTrue(card.should_post(self.day, {}, self.fresh))
+        self.assertTrue(card.should_post(self.day, {"report_date": "2026-12-17"}, self.fresh))
+        self.assertFalse(card.should_post(self.day, {"report_date": "2026-12-18"}, self.fresh))
+        self.assertFalse(card.should_post(self.day, {"report_date": "2026-12-19"}, self.fresh))
+        self.assertFalse(card.should_post(dt.date(2026, 12, 22), {}, self.fresh))
+        limit = dt.datetime(2026, 12, 24, 23, 59, 59, tzinfo=dt.timezone.utc)
+        self.assertTrue(card.should_post(self.day, {}, limit))
+        self.assertFalse(card.should_post(self.day, {}, limit + dt.timedelta(milliseconds=1)))
+
+    def test_caption_uses_report_date_and_pair(self):
+        self.assertEqual(card.caption(self.snapshot), (
+            "NG ↔ MOEX · уровни на 18.12.2026\n"
+            "NGF27 ↔ NGZ6\n"
+            "Калькулятор: https://investrolog.pro/ng-moex/"
+            "?utm_source=telegram&utm_medium=channel&utm_campaign=ng_card"
+        ))
+
+    def test_check_requires_publish_permission_and_does_not_send(self):
+        bot = {"id": 123, "username": "test_bot"}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ng_bridge.json"
+            path.write_text(json.dumps(self.snapshot), encoding="utf-8")
+            with patch.object(card, "SNAPSHOT", path), patch.object(card, "is_fresh", return_value=True), \
+                    patch("sys.argv", ["ng_card_autopost.py", "check"]), \
+                    patch.dict(card.os.environ, {card.TOKEN_NAME: "test-token"}), \
+                    patch.object(card, "render") as render, patch.object(card, "telegram") as telegram:
+                telegram.side_effect = [bot, {"status": "administrator", "can_post_messages": True}]
+                card.main()
+                self.assertEqual(telegram.call_args_list, [
+                    call("test-token", "getMe"),
+                    call("test-token", "getChatMember", {"chat_id": "@investrolog", "user_id": 123}),
+                ])
+                render.assert_called_once_with(self.snapshot, Path("ng-card.png"))
+        with patch.object(card, "telegram", side_effect=[bot, {"status": "administrator"}]):
+            with self.assertRaisesRegex(RuntimeError, "Post messages"):
+                card.check_bot("test-token")
+
+    def test_manual_check_requires_secret(self):
+        with patch("sys.argv", ["ng_card_autopost.py", "check"]), patch.dict(card.os.environ, {}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "NG_CARD_BOT_TOKEN"):
+                card.main()
+
+
+if __name__ == "__main__":
+    unittest.main()
