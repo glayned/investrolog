@@ -63,10 +63,12 @@ const NgMoexCard = (() => {
         const rowH = Math.min(wide ? 42 : 70, (wide ? 352 : 570) / Math.max(data.rows.length, 1));
         const tableH = headH + data.rows.length * rowH;
         const inset = wide ? 15 : 22;
+        const [cmeX, deltaX, moexX] = [x + tableW * (wide ? .62 : .55), x + tableW * .80, x + tableW - inset];
         panel(x, tableY, tableW, tableH);
         text('УРОВЕНЬ', x + inset, tableY + headH / 2, { size: wide ? 14 : 18, color: muted });
-        text(`MOEX · ${data.moex}`, x + tableW - inset, tableY + headH / 2,
-            { size: wide ? 14 : 18, color: muted, align: 'right' });
+        for (const [title, col] of [[`CME · ${data.cme}`, cmeX], ['Δ к цене, п.', deltaX], [`MOEX · ${data.moex}`, moexX]]) {
+            text(title, col, tableY + headH / 2, { size: wide ? 14 : 18, color: muted, align: 'right' });
+        }
         data.rows.forEach((row, i) => {
             const top = tableY + headH + i * rowH;
             const center = top + rowH / 2;
@@ -80,16 +82,18 @@ const NgMoexCard = (() => {
                 { size, family: sans, color: row.current ? gold : white });
             if (row.tag) text(row.tag, x + inset + labelWidth + 14, center,
                 { size: Math.min(wide ? 14 : 17, size), color: muted });
-            text(row.price, x + tableW - inset, center, {
-                size: Math.min(wide ? 21 : 26, rowH * .65), weight: 500, align: 'right',
-                color: row.current ? gold : row.nearest ? highlight : white
-            });
+            for (const [value, col] of [[row.cmePrice, cmeX], [row.delta, deltaX], [row.price, moexX]]) {
+                text(value, col, center, {
+                    size: Math.min(wide ? 21 : 26, rowH * .65), weight: 500, align: 'right',
+                    color: row.current && col === moexX ? gold : row.nearest ? highlight : col === moexX ? white : muted
+                });
+            }
         });
 
         const wallsY = wide ? marketY + marketH + 24 : tableY + tableH + 22;
         const wallsH = wide ? 152 : 121;
         panel(marketX, wallsY, marketWidth, wallsH);
-        text('ДО БЛИЖАЙШИХ СТЕН', marketX + inset, wallsY + 23,
+        text('БЛИЖАЙШИЕ СТЕНЫ', marketX + inset, wallsY + 23,
             { size: wide ? 14 : 18, color: gold });
         const wallWidth = wide ? marketWidth : marketWidth / 2;
         const sides = data.walls.length ? data.walls : [{ label: 'Нет данных', value: '—' }];

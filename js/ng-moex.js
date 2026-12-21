@@ -485,6 +485,8 @@
                     name: row.name,
                     tag: row.kind === 'current' ? '' : row.tag,
                     price: fmtNum(row.moex),
+                    cmePrice: fmtNum(row.cme),
+                    delta: row.kind === 'current' ? '—' : fmtSigned(Number((row.moex - moexPx).toFixed(3))),
                     current: row.kind === 'current',
                     nearest: isNearest(row) || row === above || row === below
                 })),
