@@ -2,6 +2,8 @@
     'use strict';
 
     const DATA_URL = '/next/layers/ng_bridge.json';
+    const LIVE_URL = '';
+    const SYNC_INTERVAL_MS = 10000;
     const MAX_AGE_MS = 6 * 86400 * 1000;
     const DAY_MS = 86400 * 1000;
     const MONTH_CODES = 'FGHJKMNQUVXZ';
@@ -34,6 +36,10 @@
     let moexPx = NaN;
     let spread = NaN;
     let manual = false;
+    let livePair = null;
+    let priceRevision = 0;
+    let syncing = false;
+    let nextSync = 0;
     let priceInputs = [];
     let converterSource = 'cme';
 
@@ -215,7 +221,11 @@
         const m = base.moex || {};
         $('ngbMetaCme').textContent = quoteLabel(false);
         $('ngbMetaMoex').textContent = quoteLabel(true);
-        $('ngbMode').textContent = manual ? 'Ручной расчёт' : 'Расчёт по снимку';
+        $('ngbMode').textContent = livePair ? liveModeLabel() : manual ? 'Ручной расчёт' : 'Расчёт по снимку';
+        for (const [id, leg] of [['ngbCmeLiveTime', livePair?.cme], ['ngbMoexLiveTime', livePair?.moex]]) {
+            $(id).hidden = !leg;
+            $(id).textContent = leg ? liveTimeLabel(leg) : '';
+        }
         $('ngbMetaSpread').textContent = Number.isFinite(spread) ? fmtSigned(spread, 3) : 'нет данных';
         $('ngbMetaDate').textContent = base.report_date
             ? fmtDate(base.report_date) + (isFresh ? '' : ' · устарел') : 'недоступен';
@@ -241,6 +251,19 @@
 
     let copyTimer = null;
 
+    const moscowClock = new Intl.DateTimeFormat('ru-RU', {
+        timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    });
+
+    function liveModeLabel() {
+        const time = Math.max(Date.parse(livePair.cme.quote_time), Date.parse(livePair.moex.quote_time));
+        return `Последние сделки · ${moscowClock.format(time)} МСК`;
+    }
+
+    function liveTimeLabel(leg) {
+        return `${moscowClock.format(Date.parse(leg.quote_time))} МСК · ${Math.round(leg.age_s)} с при загрузке`;
+    }
+
     function buildCopyText() {
         if (!isFresh || !Number.isFinite(spread)) return '';
         const c = base.cme;
@@ -255,9 +278,13 @@
         const mode = manual
             ? `Ручной спред · расчёт ${fmtDate(new Date().toISOString())} UTC`
             : 'Спред по снимку';
+        const prices = livePair
+            ? [['CME', livePair.cme], ['MOEX', livePair.moex]].map(([name, leg]) =>
+                `${name} ${leg.symbol}: ${fmtNum(leg.last)} · ${liveTimeLabel(leg)}`)
+            : [`Снимок CME: ${quoteLabel(false)}`, `Снимок MOEX: ${quoteLabel(true)}`];
         return [
-            header, `${mode} · опционные уровни на ${fmtDate(base.report_date)}`,
-            `Снимок CME: ${quoteLabel(false)}`, `Снимок MOEX: ${quoteLabel(true)}`,
+            header, `${livePair ? liveModeLabel() : mode} · опционные уровни на ${fmtDate(base.report_date)}`,
+            ...prices,
             ...lines, 'Калькулятор: https://investrolog.pro/ng-moex/'
         ].join('\n');
     }
@@ -309,6 +336,9 @@
     }
 
     function resetToSnapshot() {
+        priceRevision++;
+        livePair = null;
+        $('ngbSyncStatus').textContent = '';
         manual = false;
         cmePx = isFresh && base.cme.settle > 0 ? base.cme.settle : NaN;
         moexPx = isFresh && base.moex?.price > 0 ? base.moex.price : NaN;
@@ -321,6 +351,9 @@
     }
 
     function editPrice(id, value, skipId) {
+        priceRevision++;
+        livePair = null;
+        $('ngbSyncStatus').textContent = '';
         const values = { ngbCme: cmePx, ngbMoex: moexPx, ngbSpread: spread };
         const valid = Number.isFinite(value) && (id === 'ngbSpread' || value > 0);
         priceInputs = priceInputs.filter(key => key !== id);
@@ -343,7 +376,62 @@
         renderAll(skipId);
     }
 
+    function updateSyncButton() {
+        const button = $('ngbSync');
+        button.disabled = !base.report_date || syncing || Date.now() < nextSync;
+        button.textContent = syncing ? 'Синхронизация…' : 'Синхронизировать';
+    }
+
+    function validLiveLeg(leg) {
+        return Number.isFinite(leg?.last) && leg.last > 0 && Number.isFinite(Date.parse(leg.quote_time))
+            && Number.isFinite(leg.age_s) && leg.age_s >= 0;
+    }
+
+    async function syncLive() {
+        if (!LIVE_URL || $('ngbSync').disabled || syncing || Date.now() < nextSync) return;
+        const revision = priceRevision;
+        const message = $('ngbSyncStatus');
+        syncing = true;
+        nextSync = Date.now() + SYNC_INTERVAL_MS;
+        message.textContent = '';
+        updateSyncButton();
+        try {
+            const response = await fetch(LIVE_URL, { cache: 'no-store', signal: AbortSignal.timeout(35000) });
+            if (!response.ok) throw new Error();
+            const pair = await response.json();
+            if (revision !== priceRevision) return;
+            if (pair?.reason === 'symbol_mismatch' || pair?.reason === 'invalid_snapshot_pair'
+                    || (pair?.status === 'ok' &&
+                        (pair.cme?.symbol !== base.cme.symbol || pair.moex?.symbol !== base.moex?.symbol))) {
+                message.textContent = 'Пара не совпала';
+            } else if (pair?.status === 'stale') {
+                message.textContent = 'Котировка устарела';
+            } else if (pair?.status !== 'ok' || !validLiveLeg(pair.cme) || !validLiveLeg(pair.moex)
+                    || !Number.isFinite(pair.spread)) {
+                message.textContent = 'Котировки недоступны';
+            } else {
+                livePair = pair;
+                manual = false;
+                cmePx = pair.cme.last;
+                moexPx = pair.moex.last;
+                spread = pair.spread;
+                priceInputs = ['ngbMoex', 'ngbCme'];
+                renderAll(null);
+            }
+        } catch (_) {
+            if (revision === priceRevision) message.textContent = 'Котировки недоступны';
+        } finally {
+            syncing = false;
+            updateSyncButton();
+            if (Date.now() < nextSync) setTimeout(updateSyncButton, nextSync - Date.now());
+        }
+    }
+
     function bindEvents() {
+        if (LIVE_URL) {
+            $('ngbSyncRow').hidden = false;
+            $('ngbSync').addEventListener('click', syncLive);
+        }
         for (const id of ['ngbCme', 'ngbMoex', 'ngbSpread']) {
             $(id).addEventListener('input', e => editPrice(id, parseNum(e.target.value), id));
         }
@@ -384,6 +472,7 @@
                 isFresh = dateIsFresh(base.report_date);
                 if (manual) renderAll(null);
                 else resetToSnapshot();
+                if (LIVE_URL) updateSyncButton();
             }
         } catch (_) {
             // Leave manual converter active with an explicit unavailable notice.
