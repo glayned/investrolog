@@ -172,12 +172,16 @@
 }
 
 .tm .tm-mail .subscribe-row {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: stretch;
 }
 
+.tm .tm-mail .subscribe-input {
+    flex-basis: min(10rem, 100%);
+}
+
 .tm .tm-mail .subscribe-row .btn {
-    flex: none;
+    flex: 1 0 auto;
     margin: 0;
 }
 
