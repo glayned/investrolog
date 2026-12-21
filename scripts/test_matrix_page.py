@@ -125,6 +125,14 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.deepEqual(values(), ['3.500', '3.511', '0.011']);
                 input('ngbMoex', '');
                 assert.deepEqual(values(), ['', '', '+0.011']);
+                element('ngbReset').handlers.click();
+                input('ngbCme', '3.500');
+                input('ngbSpread', '0.011');
+                assert.deepEqual(values(), ['3.500', '3.511', '0.011']);
+                input('ngbMoex', '');
+                assert.deepEqual(values(), ['3.500', '', '+0.011']);
+                input('ngbSpread', '0.012');
+                assert.deepEqual(values(), ['3.500', '3.512', '0.012']);
             })().catch(error => { console.error(error); process.exitCode = 1; });
         """
         result = subprocess.run(["node", "-e", script, str(ROOT / "js" / "ng-moex.js")],

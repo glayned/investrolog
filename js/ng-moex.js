@@ -323,17 +323,23 @@
     function editPrice(id, value, skipId) {
         const values = { ngbCme: cmePx, ngbMoex: moexPx, ngbSpread: spread };
         const valid = Number.isFinite(value) && (id === 'ngbSpread' || value > 0);
-        values[id] = valid ? value : NaN;
-        const other = priceInputs.filter(key => key !== id).at(-1);
-        priceInputs = [other, valid ? id : null].filter(Boolean);
+        priceInputs = priceInputs.filter(key => key !== id);
         manual = true;
 
+        if (valid) {
+            priceInputs = [...priceInputs.slice(-1), id];
+            values[id] = value;
+            if (!priceInputs.includes('ngbCme')) values.ngbCme = values.ngbMoex - values.ngbSpread;
+            if (!priceInputs.includes('ngbMoex')) values.ngbMoex = values.ngbCme + values.ngbSpread;
+            if (!priceInputs.includes('ngbSpread')) values.ngbSpread = values.ngbMoex - values.ngbCme;
+        } else {
+            for (const key of Object.keys(values)) {
+                if (!priceInputs.includes(key)) values[key] = NaN;
+            }
+        }
         cmePx = values.ngbCme;
         moexPx = values.ngbMoex;
         spread = values.ngbSpread;
-        if (id !== 'ngbCme' && other !== 'ngbCme') cmePx = moexPx - spread;
-        if (id !== 'ngbMoex' && other !== 'ngbMoex') moexPx = cmePx + spread;
-        if (id !== 'ngbSpread' && other !== 'ngbSpread') spread = moexPx - cmePx;
         renderAll(skipId);
     }
 
