@@ -85,15 +85,15 @@
         const price = isMoex ? leg?.price : leg?.settle;
         if (!Number.isFinite(price) || price <= 0) return 'нет цены';
         const date = isMoex ? leg.quote_date : base.report_date;
-        let time = 'время цены не указано';
+        let time = '';
         if (!isMoex && leg.price_type === 'settle') time = '14:30 ET (конец окна Settle)';
-        if (isMoex && leg.updated_time) time = `обновлено в ${leg.updated_time} МСК, время цены не указано`;
+        if (isMoex && leg.updated_time) time = `обновлено в ${leg.updated_time} МСК`;
         if (isMoex && leg.quote_time) time = `${leg.quote_time} МСК`;
-        const type = PRICE_TYPES[leg.price_type] || 'тип цены не указан';
+        const type = PRICE_TYPES[leg.price_type];
         const stale = leg.cached || (date && (date < base.report_date || !dateIsFresh(date)));
         return [
             contractLabel(leg.symbol, isMoex), fmtNum(price), type,
-            date ? fmtDate(date) : 'дата цены не указана', time,
+            date ? fmtDate(date) : '', time,
             stale ? (leg.cached ? 'устаревшая · из предыдущего снимка' : 'устаревшая') : ''
         ].filter(Boolean).join(' · ');
     }
