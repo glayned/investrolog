@@ -307,6 +307,26 @@
     font-weight: 500;
 }
 
+.ngb-row-nearest td:first-child {
+    box-shadow: inset 2px 0 var(--signal-accent);
+    color: var(--signal-accent);
+}
+
+.ngb-nearest:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.ngb-nearest span {
+    white-space: nowrap;
+}
+
 .ngb-label {
     display: flex;
     flex-wrap: wrap;

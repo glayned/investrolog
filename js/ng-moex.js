@@ -190,27 +190,77 @@
             });
         }
 
-        rows.sort((a, b) => b.cme - a.cme);
+        for (const row of rows) row.moex = row.cme + spread;
+
+        const current = livePair?.moex.last ?? moexPx;
+        if (current > 0 && Number.isFinite(current)) {
+            const spot = rows.find(row => row.kind === 'spot');
+            if (spot && Math.abs(spot.moex - current) < 1e-9) {
+                Object.assign(spot, { name: 'Цена сейчас', tag: spot.name, moex: current, kind: 'current' });
+            } else {
+                rows.push({ name: 'Цена сейчас', tag: '', cme: NaN, moex: current, kind: 'current' });
+            }
+        }
+
+        rows.sort((a, b) => {
+            if (Number.isFinite(a.moex) !== Number.isFinite(b.moex)) return Number.isFinite(a.moex) ? -1 : 1;
+            return Number.isFinite(a.moex) ? b.moex - a.moex : b.cme - a.cme;
+        });
         return rows;
+    }
+
+    function nearestWalls(rows) {
+        const current = rows.find(row => row.kind === 'current')?.moex;
+        const walls = rows.filter(row => row.kind === 'wall' && Number.isFinite(row.moex));
+        const delta = row => row.moex - current;
+        const above = walls.findLast(row => delta(row) > 1e-9);
+        const below = walls.find(row => delta(row) < -1e-9);
+        const nearest = Math.min(...walls.map(row => Math.abs(delta(row))));
+        const isNearest = row => row.kind === 'wall' && Math.abs(Math.abs(delta(row)) - nearest) < 1e-9;
+        const { minstep, stepprice } = base.moex || {};
+        const hasTick = Number.isFinite(minstep) && minstep > 0 && Number.isFinite(stepprice) && stepprice > 0;
+        const distance = row => {
+            if (!row) return '—';
+            const points = Math.abs(delta(row));
+            if (!hasTick) return `${fmtNum(points)} п.`;
+            const ticks = points / minstep;
+            const rounded = Math.round(ticks);
+            const whole = Math.abs(ticks - rounded) < 1e-6;
+            const tickWord = !whole ? 'тика' : rounded % 10 === 1 && rounded % 100 !== 11 ? 'тик'
+                : rounded % 10 >= 2 && rounded % 10 <= 4 && !(rounded % 100 >= 12 && rounded % 100 <= 14)
+                    ? 'тика' : 'тиков';
+            return `${fmtNum(ticks, whole ? 0 : 2)} ${tickWord} · ${fmtNum(ticks * stepprice, 2)} ₽/контр.`;
+        };
+        const distances = walls.length && Number.isFinite(current)
+            ? [['Выше', distance(above)], ['Ниже', distance(below)]]
+            : [];
+        return { isNearest, distances };
     }
 
     function renderTable() {
         const tbody = $('ngbRows');
+        const summary = $('ngbNearest');
+        summary.hidden = true;
         if (!isFresh) {
             tbody.innerHTML = '<tr><td colspan="4" class="ngb-tag">Свежий снимок опционных уровней недоступен. Для перевода своего уровня введите обе цены или спред.</td></tr>';
             return;
         }
         const rows = buildRows();
+        const { isNearest, distances } = nearestWalls(rows);
+        if (distances.length) {
+            summary.innerHTML = distances.map(([label, value]) => `<span>${label}: <strong>${value}</strong></span>`).join('');
+            summary.hidden = false;
+        }
         tbody.innerHTML = rows.map(r => {
-            const moexVal = r.cme + spread;
             const diffPct = Number.isFinite(cmePx) && cmePx > 0 ? ((r.cme - cmePx) / cmePx) * 100 : NaN;
             const distText = Number.isFinite(diffPct) ? `${fmtSigned(diffPct, 1)}%` : '—';
-            const trClass = r.kind === 'spot' ? ' class="ngb-row-spot"' : '';
+            const trClass = r.kind === 'spot' || r.kind === 'current' ? ' class="ngb-row-spot"'
+                : isNearest(r) ? ' class="ngb-row-nearest"' : '';
             const tagHtml = r.tag ? `<span class="ngb-tag">${r.tag}</span>` : '';
             return `<tr${trClass}>
                 <td><div class="ngb-label"><span>${r.name}</span>${tagHtml}</div></td>
                 <td class="num">${fmtNum(r.cme, 3)}</td>
-                <td class="num ngb-moex-val">${fmtNum(moexVal, 3)}</td>
+                <td class="num ngb-moex-val">${fmtNum(r.moex, 3)}</td>
                 <td class="num ngb-dist">${distText}</td>
             </tr>`;
         }).join('');
@@ -269,11 +319,15 @@
         const c = base.cme;
         const m = base.moex || {};
         const header = `NG NYMEX ↔ MOEX (${c.symbol}${m.symbol ? ` / ${m.symbol}` : ''} · спред ${fmtSigned(spread, 3)})`;
-        const lines = buildRows().map(r => {
-            const moexVal = r.cme + spread;
+        const rows = buildRows();
+        const { distances } = nearestWalls(rows);
+        const lines = rows.map(r => {
+            if (r.kind === 'current') {
+                return `• ${r.name}${r.tag ? ` (${r.tag.toLowerCase()})` : ''}: MOEX ${fmtNum(r.moex, 3)}`;
+            }
             const diffPct = Number.isFinite(cmePx) && cmePx > 0 ? ((r.cme - cmePx) / cmePx) * 100 : NaN;
             const dist = r.kind === 'spot' ? 'база' : Number.isFinite(diffPct) ? `${fmtSigned(diffPct, 1)}%` : '—';
-            return `• ${r.name}: CME ${fmtNum(r.cme, 3)} → MOEX ${fmtNum(moexVal, 3)} (${dist})`;
+            return `• ${r.name}: CME ${fmtNum(r.cme, 3)} → MOEX ${fmtNum(r.moex, 3)} (${dist})`;
         });
         const mode = manual
             ? `Ручной спред · расчёт ${fmtDate(new Date().toISOString())} UTC`
@@ -285,7 +339,8 @@
         return [
             header, `${livePair ? liveModeLabel() : mode} · опционные уровни на ${fmtDate(base.report_date)}`,
             ...prices,
-            ...lines, 'Калькулятор: https://investrolog.pro/ng-moex/'
+            ...lines, ...distances.map(([label, value]) => `Ближайшая стена · ${label.toLowerCase()}: ${value}`),
+            'Калькулятор: https://investrolog.pro/ng-moex/'
         ].join('\n');
     }
 

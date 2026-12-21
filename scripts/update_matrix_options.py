@@ -54,7 +54,7 @@ MOEX_ISS_ROOT_CA = Path(__file__).with_name("moex_iss_root_ca.pem")
 MOEX_NG_URL = (
     "https://iss.moex.com/iss/engines/futures/markets/forts/boards/RFUD/securities.json"
     "?iss.meta=off&iss.only=securities,marketdata"
-    "&securities.columns=SECID,LASTTRADEDATE,ASSETCODE"
+    "&securities.columns=SECID,LASTTRADEDATE,ASSETCODE,MINSTEP,STEPPRICE"
     "&marketdata.columns=SECID,LAST,SETTLEPRICE,OPENPOSITION,TRADEDATE,TIME,UPDATETIME"
 )
 
@@ -371,6 +371,11 @@ def fetch_moex_ng(today=None):
             price = last if is_last else md.get("SETTLEPRICE")
             oi = md.get("OPENPOSITION") or 0
             if price and price > 0:
+                tick = {
+                    key.lower(): sec[key]
+                    for key in ("MINSTEP", "STEPPRICE")
+                    if type(sec.get(key)) in (int, float) and math.isfinite(sec[key]) and sec[key] > 0
+                }
                 candidates.append((oi, ltd, {
                     "symbol": secid,
                     "price": round(float(price), 3),
@@ -379,6 +384,7 @@ def fetch_moex_ng(today=None):
                     "quote_time": md.get("TIME") if is_last else None,
                     "updated_time": md.get("UPDATETIME"),
                     "last_trade_date": ltd,
+                    **tick,
                 }))
         if not candidates:
             return None

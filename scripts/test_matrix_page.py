@@ -185,7 +185,7 @@ class NgCalculatorTest(unittest.TestCase):
             };
             const snapshot = {
                 report_date: '2026-12-18',
-                cme: { symbol: 'NGF27', settle: 3.571, put_walls: [[3.5, 500]] },
+                cme: { symbol: 'NGF27', settle: 3.571, put_walls: [[3.5, 500], [3.48, 400]] },
                 moex: { symbol: 'NGZ6', price: 3.582 }
             };
             const ctx = {
@@ -217,6 +217,15 @@ class NgCalculatorTest(unittest.TestCase):
                 await new Promise(setImmediate);
                 assert.equal(element('ngbSyncRow').hidden, false);
                 assert.equal(button().disabled, false);
+                const rows = () => element('ngbRows').innerHTML;
+                const distances = () => element('ngbNearest').innerHTML;
+                assert.match(rows(), /Цена сейчас<\/span><span class="ngb-tag">База расчёта/);
+                assert.match(rows(), /Цена сейчас[^]*3,582[^]*Put wall #1/);
+                assert.equal((rows().match(/База расчёта/g) || []).length, 1);
+                assert.match(distances(), /Выше: <strong>—/);
+                assert.match(distances(), /Ниже: <strong>0,071 п\./);
+                assert.doesNotMatch(distances(), /₽/);
+                Object.assign(snapshot.moex, { minstep: 0.001, stepprice: 8.34458 });
                 const before = prices();
                 const load = button().handlers.click();
                 assert.equal(button().textContent, 'Синхронизация…');
@@ -230,10 +239,16 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.equal(element('ngbMoexLiveTime').textContent, '18:07:09 МСК · 1 с при загрузке');
                 assert.equal(element('ngbMetaDate').textContent, '18.12.2026');
                 assert.match(element('ngbRows').innerHTML, /3,510/);
+                assert.match(rows(), /ngb-row-nearest[^]*Put wall #1[^]*Цена сейчас[^]*3,502[^]*Put wall #2/);
+                assert.match(distances(), /Выше: <strong>8 тиков · 66,76 ₽\/контр\./);
+                assert.match(distances(), /Ниже: <strong>12 тиков · 100,13 ₽\/контр\./);
                 await button().handlers.click();
                 assert.equal(calls, 1);
                 input('ngbCme', '3.550');
                 const manual = prices();
+                input('ngbMoex', '3.565');
+                assert.match(rows(), /Цена сейчас[^]*3,565/);
+                input('ngbMoex', manual[1]);
                 for (const [response, message] of [
                     [{ status: 'stale' }, 'Котировка устарела'],
                     [{ status: 'unavailable' }, 'Котировки недоступны'],
@@ -253,6 +268,7 @@ class NgCalculatorTest(unittest.TestCase):
                 pending(pair);
                 await sync;
                 assert.deepEqual(prices(), before);
+                assert.match(rows(), /Цена сейчас[^]*3,582/);
                 assert.equal(element('ngbMode').textContent, 'Расчёт по снимку');
                 assert.equal(element('ngbCmeLiveTime').hidden, true);
             })().catch(error => { console.error(error); process.exitCode = 1; });
