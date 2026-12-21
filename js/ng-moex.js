@@ -257,7 +257,7 @@
 
     function liveModeLabel() {
         const time = Math.max(Date.parse(livePair.cme.quote_time), Date.parse(livePair.moex.quote_time));
-        return `Спред по последним сделкам · ${moscowClock.format(time)} МСК`;
+        return `Последние сделки · ${moscowClock.format(time)} МСК`;
     }
 
     function liveTimeLabel(leg) {

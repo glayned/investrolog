@@ -95,8 +95,8 @@
 
 .ngb-mode {
     display: flex;
-    flex-wrap: wrap;
-    column-gap: 12px;
+    align-items: baseline;
+    column-gap: 8px;
     font-size: 0.74rem;
     margin-bottom: 12px;
 }
@@ -404,6 +404,9 @@
 }
 
 @media (max-width: 680px) {
+    .ngb-mode {
+        font-size: 0.65rem;
+    }
     .ngb {
         padding: 22px 0 54px;
     }

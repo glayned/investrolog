@@ -225,7 +225,7 @@ class NgCalculatorTest(unittest.TestCase):
                 pending(pair);
                 await load;
                 assert.deepEqual(prices(), ['3.492', '3.502', '+0.010']);
-                assert.equal(element('ngbMode').textContent, 'Спред по последним сделкам · 18:07:09 МСК');
+                assert.equal(element('ngbMode').textContent, 'Последние сделки · 18:07:09 МСК');
                 assert.equal(element('ngbCmeLiveTime').textContent, '18:07:07 МСК · 3 с при загрузке');
                 assert.equal(element('ngbMoexLiveTime').textContent, '18:07:09 МСК · 1 с при загрузке');
                 assert.equal(element('ngbMetaDate').textContent, '18.12.2026');
