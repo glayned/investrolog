@@ -21,6 +21,7 @@ import json
 import math
 import os
 import sqlite3
+import ssl
 import sys
 import tempfile
 import urllib.error
@@ -49,6 +50,7 @@ TERM_GAP = 0.01  # front IV above the next contract by a volatility point reads 
 NOTE_MAX = 240  # same limit as next/matrix.js
 MOVES_NAME = "moves.json"
 NG_BRIDGE_NAME = "ng_bridge.json"
+MOEX_ISS_ROOT_CA = Path(__file__).with_name("moex_iss_root_ca.pem")
 MOEX_NG_URL = (
     "https://iss.moex.com/iss/engines/futures/markets/forts/boards/RFUD/securities.json"
     "?iss.meta=off&iss.only=securities,marketdata"
@@ -333,12 +335,23 @@ def write_moves(moves, layers_dir=LAYERS_DIR):
     print(f"moves: {len(moves['cells'])} markets, {moves['report_date']}")
 
 
+class NoIssRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def moex_iss_opener():
+    context = ssl.create_default_context()
+    context.load_verify_locations(cafile=str(MOEX_ISS_ROOT_CA))
+    return urllib.request.build_opener(urllib.request.HTTPSHandler(context=context), NoIssRedirect())
+
+
 def fetch_moex_ng(today=None):
     """Fetch the active front-month MOEX FORTS NG contract price via public ISS."""
     today = today or dt.datetime.now(dt.timezone.utc).date()
     try:
         req = urllib.request.Request(MOEX_NG_URL, headers={"User-Agent": "InvestroLog/1.0"})
-        with urllib.request.urlopen(req, timeout=15) as response:
+        with moex_iss_opener().open(req, timeout=15) as response:
             payload = json.loads(response.read().decode("utf-8"))
         sec_cols = payload["securities"]["columns"]
         md_cols = payload["marketdata"]["columns"]
