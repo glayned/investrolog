@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-21",
-  "captured_at": "2026-12-21T12:05:35Z",
+  "captured_at": "2026-12-21T12:25:38Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -98,8 +98,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "медведи 64%",
-            "en": "bears 64%"
+            "ru": "медведи 57%",
+            "en": "bears 57%"
           }
         },
         "flow": {
@@ -107,7 +107,7 @@
           "metric": "×4.6"
         },
         "levels": {
-          "signal": 1,
+          "signal": 0,
           "metric": "> VWAP"
         },
         "moex": {
@@ -123,11 +123,11 @@
         }
       },
       "consensus": {
-        "bull": 2,
+        "bull": 1,
         "bear": 2,
         "lead": 2,
         "total": 5,
-        "dir": "flat",
+        "dir": "bear",
         "aligned": false
       }
     },
@@ -144,8 +144,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "быки 60%",
-            "en": "bulls 60%"
+            "ru": "быки 54%",
+            "en": "bulls 54%"
           }
         },
         "flow": {
@@ -190,8 +190,8 @@
         "sentiment": {
           "signal": 0,
           "metric": {
-            "ru": "быки 52%",
-            "en": "bulls 52%"
+            "ru": "быки 70%",
+            "en": "bulls 70%"
           }
         },
         "flow": {
@@ -199,8 +199,11 @@
           "metric": "×16.3"
         },
         "levels": {
-          "signal": 1,
-          "metric": "> VWAP"
+          "signal": 0,
+          "metric": {
+            "ru": "у VWAP",
+            "en": "at VWAP"
+          }
         },
         "moex": {
           "level": 1,
@@ -215,9 +218,9 @@
         }
       },
       "consensus": {
-        "bull": 2,
+        "bull": 1,
         "bear": 0,
-        "lead": 2,
+        "lead": 1,
         "total": 5,
         "dir": "bull",
         "aligned": false
