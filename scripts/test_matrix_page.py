@@ -91,6 +91,11 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.equal(element('ngbMode').textContent, 'Ручной расчёт');
                 await element('ngbCopy').handlers.click();
                 assert.match(copied, /Ручной спред.*18.12.2026/);
+                assert.match(copied, /спред \+0,082/);
+                assert.match(copied, /^CME NGF27: 3,500$/m);
+                assert.match(copied, /^MOEX NGZ6: 3,582$/m);
+                assert.match(copied, /^• Цена сейчас \(база расчёта\): CME 3,500 → MOEX 3,582$/m);
+                assert.doesNotMatch(copied, /3,571/);
                 input('ngbMoex', '');
                 assert.equal(element('ngbMetaSpread').textContent, 'нет данных');
                 assert.equal(element('ngbConvCme').value, '');

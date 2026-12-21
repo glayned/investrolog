@@ -326,7 +326,9 @@
         const { distances } = nearestWalls(rows);
         const lines = rows.map(r => {
             if (r.kind === 'current') {
-                return `• ${r.name}${r.tag ? ` (${r.tag.toLowerCase()})` : ''}: MOEX ${fmtNum(r.moex, 3)}`;
+                return r.tag
+                    ? `• ${r.name} (${r.tag.toLowerCase()}): CME ${fmtNum(r.cme, 3)} → MOEX ${fmtNum(r.moex, 3)}`
+                    : `• ${r.name}: MOEX ${fmtNum(r.moex, 3)}`;
             }
             const diffPct = Number.isFinite(cmePx) && cmePx > 0 ? ((r.cme - cmePx) / cmePx) * 100 : NaN;
             const dist = r.kind === 'spot' ? 'база' : Number.isFinite(diffPct) ? `${fmtSigned(diffPct, 1)}%` : '—';
@@ -338,7 +340,9 @@
         const prices = livePair
             ? [['CME', livePair.cme], ['MOEX', livePair.moex]].map(([name, leg]) =>
                 `${name} ${leg.symbol}: ${fmtNum(leg.last)} · ${liveTimeLabel(leg)}`)
-            : [`Снимок CME: ${quoteLabel(false)}`, `Снимок MOEX: ${quoteLabel(true)}`];
+            : manual
+                ? [`CME ${c.symbol}: ${fmtNum(cmePx)}`, `MOEX${m.symbol ? ` ${m.symbol}` : ''}: ${fmtNum(moexPx)}`]
+                : [`Снимок CME: ${quoteLabel(false)}`, `Снимок MOEX: ${quoteLabel(true)}`];
         return [
             header, `${livePair ? liveModeLabel() : mode} · опционные уровни на ${fmtDate(base.report_date)}`,
             ...prices,
