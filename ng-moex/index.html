@@ -27,7 +27,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "InvestroLog × DataMatrix", "item": "https://investrolog.pro/"}, {"@type": "ListItem", "position": 2, "name": "Калькулятор NG: NYMEX ↔ MOEX", "item": "https://investrolog.pro/ng-moex/"}]}</script>
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
 <link href="/css/styles.css?v=23" rel="stylesheet"/>
-<link href="/css/ng-moex.css?v=3" rel="stylesheet"/>
+<link href="/css/ng-moex.css?v=4" rel="stylesheet"/>
 <link href="/favicon.ico" rel="icon" sizes="48x48"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
@@ -47,23 +47,23 @@
 
 <span class="ngb-kicker">NG · Природный газ · CME ↔ MOEX</span>
 <h1 class="ngb-title">Калькулятор уровней NYMEX ↔ MOEX</h1>
-<p class="ngb-lead">Перевод ключевых опционных стен CME (Put wall, Call wall, Gamma flip и ожидаемый ход 1σ до экспирации) в текущий контракт Мосбиржи с учётом актуального спреда.</p>
+<p class="ngb-lead">Перевод ключевых опционных уровней NYMEX (Put wall, Call wall, Gamma flip и ожидаемый ход 1σ до экспирации) в контракт Мосбиржи по спреду из снимка или по вашим данным.</p>
 
 <div class="ngb-meta" aria-live="polite">
 <div class="ngb-meta-items">
-<span>CME: <strong id="ngbMetaCme">—</strong></span>
-<span>MOEX: <strong id="ngbMetaMoex">—</strong></span>
-<span>Спред: <strong class="ngb-accent" id="ngbMetaSpread">—</strong></span>
-<span>Срез: <strong id="ngbMetaDate">—</strong></span>
+<span>Снимок CME: <strong id="ngbMetaCme">—</strong></span>
+<span>Снимок MOEX: <strong id="ngbMetaMoex">—</strong></span>
+<span>Опционные уровни на <strong id="ngbMetaDate">—</strong></span>
 </div>
-<button class="ngb-reset" id="ngbReset" type="button">Сбросить к сеттлу</button>
+<p class="ngb-warning" id="ngbWarning"></p>
 </div>
 
 <section class="ngb-card" aria-label="Параметры спреда">
 <div class="ngb-card-head">
-<h2 class="ngb-card-title">Живой спред и база расчёта</h2>
-<span class="ngb-card-hint">Введите текущие цены или сдвиньте спред — таблица пересчитается мгновенно</span>
+<h2 class="ngb-card-title">Цены и спред</h2>
+<button class="ngb-reset" id="ngbReset" type="button">Вернуть цены снимка</button>
 </div>
+<p class="ngb-mode" aria-live="polite"><strong id="ngbMode">Расчёт по снимку</strong> · спред: <strong class="ngb-accent" id="ngbMetaSpread">—</strong></p>
 <div class="ngb-controls">
 <div class="ngb-field">
 <label for="ngbCme">Цена NYMEX (CME)</label>
@@ -87,11 +87,28 @@
 </div>
 </section>
 
+<section class="ngb-card" aria-label="Произвольный перевод уровня">
+<div class="ngb-card-head">
+<h2 class="ngb-card-title">Свой уровень NYMEX ↔ MOEX</h2>
+<span class="ngb-card-hint" id="ngbSpreadHint" aria-live="polite"></span>
+</div>
+<div class="ngb-conv">
+<div class="ngb-field">
+<label for="ngbConvCme">Страйк / уровень на CME</label>
+<input id="ngbConvCme" inputmode="decimal" type="text" autocomplete="off"/>
+</div>
+<div class="ngb-conv-arrow" aria-hidden="true">↔</div>
+<div class="ngb-field">
+<label for="ngbConvMoex">Ориентир на MOEX</label>
+<input id="ngbConvMoex" inputmode="decimal" type="text" autocomplete="off"/>
+</div>
+</div>
+</section>
+
 <section class="ngb-card" aria-label="Ключевые опционные уровни">
 <div class="ngb-card-head">
 <h2 class="ngb-card-title">Опционные стены и ход 1σ</h2>
 <div class="ngb-card-actions">
-<span class="ngb-card-hint">По дневным сеттлам CME</span>
 <button class="ngb-copy" disabled id="ngbCopy" type="button">Скопировать уровни</button>
 </div>
 </div>
@@ -102,29 +119,11 @@
 <th>Уровень</th>
 <th class="num" id="ngbThCme">CME</th>
 <th class="num" id="ngbThMoex">MOEX</th>
-<th class="num">До цены</th>
+<th class="num" aria-label="Расстояние до цены CME">Δ CME</th>
 </tr>
 </thead>
 <tbody id="ngbRows"></tbody>
 </table>
-</div>
-</section>
-
-<section class="ngb-card" aria-label="Произвольный перевод уровня">
-<div class="ngb-card-head">
-<h2 class="ngb-card-title">Свой уровень NYMEX ↔ MOEX</h2>
-<span class="ngb-card-hint">Работает в обе стороны по текущему спреду</span>
-</div>
-<div class="ngb-conv">
-<div class="ngb-field">
-<label for="ngbConvCme">Страйк / уровень на CME</label>
-<input id="ngbConvCme" inputmode="decimal" placeholder="3.500" type="text" autocomplete="off"/>
-</div>
-<div class="ngb-conv-arrow" aria-hidden="true">↔</div>
-<div class="ngb-field">
-<label for="ngbConvMoex">Ориентир на MOEX</label>
-<input id="ngbConvMoex" inputmode="decimal" placeholder="3.511" type="text" autocomplete="off"/>
-</div>
 </div>
 </section>
 
@@ -139,9 +138,9 @@
 </div>
 </aside>
 
-<p class="ngb-foot">Данные обновляются автоматически после публикации дневных сеттлов CME и котировок MOEX ISS. Перевод линейный (CME + спред) — служит ориентиром при спокойном ролле и не учитывает резкое расширение базиса в дни экспирации. Не является индивидуальной инвестиционной рекомендацией.</p>
+<p class="ngb-foot">Опционные уровни — дневной снимок, цены не обновляются в реальном времени. Перевод линейный (CME + спред); в дни экспирации базис может резко меняться. <a href="https://www.moex.com/a113">Порядок исполнения фьючерсов MOEX</a>. Не является индивидуальной инвестиционной рекомендацией.</p>
 </main>
 </div>
-<script defer src="/js/ng-moex.js?v=2"></script>
+<script defer src="/js/ng-moex.js?v=5"></script>
 </body>
 </html>

@@ -3,6 +3,15 @@
 
     const DATA_URL = '/next/layers/ng_bridge.json';
     const MAX_AGE_MS = 6 * 86400 * 1000;
+    const DAY_MS = 86400 * 1000;
+    const MONTH_CODES = 'FGHJKMNQUVXZ';
+    const MONTHS = ['янв.', 'фев.', 'март', 'апр.', 'май', 'июнь', 'июль', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'];
+    const PRICE_TYPES = {
+        settle: 'Settle',
+        last: 'Last',
+        futures_fallback: 'резервная цена фьючерса',
+        settle_fallback: 'Settle (резерв вместо Last)'
+    };
     const EMPTY = {
         report_date: '',
         cme: {
@@ -23,7 +32,10 @@
     let isFresh = false;
     let cmePx = NaN;
     let moexPx = NaN;
-    let spread = 0;
+    let spread = NaN;
+    let manual = false;
+    let priceInputs = [];
+    let converterSource = 'cme';
 
     function parseNum(raw) {
         if (typeof raw !== 'string') return NaN;
@@ -53,6 +65,59 @@
         return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
     }
 
+    function monthIndex(symbol, isMoex) {
+        const match = /^NG([FGHJKMNQUVXZ])(\d{1,2})$/.exec(symbol || '');
+        if (!match || (isMoex ? match[2].length !== 1 : match[2].length !== 2)) return NaN;
+        const reportYear = Number(base.report_date.slice(0, 4));
+        const year = isMoex
+            ? reportYear + (Number(match[2]) - reportYear % 10 + 11) % 10 - 1
+            : Math.floor(reportYear / 100) * 100 + Number(match[2]);
+        return year * 12 + MONTH_CODES.indexOf(match[1]);
+    }
+
+    function contractLabel(symbol, isMoex) {
+        const month = monthIndex(symbol, isMoex);
+        return Number.isFinite(month) ? `${symbol} (${MONTHS[month % 12]} ${Math.floor(month / 12)})` : symbol || '—';
+    }
+
+    function quoteLabel(isMoex) {
+        const leg = isMoex ? base.moex : base.cme;
+        const price = isMoex ? leg?.price : leg?.settle;
+        if (!Number.isFinite(price) || price <= 0) return 'нет цены';
+        const date = isMoex ? leg.quote_date : base.report_date;
+        let time = 'время цены не указано';
+        if (!isMoex && leg.price_type === 'settle') time = '14:30 ET (конец окна Settle)';
+        if (isMoex && leg.updated_time) time = `обновлено в ${leg.updated_time} МСК, время цены не указано`;
+        if (isMoex && leg.quote_time) time = `${leg.quote_time} МСК`;
+        const type = PRICE_TYPES[leg.price_type] || 'тип цены не указан';
+        const stale = leg.cached || (date && (date < base.report_date || !dateIsFresh(date)));
+        return [
+            contractLabel(leg.symbol, isMoex), fmtNum(price), type,
+            date ? fmtDate(date) : 'дата цены не указана', time,
+            stale ? (leg.cached ? 'устаревшая · из предыдущего снимка' : 'устаревшая') : ''
+        ].filter(Boolean).join(' · ');
+    }
+
+    function pairingNote() {
+        const c = monthIndex(base.cme.symbol, false);
+        const m = monthIndex(base.moex?.symbol, true);
+        if (!Number.isFinite(c) || !Number.isFinite(m)) return '';
+        return c === m + 1
+            ? `${base.moex.symbol} ↔ ${base.cme.symbol}: месяц поставки NYMEX следует за месяцем исполнения MOEX.`
+            : `Внимание: ${base.moex.symbol} и ${base.cme.symbol} не образуют обычную пару сроков. Спред включает разницу между месяцами.`;
+    }
+
+    function rollNote() {
+        if (!isFresh) return '';
+        const lastTrade = Date.parse(base.moex?.last_trade_date);
+        const today = Date.parse(new Date().toISOString().slice(0, 10));
+        const moexDays = (lastTrade - today) / DAY_MS;
+        const cmeDays = base.cme.dte - (today - Date.parse(base.report_date)) / DAY_MS;
+        return (moexDays <= 5 || (Number.isFinite(base.cme.dte) && cmeDays <= 5))
+            ? 'Близко к экспирации или роллу: сверьте тикеры и спред перед расчётом.'
+            : '';
+    }
+
     function syncInputs(skipId) {
         if (skipId !== 'ngbCme') $('ngbCme').value = Number.isFinite(cmePx) ? cmePx.toFixed(3) : '';
         if (skipId !== 'ngbMoex') $('ngbMoex').value = Number.isFinite(moexPx) ? moexPx.toFixed(3) : '';
@@ -76,8 +141,8 @@
 
         if (Number.isFinite(c.em_1s) && Number.isFinite(cmePx)) {
             rows.push({
-                name: 'Верхняя граница +1σ',
-                tag: `до экспирации (${c.dte} DTE)`,
+                name: '+1σ',
+                tag: Number.isFinite(c.dte) ? `${c.dte} DTE` : '',
                 cme: cmePx + c.em_1s,
                 kind: 'em'
             });
@@ -86,18 +151,20 @@
         if (Number.isFinite(c.gamma_flip)) {
             rows.push({
                 name: 'Gamma flip',
-                tag: 'баланс дилерской гаммы',
+                tag: '',
                 cme: Number(c.gamma_flip),
                 kind: 'flip'
             });
         }
 
-        rows.push({
-            name: `Текущий ориентир (${c.symbol})`,
-            tag: 'база расчёта',
-            cme: cmePx,
-            kind: 'spot'
-        });
+        if (Number.isFinite(cmePx)) {
+            rows.push({
+                name: 'База расчёта',
+                tag: '',
+                cme: cmePx,
+                kind: 'spot'
+            });
+        }
 
         puts.forEach((w, idx) => {
             rows.push({
@@ -110,8 +177,8 @@
 
         if (Number.isFinite(c.em_1s) && Number.isFinite(cmePx)) {
             rows.push({
-                name: 'Нижняя граница −1σ',
-                tag: `до экспирации (${c.dte} DTE)`,
+                name: '−1σ',
+                tag: Number.isFinite(c.dte) ? `${c.dte} DTE` : '',
                 cme: Math.max(0.05, cmePx - c.em_1s),
                 kind: 'em'
             });
@@ -124,14 +191,14 @@
     function renderTable() {
         const tbody = $('ngbRows');
         if (!isFresh) {
-            tbody.innerHTML = '<tr><td colspan="4" class="ngb-tag">Свежий снимок уровней CME/MOEX временно недоступен — введите свои цены NYMEX, MOEX или спред выше, чтобы пересчитать произвольный уровень.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" class="ngb-tag">Свежий снимок опционных уровней недоступен. Для перевода своего уровня введите обе цены или спред.</td></tr>';
             return;
         }
         const rows = buildRows();
         tbody.innerHTML = rows.map(r => {
             const moexVal = r.cme + spread;
             const diffPct = Number.isFinite(cmePx) && cmePx > 0 ? ((r.cme - cmePx) / cmePx) * 100 : NaN;
-            const distText = r.kind === 'spot' ? '0,0%' : `${fmtSigned(diffPct, 1)}%`;
+            const distText = Number.isFinite(diffPct) ? `${fmtSigned(diffPct, 1)}%` : '—';
             const trClass = r.kind === 'spot' ? ' class="ngb-row-spot"' : '';
             const tagHtml = r.tag ? `<span class="ngb-tag">${r.tag}</span>` : '';
             return `<tr${trClass}>
@@ -146,42 +213,53 @@
     function renderMeta() {
         const c = base.cme;
         const m = base.moex || {};
-        $('ngbMetaCme').textContent = isFresh
-            ? `${c.symbol} · сеттл ${fmtNum(c.settle, 3)} (${c.dte} DTE)`
-            : 'нет свежего снимка';
-        $('ngbMetaMoex').textContent = isFresh && m.symbol ? `${m.symbol} · ${fmtNum(m.price, 3)}` : 'MOEX NG';
-        $('ngbMetaSpread').textContent = fmtSigned(spread, 3);
-        $('ngbMetaDate').textContent = isFresh ? fmtDate(base.report_date) : 'устарел / недоступен';
-        $('ngbThCme').textContent = isFresh ? `CME (${c.symbol})` : 'CME';
-        $('ngbThMoex').textContent = isFresh && m.symbol ? `MOEX (${m.symbol})` : 'MOEX';
+        $('ngbMetaCme').textContent = quoteLabel(false);
+        $('ngbMetaMoex').textContent = quoteLabel(true);
+        $('ngbMode').textContent = manual ? 'Ручной расчёт' : 'Расчёт по снимку';
+        $('ngbMetaSpread').textContent = Number.isFinite(spread) ? fmtSigned(spread, 3) : 'нет данных';
+        $('ngbMetaDate').textContent = base.report_date
+            ? fmtDate(base.report_date) + (isFresh ? '' : ' · устарел') : 'недоступен';
+        $('ngbWarning').textContent = [pairingNote(), rollNote()].filter(Boolean).join(' ');
+        $('ngbSpreadHint').textContent = Number.isFinite(spread)
+            ? 'Уровни MOEX рассчитаны прибавлением спреда к уровням CME.'
+            : 'Нет спреда: введите обе цены или задайте спред вручную.';
+        $('ngbThCme').textContent = isFresh ? c.symbol : 'CME';
+        $('ngbThMoex').textContent = isFresh && m.symbol ? m.symbol : 'MOEX';
     }
 
-    function renderConverter(source) {
+    function renderConverter() {
         const cIn = $('ngbConvCme');
         const mIn = $('ngbConvMoex');
-        if (source === 'moex') {
+        if (converterSource === 'moex') {
             const v = parseNum(mIn.value);
-            cIn.value = Number.isFinite(v) ? (v - spread).toFixed(3) : '';
+            cIn.value = v > 0 && Number.isFinite(v - spread) ? (v - spread).toFixed(3) : '';
         } else {
             const v = parseNum(cIn.value);
-            mIn.value = Number.isFinite(v) ? (v + spread).toFixed(3) : '';
+            mIn.value = v > 0 && Number.isFinite(v + spread) ? (v + spread).toFixed(3) : '';
         }
     }
 
     let copyTimer = null;
 
     function buildCopyText() {
-        if (!isFresh) return '';
+        if (!isFresh || !Number.isFinite(spread)) return '';
         const c = base.cme;
         const m = base.moex || {};
         const header = `NG NYMEX ↔ MOEX (${c.symbol}${m.symbol ? ` / ${m.symbol}` : ''} · спред ${fmtSigned(spread, 3)})`;
         const lines = buildRows().map(r => {
             const moexVal = r.cme + spread;
             const diffPct = Number.isFinite(cmePx) && cmePx > 0 ? ((r.cme - cmePx) / cmePx) * 100 : NaN;
-            const dist = r.kind === 'spot' ? 'база' : `${fmtSigned(diffPct, 1)}%`;
+            const dist = r.kind === 'spot' ? 'база' : Number.isFinite(diffPct) ? `${fmtSigned(diffPct, 1)}%` : '—';
             return `• ${r.name}: CME ${fmtNum(r.cme, 3)} → MOEX ${fmtNum(moexVal, 3)} (${dist})`;
         });
-        return `${header}\n${lines.join('\n')}\nКалькулятор: https://investrolog.pro/ng-moex/`;
+        const mode = manual
+            ? `Ручной спред · расчёт ${fmtDate(new Date().toISOString())} UTC`
+            : 'Спред по снимку';
+        return [
+            header, `${mode} · опционные уровни на ${fmtDate(base.report_date)}`,
+            `Снимок CME: ${quoteLabel(false)}`, `Снимок MOEX: ${quoteLabel(true)}`,
+            ...lines, 'Калькулятор: https://investrolog.pro/ng-moex/'
+        ].join('\n');
     }
 
     async function copyLevels() {
@@ -222,69 +300,75 @@
         syncInputs(skipId);
         renderMeta();
         renderTable();
-        renderConverter('cme');
+        renderConverter();
         const copyBtn = $('ngbCopy');
-        if (copyBtn) copyBtn.disabled = !isFresh;
+        if (copyBtn) copyBtn.disabled = !isFresh || !Number.isFinite(spread);
+        document.querySelectorAll('.ngb-nudge').forEach(btn => {
+            btn.disabled = !Number.isFinite(spread);
+        });
     }
 
     function resetToSnapshot() {
-        cmePx = Number(base.cme.settle);
-        if (base.moex && Number.isFinite(base.moex.spread)) {
-            spread = Number(base.moex.spread);
-            moexPx = cmePx + spread;
-        } else {
-            spread = 0;
-            moexPx = cmePx;
-        }
-        $('ngbConvCme').value = Number.isFinite(cmePx) ? cmePx.toFixed(3) : '';
+        manual = false;
+        cmePx = isFresh && base.cme.settle > 0 ? base.cme.settle : NaN;
+        moexPx = isFresh && base.moex?.price > 0 ? base.moex.price : NaN;
+        spread = moexPx - cmePx;
+        priceInputs = [
+            ...(Number.isFinite(moexPx) ? ['ngbMoex'] : []),
+            ...(Number.isFinite(cmePx) ? ['ngbCme'] : [])
+        ];
         renderAll(null);
     }
 
+    function editPrice(id, value, skipId) {
+        const values = { ngbCme: cmePx, ngbMoex: moexPx, ngbSpread: spread };
+        const valid = Number.isFinite(value) && (id === 'ngbSpread' || value > 0);
+        priceInputs = priceInputs.filter(key => key !== id);
+        manual = true;
+
+        if (valid) {
+            priceInputs = [...priceInputs.slice(-1), id];
+            values[id] = value;
+            if (!priceInputs.includes('ngbCme')) values.ngbCme = values.ngbMoex - values.ngbSpread;
+            if (!priceInputs.includes('ngbMoex')) values.ngbMoex = values.ngbCme + values.ngbSpread;
+            if (!priceInputs.includes('ngbSpread')) values.ngbSpread = values.ngbMoex - values.ngbCme;
+        } else {
+            for (const key of Object.keys(values)) {
+                if (!priceInputs.includes(key)) values[key] = NaN;
+            }
+        }
+        cmePx = values.ngbCme;
+        moexPx = values.ngbMoex;
+        spread = values.ngbSpread;
+        renderAll(skipId);
+    }
+
     function bindEvents() {
-        $('ngbSpread').addEventListener('input', e => {
-            const v = parseNum(e.target.value);
-            if (!Number.isFinite(v)) return;
-            spread = v;
-            if (Number.isFinite(cmePx)) moexPx = cmePx + spread;
-            renderAll('ngbSpread');
-        });
-
-        $('ngbCme').addEventListener('input', e => {
-            const v = parseNum(e.target.value);
-            if (!Number.isFinite(v) || v <= 0) return;
-            cmePx = v;
-            if (Number.isFinite(moexPx)) spread = moexPx - cmePx;
-            renderAll('ngbCme');
-        });
-
-        $('ngbMoex').addEventListener('input', e => {
-            const v = parseNum(e.target.value);
-            if (!Number.isFinite(v) || v <= 0) return;
-            moexPx = v;
-            if (Number.isFinite(cmePx)) spread = moexPx - cmePx;
-            renderAll('ngbMoex');
-        });
+        for (const id of ['ngbCme', 'ngbMoex', 'ngbSpread']) {
+            $(id).addEventListener('input', e => editPrice(id, parseNum(e.target.value), id));
+        }
 
         document.querySelectorAll('.ngb-nudge').forEach(btn => {
             btn.addEventListener('click', () => {
                 const delta = Number(btn.dataset.delta);
                 if (!Number.isFinite(delta)) return;
-                spread = Math.round((spread + delta) * 1000) / 1000;
-                if (Number.isFinite(cmePx)) moexPx = cmePx + spread;
-                renderAll(null);
+                editPrice('ngbSpread', Math.round((spread + delta) * 1000) / 1000, null);
             });
         });
 
         $('ngbReset').addEventListener('click', resetToSnapshot);
         const copyBtn = $('ngbCopy');
         if (copyBtn) copyBtn.addEventListener('click', copyLevels);
-        $('ngbConvCme').addEventListener('input', () => renderConverter('cme'));
-        $('ngbConvMoex').addEventListener('input', () => renderConverter('moex'));
+        for (const [id, source] of [['ngbConvCme', 'cme'], ['ngbConvMoex', 'moex']]) {
+            $(id).addEventListener('input', () => {
+                converterSource = source;
+                renderConverter();
+            });
+        }
     }
 
-    function isSnapshotFresh(json) {
-        if (!json || !json.report_date || !json.cme || !Number.isFinite(Number(json.cme.settle))) return false;
-        const ts = Date.parse(`${json.report_date}T23:59:59Z`);
+    function dateIsFresh(date) {
+        const ts = Date.parse(`${date}T23:59:59Z`);
         return Number.isFinite(ts) && (Date.now() - ts) <= MAX_AGE_MS;
     }
 
@@ -295,10 +379,11 @@
             const res = await fetch(DATA_URL, { cache: 'no-cache' });
             if (!res.ok) return;
             const json = await res.json();
-            if (isSnapshotFresh(json)) {
+            if (json?.report_date && Number.isFinite(json.cme?.settle) && json.cme.settle > 0) {
                 base = json;
-                isFresh = true;
-                resetToSnapshot();
+                isFresh = dateIsFresh(base.report_date);
+                if (manual) renderAll(null);
+                else resetToSnapshot();
             }
         } catch (_) {
             // Leave manual converter active with an explicit unavailable notice.
