@@ -275,6 +275,77 @@ class Files(unittest.TestCase):
 
 
 class NgBridgeTest(unittest.TestCase):
+    def test_settle_candle_window_and_dst(self):
+        for date, hour in (("2026-12-18", 22), ("2026-07-17", 21)):
+            with self.subTest(date=date), patch.object(umo, "moex_iss_opener") as opener:
+                def bar(hour, minute, price, volume):
+                    return [f"{date} {hour:02}:{minute:02}:00", price, volume]
+
+                rows = [
+                    bar(hour, 30, 4.0, 1), bar(hour, 29, 3.578, 1),
+                    bar(hour, 27, 3.581, 1), bar(hour - 1, 59, 3.6, 1),
+                ]
+                request = opener.return_value.open
+                response = request.return_value.__enter__.return_value
+
+                def fetch():
+                    response.read.return_value = json.dumps({
+                        "candles": {"columns": ["begin", "close", "volume"], "data": rows}
+                    }).encode()
+                    return umo.fetch_moex_settle_candle("NGZ6", date)
+
+                candle = fetch()
+                self.assertEqual(candle["price"], 3.578)
+                self.assertEqual(candle["price_time"], f"{date}T{hour}:30:00+03:00")
+                self.assertEqual(candle["price_time"], candle["settle_time"])
+                self.assertIn(f"till={date}+{hour}%3A30%3A00", request.call_args.args[0].full_url)
+                rows[1][2] = 0
+                candle = fetch()
+                self.assertEqual(candle["price"], 3.581)
+                self.assertEqual(candle["price_time"], f"{date}T{hour}:28:00+03:00")
+                rows[2][2] = 0
+                self.assertIsNone(fetch())
+
+    def test_bridge_settle_candle_fallback_and_history(self):
+        db = make_db(sessions=5, ticker="NG", dte=10, futures_price=3.610)
+        db.execute("ALTER TABLE daily_metrics ADD COLUMN settle_price REAL")
+        db.execute("UPDATE daily_metrics SET settle_price = 3.571 WHERE date = ?", (LAST.isoformat(),))
+        last = {"symbol": "NGZ6", "price": 3.582, "price_type": "last",
+                "quote_date": TODAY.isoformat(), "quote_time": "07:01:00", "minstep": 0.001}
+        with patch.object(umo, "fetch_moex_settle_candle", return_value=None) as candle_fetcher:
+            fallback = umo.build_ng_bridge(db, TODAY, moex_fetcher=lambda _today: last,
+                                           candle_fetcher=candle_fetcher)
+            candle_fetcher.assert_called_once_with("NGZ6", LAST.isoformat())
+            self.assertEqual(fallback["moex"]["price"], 3.582)
+            self.assertEqual(fallback["moex"]["price_source"], "last")
+            self.assertEqual(fallback["moex"]["price_time"], "2026-11-23T07:01:00+03:00")
+            candle_fetcher.return_value = {
+                "price": 3.578, "price_source": "settle_candle",
+                "price_time": "2026-11-20T22:30:00+03:00",
+            }
+            bridge = umo.build_ng_bridge(db, TODAY, moex_fetcher=lambda _today: last,
+                                         candle_fetcher=candle_fetcher)
+            self.assertEqual(bridge["moex"]["spread"], 0.007)
+            self.assertEqual(bridge["moex"]["minstep"], 0.001)
+            rollover = umo.build_ng_bridge(db, TODAY, moex_fetcher=lambda _today: {**last, "symbol": "NGF7"},
+                                           candle_fetcher=candle_fetcher)
+            self.assertEqual(rollover["moex"]["symbol"], "NGZ6")
+            self.assertNotIn("minstep", rollover["moex"])
+
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            path = folder / umo.NG_BASIS_HISTORY_NAME
+            umo.write_ng_bridge({**fallback, "report_date": "2026-07-01"}, folder)
+            umo.write_ng_bridge(fallback, folder)
+            self.assertEqual(json.loads(path.read_text())[0]["source"], "last")
+            umo.write_ng_bridge(bridge, folder)
+            umo.write_ng_bridge(fallback, folder)
+            entries = json.loads(path.read_text())
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["date"], LAST.isoformat())
+            self.assertEqual(entries[0]["source"], "settle_candle")
+            self.assertEqual(entries[0]["basis"], 0.007)
+
     def test_iss_extends_default_trust_with_verified_tls_and_no_redirects(self):
         expected = "d26d2d0231b7c39f92cc738512ba54103519e4405d68b5bd703e9788ca8ecf31"
         with patch.object(umo.urllib.request, "build_opener") as build_opener:
