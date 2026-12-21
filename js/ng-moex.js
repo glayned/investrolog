@@ -298,7 +298,7 @@
             ? fmtDate(base.report_date) + (isFresh ? '' : ' · устарел') : 'недоступен';
         $('ngbWarning').textContent = [pairingNote(), rollNote()].filter(Boolean).join(' ');
         $('ngbSpreadHint').textContent = Number.isFinite(spread)
-            ? 'Уровни MOEX рассчитаны прибавлением спреда к уровням CME.'
+            ? 'Уровень MOEX = уровень CME + спред.'
             : 'Нет спреда: введите обе цены или задайте спред вручную.';
         $('ngbThCme').textContent = isFresh ? c.symbol : 'CME';
         $('ngbThMoex').textContent = isFresh && m.symbol ? m.symbol : 'MOEX';
