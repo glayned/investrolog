@@ -53,7 +53,7 @@ MOEX_NG_URL = (
     "https://iss.moex.com/iss/engines/futures/markets/forts/boards/RFUD/securities.json"
     "?iss.meta=off&iss.only=securities,marketdata"
     "&securities.columns=SECID,LASTTRADEDATE,ASSETCODE"
-    "&marketdata.columns=SECID,LAST,SETTLEPRICE,OPENPOSITION"
+    "&marketdata.columns=SECID,LAST,SETTLEPRICE,OPENPOSITION,TRADEDATE,TIME,UPDATETIME"
 )
 
 
@@ -353,16 +353,25 @@ def fetch_moex_ng(today=None):
             if ltd < today.isoformat():
                 continue
             md = md_map.get(secid, {})
-            price = md.get("LAST") or md.get("SETTLEPRICE")
+            last = md.get("LAST")
+            is_last = last is not None and last > 0
+            price = last if is_last else md.get("SETTLEPRICE")
             oi = md.get("OPENPOSITION") or 0
             if price and price > 0:
-                candidates.append((oi, ltd, secid, float(price)))
+                candidates.append((oi, ltd, {
+                    "symbol": secid,
+                    "price": round(float(price), 3),
+                    "price_type": "last" if is_last else "settle_fallback",
+                    "quote_date": md.get("TRADEDATE"),
+                    "quote_time": md.get("TIME") if is_last else None,
+                    "updated_time": md.get("UPDATETIME"),
+                    "last_trade_date": ltd,
+                }))
         if not candidates:
             return None
         # Pick the most liquid active NG contract (highest open interest).
         candidates.sort(key=lambda item: (-item[0], item[1]))
-        _, _, symbol, price = candidates[0]
-        return {"symbol": symbol, "price": round(price, 3)}
+        return candidates[0][2]
     except (urllib.error.URLError, TimeoutError, ValueError, KeyError, OSError) as error:
         print(f"ng_bridge: MOEX ISS skipped ({error})")
         return None
@@ -382,9 +391,12 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
     except sqlite3.OperationalError:
         held = set()
     cols = {r[1] for r in db.execute("PRAGMA table_info(daily_metrics)")}
-    settle_expr = "COALESCE(NULLIF(settle_price, 0), futures_price)" if "settle_price" in cols else "futures_price"
+    valid_settle = "settle_price > 0" if "settle_price" in cols else "0"
+    settle_expr = f"CASE WHEN {valid_settle} THEN settle_price ELSE futures_price END" if "settle_price" in cols else "futures_price"
     rows = db.execute(
-        f"SELECT date, symbol, dte, atm_iv, {settle_expr} AS settle_px, flip_strike, flip_quality "
+        f"SELECT date, symbol, dte, atm_iv, {settle_expr} AS settle_px, "
+        f"CASE WHEN {valid_settle} THEN 'settle' ELSE 'futures_fallback' END AS price_type, "
+        "flip_strike, flip_quality "
         "FROM daily_metrics "
         f"WHERE substr(symbol, 1, length(symbol) - 3) = 'NG' AND dte >= 1 AND {settle_expr} > 0 "
         "ORDER BY date DESC, (dte < ?) ASC, dte ASC",
@@ -433,7 +445,7 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
 
     moex = moex_fetcher(today) if moex_fetcher else None
     if moex is None and isinstance(previous, dict) and isinstance(previous.get("moex"), dict):
-        moex = dict(previous["moex"])
+        moex = {**previous["moex"], "cached": True}
     if moex and "price" in moex:
         moex["spread"] = round(float(moex["price"]) - settle, 3)
 
@@ -446,6 +458,7 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
             "symbol": symbol,
             "dte": dte,
             "settle": round(settle, 3),
+            "price_type": row["price_type"],
             "put_walls": put_walls,
             "call_walls": call_walls,
             "gamma_flip": gamma_flip,

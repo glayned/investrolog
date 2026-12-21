@@ -7,6 +7,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import update_matrix_options as umo
 
@@ -272,6 +273,34 @@ class Files(unittest.TestCase):
 
 
 class NgBridgeTest(unittest.TestCase):
+    def test_iss_quote_labels_and_timestamp(self):
+        url = "https://iss.moex.com/"
+        payload = {
+            "securities": {
+                "columns": ["SECID", "LASTTRADEDATE", "ASSETCODE"],
+                "data": [["NGZ6", "2026-12-29", "NG"]],
+            },
+            "marketdata": {
+                "columns": ["SECID", "LAST", "SETTLEPRICE", "OPENPOSITION", "TRADEDATE", "TIME", "UPDATETIME"],
+                "data": [["NGZ6", 3.582, 3.6, 100, "2026-11-20", "16:20:31", "16:20:32"]],
+            },
+        }
+        with patch.object(umo, "MOEX_NG_URL", url), patch.object(umo.urllib.request, "urlopen") as request:
+            response = request.return_value.__enter__.return_value
+            response.read.return_value = json.dumps(payload).encode()
+            last = umo.fetch_moex_ng(TODAY)
+            self.assertEqual(last, {
+                "symbol": "NGZ6", "price": 3.582, "price_type": "last",
+                "quote_date": "2026-11-20", "quote_time": "16:20:31",
+                "updated_time": "16:20:32", "last_trade_date": "2026-12-29",
+            })
+            payload["marketdata"]["data"][0][1] = None
+            response.read.return_value = json.dumps(payload).encode()
+            settle = umo.fetch_moex_ng(TODAY)
+            self.assertEqual(settle["price_type"], "settle_fallback")
+            self.assertEqual(settle["price"], 3.6)
+            self.assertIsNone(settle["quote_time"])
+
     def test_build_and_write_ng_bridge_with_moex_fallback(self):
         db = make_db(
             sessions=10,
@@ -299,6 +328,7 @@ class NgBridgeTest(unittest.TestCase):
         self.assertEqual(bridge["cme"]["symbol"], "NGF27")
         self.assertNotIn("atm_iv", bridge["cme"])
         self.assertEqual(bridge["cme"]["settle"], 3.571)
+        self.assertEqual(bridge["cme"]["price_type"], "futures_fallback")
         self.assertEqual(bridge["cme"]["put_walls"], [[3.5, 56673], [3.0, 52444]])
         self.assertEqual(bridge["cme"]["call_walls"], [[4.0, 30314], [4.5, 38001]])
         self.assertEqual(bridge["cme"]["gamma_flip"], 3.774)
@@ -307,7 +337,7 @@ class NgBridgeTest(unittest.TestCase):
 
         # When MOEX ISS is unavailable, keep previous MOEX contract and recompute spread.
         kept = umo.build_ng_bridge(db, TODAY, previous=bridge, moex_fetcher=lambda _today: None)
-        self.assertEqual(kept["moex"], {"symbol": "NGZ6", "price": 3.582, "spread": 0.011})
+        self.assertEqual(kept["moex"], {"symbol": "NGZ6", "price": 3.582, "spread": 0.011, "cached": True})
 
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
@@ -322,6 +352,7 @@ class NgBridgeTest(unittest.TestCase):
         db.execute("UPDATE daily_metrics SET settle_price = 3.571 WHERE date = ?", (LAST.isoformat(),))
         bridge = umo.build_ng_bridge(db, TODAY, moex_fetcher=lambda _today: {"symbol": "NGZ6", "price": 3.582})
         self.assertEqual(bridge["cme"]["settle"], 3.571)
+        self.assertEqual(bridge["cme"]["price_type"], "settle")
         self.assertEqual(bridge["moex"]["spread"], 0.011)
 
     def test_skips_held_morning_sessions(self):

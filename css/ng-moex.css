@@ -73,9 +73,8 @@
 }
 
 .ngb-meta-items {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 18px;
+    display: grid;
+    gap: 6px;
     color: var(--text-secondary);
 }
 
@@ -84,8 +83,26 @@
     font-weight: 500;
 }
 
-.ngb-meta .ngb-accent {
+.ngb-mode .ngb-accent {
     color: var(--signal-accent);
+}
+
+.ngb-mode,
+.ngb-warning {
+    font: 0.8rem/1.5 var(--font-mono);
+    color: var(--text-primary);
+}
+
+.ngb-mode {
+    margin-bottom: 12px;
+}
+
+.ngb-warning {
+    color: var(--signal-accent);
+}
+
+.ngb-warning:empty {
+    display: none;
 }
 
 .ngb-reset {
@@ -197,6 +214,11 @@
     color: var(--signal-accent);
 }
 
+.ngb-nudge:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 .ngb-table-wrap {
     overflow-x: auto;
 }
@@ -223,6 +245,7 @@
 .ngb-table td.num {
     text-align: right;
     font-family: var(--font-mono);
+    white-space: nowrap;
 }
 
 .ngb-table td {
@@ -254,6 +277,10 @@
     font-family: var(--font-mono);
     font-size: 0.7rem;
     color: var(--text-secondary);
+}
+
+.ngb-label > span {
+    white-space: nowrap;
 }
 
 .ngb-moex-val {
@@ -339,6 +366,10 @@
     .ngb {
         padding: 22px 0 54px;
     }
+    .ngb-card,
+    .ngb-meta {
+        padding-inline: 12px;
+    }
     .ngb-controls {
         grid-template-columns: 1fr;
     }
@@ -350,8 +381,16 @@
     }
     .ngb-table th,
     .ngb-table td {
-        padding: 9px 6px;
-        font-size: 0.84rem;
+        padding: 8px 4px;
+        font-size: 0.8rem;
+    }
+    .ngb-label {
+        gap: 2px 8px;
+    }
+    .ngb-tag,
+    .ngb-table th,
+    .ngb-dist {
+        color: color-mix(in srgb, var(--text-primary) 78%, var(--text-secondary));
     }
 }
 

@@ -45,6 +45,75 @@ class EmptyCalendarDayTest(unittest.TestCase):
         self.assertEqual(json.loads(done.stdout), [c[3] for c in cases])
 
 
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class NgCalculatorTest(unittest.TestCase):
+    def test_snapshot_manual_input_and_missing_price(self):
+        script = r"""
+            const assert = require('node:assert/strict');
+            const vm = require('node:vm');
+            const elements = {};
+            const element = id => elements[id] ??= {
+                value: '', handlers: {}, classList: { add() {}, remove() {} },
+                addEventListener(type, fn) { this.handlers[type] = fn; }
+            };
+            const snapshot = {
+                report_date: '2026-12-18',
+                cme: { symbol: 'NGF27', settle: 3.571, price_type: 'settle', dte: 10 },
+                moex: { symbol: 'NGZ6', price: 3.582, price_type: 'last',
+                    quote_date: '2026-12-18', quote_time: '16:20:31', last_trade_date: '2026-12-29' }
+            };
+            let copied;
+            const context = {
+                document: { readyState: 'complete', getElementById: element, querySelectorAll: () => [] },
+                Date: class extends Date {
+                    constructor(...args) { super(...(args.length ? args : ['2026-12-24T12:00:00Z'])); }
+                    static now() { return Date.parse('2026-12-24T12:00:00Z'); }
+                },
+                fetch: async () => ({ ok: true, json: async () => snapshot }),
+                navigator: { clipboard: { writeText: async text => { copied = text; } } },
+                clearTimeout() {}, setTimeout() {}
+            };
+            const input = (id, value) => {
+                const el = element(id);
+                el.value = value;
+                el.handlers.input({ target: el });
+            };
+            const source = require('fs').readFileSync(process.argv[1], 'utf8');
+            (async () => {
+                await vm.runInNewContext(source, context);
+                await new Promise(setImmediate);
+                assert.match(element('ngbWarning').textContent, /NGZ6 ↔ NGF27.*роллу/);
+                assert.match(element('ngbMetaMoex').textContent, /Last.*18.12.2026.*16:20:31 МСК/);
+                input('ngbConvMoex', '3,600');
+                input('ngbCme', '3.500');
+                assert.equal(element('ngbConvMoex').value, '3,600');
+                assert.equal(element('ngbConvCme').value, '3.518');
+                assert.equal(element('ngbMode').textContent, 'Ручной расчёт');
+                await element('ngbCopy').handlers.click();
+                assert.match(copied, /Ручной спред.*18.12.2026/);
+                input('ngbMoex', '');
+                assert.equal(element('ngbMetaSpread').textContent, 'нет данных');
+                assert.equal(element('ngbConvCme').value, '');
+                assert.equal(element('ngbCopy').disabled, true);
+                assert.doesNotMatch(element('ngbRows').innerHTML, /3,582/);
+                element('ngbReset').handlers.click();
+                assert.equal(element('ngbMetaSpread').textContent, '+0,011');
+                assert.equal(element('ngbConvMoex').value, '3,600');
+                snapshot.moex = null;
+                await vm.runInNewContext(source, context);
+                await new Promise(setImmediate);
+                assert.equal(element('ngbMoex').value, '');
+                assert.equal(element('ngbMetaSpread').textContent, 'нет данных');
+                input('ngbSpread', '0');
+                assert.equal(element('ngbMode').textContent, 'Ручной расчёт');
+                assert.equal(element('ngbMetaSpread').textContent, '0,000');
+            })().catch(error => { console.error(error); process.exitCode = 1; });
+        """
+        result = subprocess.run(["node", "-e", script, str(ROOT / "js" / "ng-moex.js")],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
 class SiteFontsTest(unittest.TestCase):
     def test_every_face_has_a_site_file_first_and_a_google_fallback(self):
         sources = re.findall(r"src: (.*);", (ROOT / "css" / "fonts.css").read_text(encoding="utf-8"))
