@@ -1,4 +1,5 @@
 import base64
+import contextlib
 import io
 import json
 import pathlib
@@ -101,26 +102,58 @@ class Release(unittest.TestCase):
 
     def test_ng_live_releases_only_its_handler_to_the_configured_function(self):
         cloud = Cloud()
+        environment = {"FINAM_API_TOKEN": "finam-test-value", "OTHER_SETTING": "keep"}
+        out = io.StringIO()
 
         def ask(url, token=None, body=None):
             if "versions:byTag" in url:
                 cloud.asked.append((url, token, body))
-                return 200, {**CURRENT, "entrypoint": "ng_live_function.handler"}
+                return 200, {**CURRENT, "entrypoint": "ng_live_function.handler", "environment": environment}
             if url == f"{rel.INVOKE_URL}/liveid":
                 self.assertIsNone(body)
                 return 200, {"status": "stale"}
             return cloud(url, token, body)
 
-        with patch.dict("os.environ", NG_LIVE_FUNCTION_ID="liveid"):
+        with patch.dict("os.environ", NG_LIVE_FUNCTION_ID="liveid"), contextlib.redirect_stdout(out):
             self.assertEqual(rel.release("ng-live", self.key, "test", now=lambda: 1000,
                                          sleep=lambda seconds: None, ask=ask), "new")
         _, _, body = next(c for c in cloud.asked if c[0].endswith("/versions"))
         self.assertEqual(body["functionId"], "liveid")
+        self.assertEqual(body["environment"], environment)
+        self.assertNotIn(environment["FINAM_API_TOKEN"], out.getvalue())
         packed = zipfile.ZipFile(io.BytesIO(base64.b64decode(body["content"])))
         self.assertEqual(packed.namelist(), ["ng_live_function.py"])
 
+    def test_ng_live_requires_nonblank_environment_token_before_creating_version(self):
+        for environment in ({}, {"FINAM_API_TOKEN": " "}):
+            with self.subTest(environment=environment), patch.dict("os.environ", NG_LIVE_FUNCTION_ID="liveid"):
+                cloud = Cloud()
+                version = {**CURRENT, "entrypoint": "ng_live_function.handler", "environment": environment}
+
+                def ask(url, token=None, body=None):
+                    return (200, version) if "versions:byTag" in url else cloud(url, token, body)
+
+                with self.assertRaisesRegex(rel.Failed, "set FINAM_API_TOKEN"):
+                    rel.release("ng-live", self.key, "test", now=lambda: 1000, ask=ask)
+                self.assertFalse(any(url.endswith("/versions") for url, _, _ in cloud.asked))
+
+    def test_ng_live_hides_reflected_environment_value_in_create_errors(self):
+        cloud = Cloud()
+        value = "finam-test-value"
+        version = {**CURRENT, "entrypoint": "ng_live_function.handler", "environment": {"FINAM_API_TOKEN": value}}
+
+        def ask(url, token=None, body=None):
+            if "versions:byTag" in url:
+                return 200, version
+            if url.endswith("/versions"):
+                return 400, {"message": f"invalid value {value}"}
+            return cloud(url, token, body)
+
+        with patch.dict("os.environ", NG_LIVE_FUNCTION_ID="liveid"):
+            with self.assertRaisesRegex(rel.Failed, "^new version: HTTP 400$"):
+                rel.release("ng-live", self.key, "test", now=lambda: 1000, ask=ask)
+
     def test_no_secret_in_the_log(self):
-        import contextlib
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.release(Cloud())

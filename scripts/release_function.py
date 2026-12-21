@@ -115,10 +115,11 @@ def call(url, token=None, body=None):
     return status, found if isinstance(found, dict) else {}
 
 
-def _must(status, found, what):
+def _must(status, found, what, *, include_message=True):
     if status != 200:
         # The cloud's message names no secret; its details may.
-        raise Failed(f"{what}: HTTP {status} {str(found.get('message', ''))[:200]}")
+        message = f" {str(found.get('message', ''))[:200]}" if include_message else ""
+        raise Failed(f"{what}: HTTP {status}{message}")
     return found
 
 
@@ -143,7 +144,8 @@ def checks(name, function_id, ask=call):
 
 def release(name, key, description, now=time.time, sleep=time.sleep, ask=call):
     function_id, files = FUNCTIONS[name]
-    if name == "ng-live":
+    ng_live = name == "ng-live"
+    if ng_live:
         function_id = os.environ.get("NG_LIVE_FUNCTION_ID", "")
         if not function_id.isalnum():
             raise Failed("set NG_LIVE_FUNCTION_ID to the new ng-live function ID")
@@ -151,20 +153,29 @@ def release(name, key, description, now=time.time, sleep=time.sleep, ask=call):
     if not token:
         raise Failed("IAM gave no token")
     current = _must(*ask(f"{FUNCTIONS_API}/versions:byTag?functionId={function_id}&tag=%24latest", token),
-                    "current version")
-    if name == "ng-live" and current.get("entrypoint") != "ng_live_function.handler":
-        raise Failed("ng-live must have the entrypoint ng_live_function.handler")
-    print(f"current version {current.get('id')}: {current.get('description', '')!r}, "
+                    "current version", include_message=not ng_live)
+    if ng_live:
+        if current.get("entrypoint") != "ng_live_function.handler":
+            raise Failed("ng-live must have the entrypoint ng_live_function.handler")
+        finam_token = (current.get("environment") or {}).get("FINAM_API_TOKEN")
+        if not isinstance(finam_token, str) or not finam_token.strip():
+            raise Failed("set FINAM_API_TOKEN in the current ng-live version's environment before releasing")
+    version_description = "" if ng_live else f": {current.get('description', '')!r}"
+    print(f"current version {current.get('id')}{version_description}, "
           f"settings {sorted(current.get('environment') or {})}")
     operation = _must(*ask(f"{FUNCTIONS_API}/versions", token,
-                           new_version(function_id, current, archive(files), description)), "new version")
+                           new_version(function_id, current, archive(files), description)), "new version",
+                      include_message=not ng_live)
     until = now() + WAIT_SEC
     while not operation.get("done"):
         if now() > until or not operation.get("id"):
             raise Failed("the cloud did not finish the version in time")
         sleep(3)
-        operation = _must(*ask(f"{OPERATIONS_API}/{operation['id']}", token), "operation")
+        operation = _must(*ask(f"{OPERATIONS_API}/{operation['id']}", token), "operation",
+                          include_message=not ng_live)
     if operation.get("error"):
+        if ng_live:
+            raise Failed("the ng-live version was not made; check the operation in Yandex Cloud")
         raise Failed(f"the version was not made: {str(operation['error'].get('message', ''))[:200]}")
     made = (operation.get("response") or {}).get("id")
     print(f"new version {made}: {description!r}")

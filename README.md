@@ -160,12 +160,17 @@ full, request a quota increase or use a separate cloud with a release service ac
 to that function; do not replace an existing function. With the owner's approval, create
 `ng-live` in Yandex Cloud Functions and upload the initial Python 3.12 version with **only**
 `ng_live_function.py`, entry point `ng_live_function.handler`, and a timeout of at least 35 s.
-Set `FINAM_API_TOKEN` through a Lockbox secret binding to a read-only Finam token and grant the
-runtime service account access to that secret. Enable public HTTP invocation and set the
+In the Yandex Cloud console, set the initial version's `FINAM_API_TOKEN` environment variable
+to a dedicated read-only token from the Finam test account. No Lockbox binding is needed.
+Users who can view function versions in the Yandex Cloud folder can see this value. Limit
+folder access and do not use a trading-enabled token or commit the value to the repository.
+Enable public HTTP invocation and set the
 repository variable `NG_LIVE_FUNCTION_ID` to the new function ID. The release account behind
 `SITE_YC_AUTHORIZED_KEY_JSON` needs permission to create versions of that function. Subsequent
 versions use the manual **Release the site function → ng-live** workflow on `main`, preserving
-its settings and secret binding. Check for `status: ok` during an overlapping trading session
+its settings and environment variables without logging their values. The release stops before
+creating a version if the current version has no `FINAM_API_TOKEN` environment value.
+Check for `status: ok` during an overlapping trading session
 before wiring the frontend. No timer is needed.
 
 `/terminal/options/?m=<TICKER>` (`js/terminal-options.js`) is the subscribers' options page of a market; the
