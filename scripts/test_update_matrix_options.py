@@ -295,14 +295,14 @@ class NgBridgeTest(unittest.TestCase):
                     return umo.fetch_moex_settle_candle("NGZ6", date)
 
                 candle = fetch()
-                self.assertEqual(candle["price"], 3.578)
-                self.assertEqual(candle["price_time"], f"{date}T{hour}:30:00+03:00")
-                self.assertEqual(candle["price_time"], candle["settle_time"])
+                self.assertEqual(candle["settle_close"], 3.578)
+                self.assertEqual(candle["settle_close_time"], f"{date}T{hour}:30:00+03:00")
+                self.assertEqual(candle["settle_close_time"], candle["settle_time"])
                 self.assertIn(f"till={date}+{hour}%3A30%3A00", request.call_args.args[0].full_url)
                 rows[1][2] = 0
                 candle = fetch()
-                self.assertEqual(candle["price"], 3.581)
-                self.assertEqual(candle["price_time"], f"{date}T{hour}:28:00+03:00")
+                self.assertEqual(candle["settle_close"], 3.581)
+                self.assertEqual(candle["settle_close_time"], f"{date}T{hour}:28:00+03:00")
                 rows[2][2] = 0
                 self.assertIsNone(fetch())
 
@@ -319,18 +319,29 @@ class NgBridgeTest(unittest.TestCase):
             self.assertEqual(fallback["moex"]["price"], 3.582)
             self.assertEqual(fallback["moex"]["price_source"], "last")
             self.assertEqual(fallback["moex"]["price_time"], "2026-11-23T07:01:00+03:00")
+            self.assertNotIn("settle_close", fallback["moex"])
             candle_fetcher.return_value = {
-                "price": 3.578, "price_source": "settle_candle",
-                "price_time": "2026-11-20T22:30:00+03:00",
+                "settle_close": 3.578, "settle_source": "settle_candle",
+                "settle_close_time": "2026-11-20T22:30:00+03:00", "settle_symbol": "NGZ6",
             }
             bridge = umo.build_ng_bridge(db, TODAY, moex_fetcher=lambda _today: last,
                                          candle_fetcher=candle_fetcher)
-            self.assertEqual(bridge["moex"]["spread"], 0.007)
+            self.assertEqual(bridge["moex"]["price"], 3.582)
+            self.assertEqual(bridge["moex"]["quote_time"], "07:01:00")
+            self.assertEqual(bridge["moex"]["spread"], 0.011)
+            self.assertEqual(bridge["moex"]["settle_close"], 3.578)
             self.assertEqual(bridge["moex"]["minstep"], 0.001)
             rollover = umo.build_ng_bridge(db, TODAY, moex_fetcher=lambda _today: {**last, "symbol": "NGF7"},
                                            candle_fetcher=candle_fetcher)
-            self.assertEqual(rollover["moex"]["symbol"], "NGZ6")
-            self.assertNotIn("minstep", rollover["moex"])
+            self.assertEqual(rollover["moex"]["symbol"], "NGF7")
+            self.assertEqual(rollover["moex"]["settle_symbol"], "NGZ6")
+            self.assertEqual(rollover["moex"]["minstep"], 0.001)
+            candle_fetcher.return_value = None
+            cached = umo.build_ng_bridge(db, TODAY, previous=bridge, moex_fetcher=lambda _today: None,
+                                        candle_fetcher=candle_fetcher)
+            self.assertTrue(cached["moex"]["cached"])
+            self.assertEqual(cached["moex"]["price"], 3.582)
+            self.assertNotIn("settle_close", cached["moex"])
 
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)

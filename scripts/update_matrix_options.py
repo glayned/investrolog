@@ -438,9 +438,8 @@ def fetch_moex_settle_candle(symbol, report_date):
         if found:
             end, price = max(found)
             return {
-                "price": price, "price_source": "settle_candle", "price_time": end.isoformat(),
-                "settle_time": settle.isoformat(), "price_type": "settle_candle",
-                "quote_date": report_date, "quote_time": end.strftime("%H:%M:%S"), "updated_time": None,
+                "settle_close": price, "settle_source": "settle_candle", "settle_close_time": end.isoformat(),
+                "settle_time": settle.isoformat(), "settle_symbol": symbol,
             }
     except (OSError, ValueError, TypeError, KeyError) as error:
         print(f"ng_bridge: MOEX settle candle skipped ({error})")
@@ -522,16 +521,18 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng, *, can
         moex = {**moex, "price_source": moex.get("price_type", "last")}
         if moex.get("quote_date") and moex.get("quote_time"):
             moex["price_time"] = f"{moex['quote_date']}T{moex['quote_time']}+03:00"
+    if moex is None and isinstance(previous, dict) and isinstance(previous.get("moex"), dict):
+        quote = previous["moex"]
+        if "price" in quote:
+            moex = {key: value for key, value in quote.items() if not key.startswith("settle_")}
+            moex["cached"] = True
+    if moex and "price" in moex:
+        moex["spread"] = round(float(moex["price"]) - settle, 3)
     if candle_fetcher and row["price_type"] == "settle":
         expected = ng_settle_moex_symbol(symbol, report_date)
         candle = candle_fetcher(expected, report_date) if expected else None
         if candle:
-            metadata = moex if moex and moex.get("symbol") == expected else {}
-            moex = {**metadata, **candle, "symbol": expected}
-    if moex is None and isinstance(previous, dict) and isinstance(previous.get("moex"), dict):
-        moex = {**previous["moex"], "cached": True}
-    if moex and "price" in moex:
-        moex["spread"] = round(float(moex["price"]) - settle, 3)
+            moex = {**(moex or {}), **candle}
 
     return {
         "schema": 1,
@@ -575,10 +576,17 @@ def write_ng_bridge(bridge, layers_dir=LAYERS_DIR):
 
 def write_ng_basis_history(bridge, layers_dir):
     cme, moex = bridge["cme"], bridge["moex"]
-    if cme.get("price_type") != "settle" or not moex or moex.get("cached") or "spread" not in moex:
+    if cme.get("price_type") != "settle" or not moex:
         return
-    source = moex.get("price_source")
-    if not source or moex.get("symbol") != ng_settle_moex_symbol(cme["symbol"], bridge["report_date"]):
+    source = moex.get("settle_source")
+    if source == "settle_candle":
+        symbol, price, price_time = moex["settle_symbol"], moex["settle_close"], moex["settle_close_time"]
+    elif not moex.get("cached") and "spread" in moex:
+        source = moex.get("price_source")
+        symbol, price, price_time = moex.get("symbol"), moex["price"], moex.get("price_time")
+    else:
+        return
+    if not source or symbol != ng_settle_moex_symbol(cme["symbol"], bridge["report_date"]):
         return
     path = layers_dir / NG_BASIS_HISTORY_NAME
     try:
@@ -587,9 +595,9 @@ def write_ng_basis_history(bridge, layers_dir):
         history = []
     day = bridge["report_date"]
     entry = {
-        "date": day, "cme": cme["symbol"], "moex": moex["symbol"],
-        "basis": moex["spread"], "source": source, "price_time": moex.get("price_time"),
-        "cme_price": cme["settle"], "moex_price": moex["price"],
+        "date": day, "cme": cme["symbol"], "moex": symbol,
+        "basis": round(price - cme["settle"], 3), "source": source, "price_time": price_time,
+        "cme_price": cme["settle"], "moex_price": price,
         "settle_time": moex.get("settle_time"),
     }
     by_day = {item["date"]: item for item in history}

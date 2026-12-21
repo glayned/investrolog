@@ -11,7 +11,6 @@
     const PRICE_TYPES = {
         settle: 'Settle',
         last: 'Last',
-        settle_candle: 'закрытие минутной свечи',
         futures_fallback: 'резервная цена фьючерса',
         settle_fallback: 'Settle (резерв вместо Last)'
     };
@@ -339,24 +338,24 @@
     }
 
     function renderBasis() {
-        const snapshot = base.moex?.price;
+        const moex = base.moex;
+        const candleTime = Date.parse(moex?.settle_close_time);
+        const aligned = base.cme.price_type === 'settle' && moex?.settle_source === 'settle_candle'
+            && Number.isFinite(candleTime) && Number.isFinite(moex.settle_close) && moex.settle_close > 0;
+        const snapshot = aligned ? moex.settle_close : moex?.price;
         const panel = $('ngbBasis');
         panel.hidden = !isFresh || !Number.isFinite(snapshot) || snapshot <= 0;
         if (panel.hidden) return;
 
         const reference = snapshot - base.cme.settle;
-        const current = liveBasisValid ? livePair : null;
+        const current = liveBasisValid && (!aligned || livePair.moex.symbol === moex.settle_symbol) ? livePair : null;
         const delta = current ? Number((current.spread - reference).toFixed(3)) : NaN;
         $('ngbBasisSnapshot').textContent = fmtSigned(Number(reference.toFixed(3)));
         const snapshotLabel = base.cme.price_type === 'futures_fallback' ? 'Резервная цена CME' : 'Settle CME';
-        const moex = base.moex;
-        const aligned = base.cme.price_type === 'settle' && moex.price_source === 'settle_candle'
-            && moex.quote_date === base.report_date && Number.isFinite(Date.parse(moex.price_time));
-        const exact = aligned && Date.parse(moex.price_time) === Date.parse(moex.settle_time);
+        const exact = aligned && candleTime === Date.parse(moex.settle_time);
         $('ngbBasisReferenceLabel').textContent = exact ? 'Базис на Settle' : 'Базис по снимку';
-        const minute = time => moscowClock.format(Date.parse(time)).slice(0, 5);
         $('ngbBasisDate').textContent = aligned
-            ? `Settle CME + MOEX ${minute(moex.price_time)} МСК, ${fmtDate(base.report_date)}`
+            ? `Settle CME + MOEX ${moscowClock.format(candleTime).slice(0, 5)} МСК, ${fmtDate(base.report_date)}`
             : `${snapshotLabel}: ${fmtDate(base.report_date)}`;
         $('ngbBasisNow').textContent = fmtSigned(current?.spread);
         $('ngbBasisDelta').textContent = fmtSigned(delta);
