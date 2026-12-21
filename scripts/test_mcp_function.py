@@ -14,6 +14,103 @@ from test_terminal_function import ACTIVE, ENDED, SESSION, SHARED, signed_in
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 NOW = dt.datetime(2026, 12, 2, 19, 0, tzinfo=dt.timezone.utc)
 
+
+class NgMoex(unittest.TestCase):
+    def setUp(self):
+        self.snapshot = {
+            "report_date": "2026-11-30",
+            "cme": {"symbol": "NGF27", "settle": 3.571, "price_type": "settle", "dte": 20,
+                    "call_walls": [[4.0, 30]], "put_walls": [[3.5, 56]], "gamma_flip": 3.774, "em_1s": 0.472},
+            "moex": {"symbol": "NGZ6", "price": 3.512, "quote_date": "2026-12-02", "quote_time": "17:00:00",
+                     "price_type": "last", "minstep": 0.001, "stepprice": 8.34458,
+                     "settle_symbol": "NGZ6", "settle_source": "settle_candle", "settle_close": 3.578,
+                     "settle_time": "2026-11-30T22:30:00+03:00", "settle_close_time": "2026-11-30T22:30:00+03:00"},
+        }
+        self.history = []
+
+    def read(self, path):
+        return json.dumps({mcp.NG_BRIDGE: self.snapshot, mcp.NG_HISTORY: self.history}[path])
+
+    def run_tool(self, **args):
+        return mcp.ng_moex(args, self.read, None, NOW)
+
+    def test_snapshot_matches_calculator_and_omits_missing_max_pain(self):
+        data = self.run_tool()
+        self.assertTrue(data["pair"]["compatible"])
+        self.assertEqual(data["conversion_spread_points"], -0.059)
+        self.assertEqual(data["moex_quote"]["time"], "2026-12-02T17:00:00+03:00")
+        self.assertEqual(data["cme_quote"]["time"], "2026-11-30T14:30:00-05:00")
+        self.assertEqual({row["name"]: row["moex"] for row in data["levels"]},
+                         {"Call wall": 3.941, "Put wall": 3.441, "Gamma flip": 3.715, "+1σ": 3.984, "−1σ": 3.04})
+        self.assertEqual(data["nearest_walls"]["above"]["points"], 0.429)
+        self.assertEqual(data["nearest_walls"]["below"],
+                         {"name": "Put wall", "moex": 3.441, "points": 0.071, "ticks": 71, "rub_per_contract": 592.47})
+        self.assertNotIn("basis_history", data)
+        self.snapshot["cme"]["max_pain"] = 3.75
+        self.assertIn({"name": "Max Pain", "cme": 3.75, "moex": 3.691}, self.run_tool()["levels"])
+
+    def test_exact_wall(self):
+        self.snapshot["cme"]["put_walls"][0][0] = 3.571
+        self.assertEqual(self.run_tool()["nearest_walls"],
+                         {"at": {"name": "Put wall", "moex": 3.512, "points": 0, "ticks": 0, "rub_per_contract": 0}})
+
+    def test_unusable_moex_leaves_cme_levels_only(self):
+        moex = self.snapshot["moex"]
+        for changes, reason in (
+            ({"cached": True}, "stale_moex_quote"),
+            ({"quote_date": "2026-11-29"}, "stale_moex_quote"),
+            ({"symbol": "NGF7"}, "incompatible_pair"),
+            ({"price": None}, "missing_moex_price"),
+        ):
+            with self.subTest(reason=reason):
+                self.snapshot["moex"] = {**moex, **changes}
+                data = self.run_tool()
+                self.assertEqual(data["conversion_unavailable_reason"], reason)
+                self.assertIsNone(data["conversion_spread_points"])
+                self.assertIsNone(data["nearest_walls"])
+                self.assertTrue(data["levels"])
+                self.assertTrue(all(row["moex"] is None for row in data["levels"]))
+        self.snapshot["report_date"] = "2026-11-20"
+        self.assertEqual(self.run_tool()["levels"], [])
+
+    def test_settle_and_unaligned_reference_are_distinct(self):
+        exact = self.run_tool()["settle_reference"]
+        self.assertEqual((exact["kind"], exact["points"]), ("exact", 0.007))
+        self.snapshot["moex"]["settle_close_time"] = "2026-11-30T22:28:00+03:00"
+        self.assertEqual(self.run_tool()["settle_reference"]["kind"], "earlier_candle")
+        del self.snapshot["moex"]["settle_source"]
+        fallback = self.run_tool()["settle_reference"]
+        self.assertEqual((fallback["kind"], fallback["points"]), ("unaligned", -0.059))
+
+    def test_norm_requires_twenty_previous_exact_observations_from_same_pair(self):
+        def row(offset, basis, **changes):
+            day = dt.date(2026, 11, 30) - dt.timedelta(days=offset)
+            stamp = f"{day}T22:30:00+03:00"
+            return {"date": day.isoformat(), "cme": "NGF27", "moex": "NGZ6", "source": "settle_candle",
+                    "basis": basis, "price_time": stamp, "settle_time": stamp} | changes
+
+        self.history = [row(i, i / 1000) for i in range(1, 20)] + [
+            row(0, 0.007), row(21, 2, source="last"), row(22, 2, moex="NGX6"),
+            row(23, 2, price_time="2026-11-07T22:28:00+03:00"),
+        ]
+        self.assertEqual(self.run_tool()["settle_norm"],
+                         {"observations": 19, "median_points": None, "delta_points": None})
+        self.history.append(row(20, 0.020))
+        self.assertEqual(self.run_tool()["settle_norm"],
+                         {"observations": 20, "median_points": 0.0105, "delta_points": -0.0035})
+        self.assertEqual([p["date"] for p in self.run_tool(history_days=2)["basis_history"]],
+                         ["2026-11-29", "2026-11-30"])
+        self.assertEqual(len(self.run_tool(history_days=120)["basis_history"]), 24)
+
+    def test_history_days_bounds(self):
+        data = self.run_tool(history_days=20.0)
+        self.assertEqual(data, self.run_tool(history_days=20))
+        self.assertEqual(data["basis_history"], [])
+        for days in (-1, 121, True, "20", 1.5, 20.5, float("nan"), float("inf"), 121.0):
+            with self.subTest(days=days), self.assertRaisesRegex(mcp.Refused, "history_days"):
+                self.run_tool(history_days=days)
+
+
 SNAPSHOT = {"schema": 1, "demo": False, "regime_source": "/vix.json",
             "layers": [{"id": name, "label": {"ru": name + "-ру", "en": name}, "votes": True, "source": f"/{name}.json"}
                        for name in ("a", "b", "c", "d")]
