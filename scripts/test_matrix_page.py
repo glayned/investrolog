@@ -264,6 +264,10 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.equal(snapshotCard.spread, '+0,011');
                 assert.match(snapshotCard.stamp, /по снимку/);
                 assert.equal(snapshotCard.rows.some(row => row.name === 'Max Pain'), false);
+                assert.equal(snapshotCard.rows.find(row => row.current).cmePrice, '3,571');
+                assert.equal(snapshotCard.rows.find(row => row.current).delta, '—');
+                assert.equal(snapshotCard.rows.find(row => row.name === 'Gamma flip').delta, '+0,203');
+                assert.equal(snapshotCard.rows.find(row => row.name === 'Put wall #1').delta, '−0,071');
                 nudge.click();
                 noLiveBasis();
                 const derivedCard = await save('portrait');
@@ -322,6 +326,9 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.match(liveCard.stamp, /21\.12\.2026 · 18:07:09 МСК/);
                 assert.equal(liveCard.rows.find(row => row.current).price, '3,502');
                 assert.equal(liveCard.rows.find(row => row.name === 'Max Pain').price, '3,560');
+                assert.equal(liveCard.rows.find(row => row.name === 'Max Pain').cmePrice, '3,550');
+                assert.equal(liveCard.rows.find(row => row.name === 'Max Pain').delta, '+0,058');
+                assert.equal(liveCard.rows.find(row => row.current).delta, '—');
                 assert.deepEqual(Array.from(liveCard.rows.filter(row => row.nearest), row => row.name),
                     ['Put wall #1', 'Put wall #2']);
                 assert.equal(liveCard.walls[0].value, '8 тиков · 66,76 ₽/контр.');
@@ -364,6 +371,8 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.match(manualCard.stamp, /ручной ввод/);
                 assert.equal(manualCard.price, '3,565');
                 assert.equal(manualCard.spread, '+0,015');
+                assert.equal(manualCard.rows.find(row => row.name === 'Put wall #1').price, '3,515');
+                assert.equal(manualCard.rows.find(row => row.name === 'Put wall #1').delta, '−0,050');
                 input('ngbMoex', manual[1]);
                 for (const [response, message] of [
                     [{ status: 'stale' }, 'Котировка устарела'],
@@ -447,8 +456,9 @@ class NgCalculatorTest(unittest.TestCase):
             const fs = require('node:fs');
             const vm = require('node:vm');
             const drawn = new Map();
+            const columns = new Map();
             const ctx = {
-                fillText(text, x, y) { drawn.set(text, y); },
+                fillText(text, x, y) { drawn.set(text, y); columns.set(text, [x, this.textAlign]); },
                 fillRect() {},
                 measureText() { return { width: 0 }; }
             };
@@ -465,12 +475,20 @@ class NgCalculatorTest(unittest.TestCase):
             (async () => {
                 for (const format of ['portrait', 'landscape']) {
                     drawn.clear();
-                    await card.save(format, { priceLabel: 'MOEX · снимок', rows: [], walls: [
+                    columns.clear();
+                    await card.save(format, { cme: 'NGF27', moex: 'NGZ6', priceLabel: 'MOEX · снимок',
+                        rows: [{ name: 'Gamma flip', cmePrice: '3,774', delta: '+0,203', price: '3,715' }], walls: [
                         { name: 'Call wall #1', value: '0,429 п.' },
                         { name: 'Put wall #1', value: '0,071 п.' }
                     ] });
                     assert.ok(drawn.has('@InvestroLog'));
                     assert.ok(!drawn.has('InvestroLog'));
+                    assert.deepEqual(columns.get('CME · NGF27'), columns.get('3,774'));
+                    assert.deepEqual(columns.get('Δ к цене, п.'), columns.get('+0,203'));
+                    assert.deepEqual(columns.get('MOEX · NGZ6'), columns.get('3,715'));
+                    assert.equal(columns.get('+0,203')[1], 'right');
+                    assert.ok(columns.get('3,774')[0] < columns.get('+0,203')[0]);
+                    assert.ok(columns.get('+0,203')[0] < columns.get('3,715')[0]);
                     const upper = drawn.get('0,429 п.') - drawn.get('↑ Call wall #1');
                     const lower = drawn.get('0,071 п.') - drawn.get('↓ Put wall #1');
                     if (format === 'landscape') {
