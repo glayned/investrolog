@@ -84,6 +84,7 @@ class NgCalculatorTest(unittest.TestCase):
                 await new Promise(setImmediate);
                 assert.match(element('ngbWarning').textContent, /NGZ6 ↔ NGF27.*роллу/);
                 assert.match(element('ngbMetaMoex').textContent, /Last.*18.12.2026.*16:20:31 МСК/);
+                assert.equal(element('ngbSpreadHint').textContent, 'Уровень MOEX = уровень CME + спред.');
                 input('ngbConvMoex', '3,600');
                 input('ngbCme', '3.500');
                 assert.equal(element('ngbConvMoex').value, '3,600');
@@ -98,6 +99,7 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.doesNotMatch(copied, /3,571/);
                 input('ngbMoex', '');
                 assert.equal(element('ngbMetaSpread').textContent, 'нет данных');
+                assert.equal(element('ngbSpreadHint').textContent, 'Нет спреда: введите обе цены или задайте спред вручную.');
                 assert.equal(element('ngbConvCme').value, '');
                 assert.equal(element('ngbCopy').disabled, true);
                 assert.doesNotMatch(element('ngbRows').innerHTML, /3,582/);
