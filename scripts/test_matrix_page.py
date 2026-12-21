@@ -174,6 +174,8 @@ class NgCalculatorTest(unittest.TestCase):
             const source = fs.readFileSync(process.argv[1], 'utf8');
             const html = fs.readFileSync(process.argv[2], 'utf8');
             assert.match(html, /id="ngbSyncRow" hidden/);
+            const liveUrl = html.match(/id="ngbSyncRow" hidden data-live-url="([^"]+)"/)?.[1];
+            assert.equal(liveUrl, 'https://functions.yandexcloud.net/d4epcj1vas6u3e33etqj');
             const elements = {};
             const element = id => elements[id] ??= {
                 value: '', hidden: id === 'ngbSyncRow', disabled: id === 'ngbSync', handlers: {},
@@ -199,7 +201,7 @@ class NgCalculatorTest(unittest.TestCase):
                 Date: class extends Date { static now() { return now; } }, AbortSignal,
                 fetch: async url => {
                     if (url === '/next/layers/ng_bridge.json') return { ok: true, json: async () => snapshot };
-                    assert.equal(url, '/mock-ng-live');
+                    assert.equal(url, liveUrl);
                     calls++;
                     return new Promise(resolve => { pending = body => resolve({ ok: true, json: async () => body }); });
                 },
@@ -219,8 +221,8 @@ class NgCalculatorTest(unittest.TestCase):
                 vm.runInNewContext('Array.prototype.findLast = undefined', ctx);
                 assert.equal(element('ngbSyncRow').hidden, true);
                 assert.equal(button().handlers.click, undefined);
-                const configured = source.replace("const LIVE_URL = '';", "const LIVE_URL = '/mock-ng-live';");
-                await vm.runInNewContext(configured, ctx);
+                element('ngbSyncRow').dataset = { liveUrl };
+                await vm.runInNewContext(source, ctx);
                 await new Promise(setImmediate);
                 assert.equal(element('ngbSyncRow').hidden, false);
                 assert.equal(button().disabled, false);

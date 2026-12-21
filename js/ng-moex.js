@@ -2,7 +2,6 @@
     'use strict';
 
     const DATA_URL = '/next/layers/ng_bridge.json';
-    const LIVE_URL = '';
     const SYNC_INTERVAL_MS = 10000;
     const MAX_AGE_MS = 6 * 86400 * 1000;
     const DAY_MS = 86400 * 1000;
@@ -29,6 +28,7 @@
     };
 
     const $ = id => document.getElementById(id);
+    const LIVE_URL = $('ngbSyncRow')?.dataset?.liveUrl;
 
     let base = EMPTY;
     let isFresh = false;
