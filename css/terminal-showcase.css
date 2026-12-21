@@ -621,8 +621,8 @@
 
 /* Interactive DataMatrix MCP demo */
 .mcpd-prompts {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 16px;
 }
@@ -765,6 +765,9 @@
     font-size: 12px;
 }
 @media (max-width: 640px) {
+    .mcpd-prompts {
+        grid-template-columns: minmax(0, 1fr);
+    }
     .mcpd-lines li {
         grid-template-columns: 1fr;
         gap: 2px;
