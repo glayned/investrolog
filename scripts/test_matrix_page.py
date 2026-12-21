@@ -398,8 +398,15 @@ class NgCalculatorTest(unittest.TestCase):
                     ] });
                     assert.ok(drawn.has('@InvestroLog'));
                     assert.ok(!drawn.has('InvestroLog'));
-                    assert.ok(drawn.get('0,429 п.') - drawn.get('↑ Call wall #1') > 24);
-                    assert.ok(drawn.get('0,071 п.') - drawn.get('↓ Put wall #1') > 24);
+                    const upper = drawn.get('0,429 п.') - drawn.get('↑ Call wall #1');
+                    const lower = drawn.get('0,071 п.') - drawn.get('↓ Put wall #1');
+                    if (format === 'landscape') {
+                        const between = drawn.get('↓ Put wall #1') - drawn.get('0,429 п.');
+                        assert.ok(upper > 0 && lower > 0 && between > Math.max(upper, lower));
+                    } else {
+                        assert.ok(upper > 24);
+                        assert.ok(lower > 24);
+                    }
                 }
             })().catch(error => { console.error(error); process.exitCode = 1; });
         """

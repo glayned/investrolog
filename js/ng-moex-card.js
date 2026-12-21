@@ -87,7 +87,7 @@ const NgMoexCard = (() => {
         });
 
         const wallsY = wide ? marketY + marketH + 24 : tableY + tableH + 22;
-        const wallsH = wide ? 162 : 121;
+        const wallsH = wide ? 152 : 121;
         panel(marketX, wallsY, marketWidth, wallsH);
         text('ДО БЛИЖАЙШИХ СТЕН', marketX + inset, wallsY + 23,
             { size: wide ? 14 : 18, color: gold });
@@ -95,10 +95,10 @@ const NgMoexCard = (() => {
         const sides = data.walls.length ? data.walls : [{ label: 'Нет данных', value: '—' }];
         sides.forEach((wall, i) => {
             const left = marketX + inset + (wide ? 0 : i * wallWidth);
-            const top = wallsY + 54 + (wide ? i * 56 : 0);
+            const top = wallsY + 54 + (wide ? i * 54 : 0);
             text(`${i ? '↓' : '↑'} ${wall.name || wall.label}`, left, top,
                 { size: wide ? 15 : 19, color: muted });
-            text(wall.value, left, top + 31,
+            text(wall.value, left, top + (wide ? 22 : 31),
                 { size: wide ? 18 : 25, weight: 500, color: highlight, max: wallWidth - 2 * inset });
         });
 
