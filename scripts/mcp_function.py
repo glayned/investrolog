@@ -489,6 +489,8 @@ def _ng_history(read, report):
 
 def ng_moex(args, read, bucket, now):
     days = args.get("history_days", 0)
+    if type(days) is float and days.is_integer():
+        days = int(days)
     if type(days) is not int or not 0 <= days <= NG_HISTORY_DAYS:
         raise Refused("history_days must be an integer from 0 to 120.")
     snapshot = matrix.load(read, NG_BRIDGE)

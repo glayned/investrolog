@@ -103,7 +103,10 @@ class NgMoex(unittest.TestCase):
         self.assertEqual(len(self.run_tool(history_days=120)["basis_history"]), 24)
 
     def test_history_days_bounds(self):
-        for days in (-1, 121, True, "20", 1.5):
+        data = self.run_tool(history_days=20.0)
+        self.assertEqual(data, self.run_tool(history_days=20))
+        self.assertEqual(data["basis_history"], [])
+        for days in (-1, 121, True, "20", 1.5, 20.5, float("nan"), float("inf"), 121.0):
             with self.subTest(days=days), self.assertRaisesRegex(mcp.Refused, "history_days"):
                 self.run_tool(history_days=days)
 
