@@ -34,6 +34,7 @@
     let moexPx = NaN;
     let spread = NaN;
     let manual = false;
+    let priceInputs = [];
     let converterSource = 'cme';
 
     function parseNum(raw) {
@@ -312,42 +313,40 @@
         cmePx = isFresh && base.cme.settle > 0 ? base.cme.settle : NaN;
         moexPx = isFresh && base.moex?.price > 0 ? base.moex.price : NaN;
         spread = moexPx - cmePx;
+        priceInputs = [
+            ...(Number.isFinite(moexPx) ? ['ngbMoex'] : []),
+            ...(Number.isFinite(cmePx) ? ['ngbCme'] : [])
+        ];
         renderAll(null);
     }
 
+    function editPrice(id, value, skipId) {
+        const values = { ngbCme: cmePx, ngbMoex: moexPx, ngbSpread: spread };
+        const valid = Number.isFinite(value) && (id === 'ngbSpread' || value > 0);
+        values[id] = valid ? value : NaN;
+        const other = priceInputs.filter(key => key !== id).at(-1);
+        priceInputs = [other, valid ? id : null].filter(Boolean);
+        manual = true;
+
+        cmePx = values.ngbCme;
+        moexPx = values.ngbMoex;
+        spread = values.ngbSpread;
+        if (id !== 'ngbCme' && other !== 'ngbCme') cmePx = moexPx - spread;
+        if (id !== 'ngbMoex' && other !== 'ngbMoex') moexPx = cmePx + spread;
+        if (id !== 'ngbSpread' && other !== 'ngbSpread') spread = moexPx - cmePx;
+        renderAll(skipId);
+    }
+
     function bindEvents() {
-        $('ngbSpread').addEventListener('input', e => {
-            const v = parseNum(e.target.value);
-            manual = true;
-            spread = v;
-            moexPx = cmePx + spread;
-            renderAll('ngbSpread');
-        });
-
-        $('ngbCme').addEventListener('input', e => {
-            const v = parseNum(e.target.value);
-            manual = true;
-            cmePx = v > 0 && Number.isFinite(v) ? v : NaN;
-            spread = moexPx - cmePx;
-            renderAll('ngbCme');
-        });
-
-        $('ngbMoex').addEventListener('input', e => {
-            const v = parseNum(e.target.value);
-            manual = true;
-            moexPx = v > 0 && Number.isFinite(v) ? v : NaN;
-            spread = moexPx - cmePx;
-            renderAll('ngbMoex');
-        });
+        for (const id of ['ngbCme', 'ngbMoex', 'ngbSpread']) {
+            $(id).addEventListener('input', e => editPrice(id, parseNum(e.target.value), id));
+        }
 
         document.querySelectorAll('.ngb-nudge').forEach(btn => {
             btn.addEventListener('click', () => {
                 const delta = Number(btn.dataset.delta);
                 if (!Number.isFinite(delta)) return;
-                manual = true;
-                spread = Math.round((spread + delta) * 1000) / 1000;
-                if (Number.isFinite(cmePx)) moexPx = cmePx + spread;
-                renderAll(null);
+                editPrice('ngbSpread', Math.round((spread + delta) * 1000) / 1000, null);
             });
         });
 

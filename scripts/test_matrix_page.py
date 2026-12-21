@@ -107,6 +107,24 @@ class NgCalculatorTest(unittest.TestCase):
                 input('ngbSpread', '0');
                 assert.equal(element('ngbMode').textContent, 'Ручной расчёт');
                 assert.equal(element('ngbMetaSpread').textContent, '0,000');
+
+                snapshot.report_date = '2026-12-01';
+                await vm.runInNewContext(source, context);
+                await new Promise(setImmediate);
+                const values = () => ['ngbCme', 'ngbMoex', 'ngbSpread'].map(id => element(id).value);
+                input('ngbSpread', '0.011');
+                input('ngbCme', '3.500');
+                assert.deepEqual(values(), ['3.500', '3.511', '+0.011']);
+                input('ngbMoex', '3.520');
+                assert.deepEqual(values(), ['3.500', '3.520', '+0.020']);
+                input('ngbSpread', '0.010');
+                assert.deepEqual(values(), ['3.510', '3.520', '0.010']);
+                element('ngbReset').handlers.click();
+                input('ngbMoex', '3.511');
+                input('ngbSpread', '0.011');
+                assert.deepEqual(values(), ['3.500', '3.511', '0.011']);
+                input('ngbMoex', '');
+                assert.deepEqual(values(), ['', '', '+0.011']);
             })().catch(error => { console.error(error); process.exitCode = 1; });
         """
         result = subprocess.run(["node", "-e", script, str(ROOT / "js" / "ng-moex.js")],
