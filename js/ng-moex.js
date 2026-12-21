@@ -163,6 +163,15 @@
             });
         }
 
+        if (Number.isFinite(c.max_pain) && c.max_pain > 0) {
+            rows.push({
+                name: 'Max Pain',
+                tag: '',
+                cme: c.max_pain,
+                kind: 'max-pain'
+            });
+        }
+
         if (Number.isFinite(cmePx)) {
             rows.push({
                 name: 'База расчёта',
@@ -262,7 +271,8 @@
         }
         tbody.innerHTML = rows.map(r => {
             const trClass = r.kind === 'spot' || r.kind === 'current' ? ' class="ngb-row-spot"'
-                : isNearest(r) ? ' class="ngb-row-nearest"' : '';
+                : isNearest(r) ? ' class="ngb-row-nearest"'
+                    : r.kind === 'max-pain' ? ' class="ngb-row-max-pain"' : '';
             const tagHtml = r.tag ? `<span class="ngb-tag">${r.tag}</span>` : '';
             return `<tr${trClass}>
                 <td><div class="ngb-label"><span>${r.name}</span>${tagHtml}</div></td>

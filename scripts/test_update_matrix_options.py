@@ -377,6 +377,15 @@ class NgBridgeTest(unittest.TestCase):
         self.assertEqual(bridge["cme"]["price_type"], "settle")
         self.assertEqual(bridge["moex"]["spread"], 0.011)
 
+    def test_max_pain_comes_only_from_the_selected_daily_row(self):
+        db = make_db(sessions=5, ticker="NG", dte=10, atm_iv=0.80, futures_price=3.571)
+        self.assertIsNone(umo.build_ng_bridge(db, TODAY, moex_fetcher=None)["cme"]["max_pain"])
+        db.execute("ALTER TABLE daily_metrics ADD COLUMN max_pain REAL")
+        db.execute("UPDATE daily_metrics SET max_pain = 4.25 WHERE date <> ?", (LAST.isoformat(),))
+        self.assertIsNone(umo.build_ng_bridge(db, TODAY, moex_fetcher=None)["cme"]["max_pain"])
+        db.execute("UPDATE daily_metrics SET max_pain = 3.65 WHERE date = ?", (LAST.isoformat(),))
+        self.assertEqual(umo.build_ng_bridge(db, TODAY, moex_fetcher=None)["cme"]["max_pain"], 3.65)
+
     def test_skips_held_morning_sessions(self):
         db = make_db(sessions=5, ticker="NG", dte=10, atm_iv=0.80, futures_price=3.571)
         db.execute("CREATE TABLE publications (family, channel, session_date, status)")
