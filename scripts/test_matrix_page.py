@@ -349,6 +349,18 @@ class NgCalculatorTest(unittest.TestCase):
                 await timedOut;
                 assert.equal(status(), 'Котировки недоступны');
                 assert.deepEqual(prices(), before);
+                snapshot.report_date = '2026-12-01';
+                await vm.runInNewContext(source, ctx);
+                await new Promise(setImmediate);
+                input('ngbCme', '3.550');
+                input('ngbMoex', '3.565');
+                assert.deepEqual(prices(), ['3.550', '3.565', '+0.015']);
+                assert.match(rows(), /Свежий снимок опционных уровней недоступен/);
+                assert.equal(element('ngbSaveCard').disabled, true);
+                assert.equal(element('ngbCardFormat').disabled, true);
+                const exported = cards.length;
+                await element('ngbSaveCard').handlers.click();
+                assert.equal(cards.length, exported);
             })().catch(error => { console.error(error); process.exitCode = 1; });
         """
         result = subprocess.run(["node", "-e", script, str(ROOT / "js" / "ng-moex.js"),

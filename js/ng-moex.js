@@ -400,7 +400,7 @@
     }
 
     function updateCardControls() {
-        const disabled = savingCard || !base.report_date || !Number.isFinite(spread) || !(moexPx > 0);
+        const disabled = savingCard || !isFresh || !Number.isFinite(spread) || !(moexPx > 0);
         $('ngbCardFormat').disabled = disabled;
         $('ngbSaveCard').disabled = disabled;
     }
