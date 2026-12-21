@@ -566,6 +566,7 @@
         updateSyncButton();
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 35000);
+        let succeeded = false;
         try {
             const response = await fetch(LIVE_URL, { cache: 'no-store', signal: controller.signal });
             if (!response.ok) throw new Error();
@@ -576,11 +577,15 @@
                         (pair.cme?.symbol !== base.cme.symbol || pair.moex?.symbol !== base.moex?.symbol))) {
                 message.textContent = 'Пара не совпала';
             } else if (pair?.status === 'stale') {
-                message.textContent = 'Котировка устарела';
+                const ages = [pair.cme?.age_s, pair.moex?.age_s].filter(age => Number.isFinite(age) && age >= 0);
+                message.textContent = ages.length
+                    ? `Котировка устарела: последняя сделка ${Math.round(Math.max(...ages))} с назад`
+                    : 'Котировка устарела';
             } else if (pair?.status !== 'ok' || !validLiveLeg(pair.cme) || !validLiveLeg(pair.moex)
                     || !Number.isFinite(pair.spread)) {
                 message.textContent = 'Котировки недоступны';
             } else {
+                const unchanged = pair.cme.last === cmePx && pair.moex.last === moexPx;
                 livePair = pair;
                 liveBasisValid = true;
                 manual = false;
@@ -589,11 +594,13 @@
                 spread = pair.spread;
                 priceInputs = ['ngbMoex', 'ngbCme'];
                 renderAll(null);
+                message.textContent = `Проверено ${moscowClock.format(Date.now())}${unchanged ? ' · цены не изменились' : ''}`;
+                succeeded = true;
             }
         } catch (_) {
             if (revision === priceRevision) message.textContent = 'Котировки недоступны';
         } finally {
-            if (revision === priceRevision && message.textContent) {
+            if (revision === priceRevision && !succeeded) {
                 liveBasisValid = false;
                 renderBasis();
             }
