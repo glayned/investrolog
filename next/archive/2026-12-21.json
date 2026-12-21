@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-21",
-  "captured_at": "2026-12-21T07:25:37Z",
+  "captured_at": "2026-12-21T07:45:54Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -201,11 +201,8 @@
           "metric": "×16.3"
         },
         "levels": {
-          "signal": 0,
-          "metric": {
-            "ru": "у VWAP",
-            "en": "at VWAP"
-          }
+          "signal": 1,
+          "metric": "> VWAP"
         },
         "moex": {
           "level": 1,
@@ -220,11 +217,11 @@
         }
       },
       "consensus": {
-        "bull": 1,
+        "bull": 2,
         "bear": 1,
-        "lead": 1,
+        "lead": 2,
         "total": 5,
-        "dir": "flat",
+        "dir": "bull",
         "aligned": false
       }
     },
