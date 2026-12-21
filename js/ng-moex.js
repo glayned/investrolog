@@ -338,17 +338,25 @@
     }
 
     function renderBasis() {
-        const snapshot = base.moex?.price;
+        const moex = base.moex;
+        const candleTime = Date.parse(moex?.settle_close_time);
+        const aligned = base.cme.price_type === 'settle' && moex?.settle_source === 'settle_candle'
+            && Number.isFinite(candleTime) && Number.isFinite(moex.settle_close) && moex.settle_close > 0;
+        const snapshot = aligned ? moex.settle_close : moex?.price;
         const panel = $('ngbBasis');
         panel.hidden = !isFresh || !Number.isFinite(snapshot) || snapshot <= 0;
         if (panel.hidden) return;
 
         const reference = snapshot - base.cme.settle;
-        const current = liveBasisValid ? livePair : null;
+        const current = liveBasisValid && (!aligned || livePair.moex.symbol === moex.settle_symbol) ? livePair : null;
         const delta = current ? Number((current.spread - reference).toFixed(3)) : NaN;
         $('ngbBasisSnapshot').textContent = fmtSigned(Number(reference.toFixed(3)));
         const snapshotLabel = base.cme.price_type === 'futures_fallback' ? 'Резервная цена CME' : 'Settle CME';
-        $('ngbBasisDate').textContent = `${snapshotLabel}: ${fmtDate(base.report_date)}`;
+        const exact = aligned && candleTime === Date.parse(moex.settle_time);
+        $('ngbBasisReferenceLabel').textContent = exact ? 'Базис на Settle' : 'Базис по снимку';
+        $('ngbBasisDate').textContent = aligned
+            ? `Settle CME + MOEX ${moscowClock.format(candleTime).slice(0, 5)} МСК, ${fmtDate(base.report_date)}`
+            : `${snapshotLabel}: ${fmtDate(base.report_date)}`;
         $('ngbBasisNow').textContent = fmtSigned(current?.spread);
         $('ngbBasisDelta').textContent = fmtSigned(delta);
         $('ngbBasisNowUnit').hidden = !current;
@@ -357,9 +365,12 @@
         stamp.hidden = !current;
         const time = current && Math.max(Date.parse(current.cme.quote_time), Date.parse(current.moex.quote_time));
         stamp.textContent = current ? `${moscowDay.format(time)} · ${moscowClock.format(time)} МСК` : '';
-        $('ngbBasisNote').textContent = base.moex.quote_time
-            ? 'Базис на момент Settle CME не подтверждён.'
-            : 'В снимке цена MOEX без отметки времени. Базис на момент Settle CME не подтверждён.';
+        const note = $('ngbBasisNote');
+        note.hidden = exact;
+        note.textContent = exact ? '' : aligned
+            ? 'Нет сделок MOEX в минуту перед Settle CME. Взято закрытие предыдущей свечи.'
+            : moex.quote_time ? 'Базис на момент Settle CME не подтверждён.'
+                : 'В снимке цена MOEX без отметки времени. Базис на момент Settle CME не подтверждён.';
         $('ngbBasisStatus').textContent = !current
             ? (LIVE_URL ? 'Нажмите «Синхронизировать», чтобы сравнить базис.' : 'Текущий базис недоступен.')
             : current.spread < 0 ? 'MOEX дешевле CME.'

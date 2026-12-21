@@ -20,6 +20,7 @@ import hmac
 import json
 import math
 import os
+import re
 import sqlite3
 import ssl
 import sys
@@ -28,6 +29,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 LAYERS_DIR = Path(__file__).resolve().parents[1] / "next" / "layers"
 S3_HOST = "storage.yandexcloud.net"
@@ -50,6 +52,11 @@ TERM_GAP = 0.01  # front IV above the next contract by a volatility point reads 
 NOTE_MAX = 240  # same limit as next/matrix.js
 MOVES_NAME = "moves.json"
 NG_BRIDGE_NAME = "ng_bridge.json"
+NG_BASIS_HISTORY_NAME = "ng_basis_history.json"
+NG_BASIS_HISTORY_DAYS = 120
+MONTH_CODES = "FGHJKMNQUVXZ"
+MOEX_TZ = ZoneInfo("Europe/Moscow")
+NYMEX_TZ = ZoneInfo("America/New_York")
 MOEX_ISS_ROOT_CA = Path(__file__).with_name("moex_iss_root_ca.pem")
 MOEX_NG_URL = (
     "https://iss.moex.com/iss/engines/futures/markets/forts/boards/RFUD/securities.json"
@@ -396,7 +403,50 @@ def fetch_moex_ng(today=None):
         return None
 
 
-def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
+def ng_settle_moex_symbol(cme, report_date):
+    c = re.fullmatch(r"NG([FGHJKMNQUVXZ])(\d{2})", cme or "")
+    if not c:
+        return None
+    year = int(report_date[:4])
+    cme_year = year // 100 * 100 + int(c[2])
+    moex_year, moex_month = divmod(cme_year * 12 + MONTH_CODES.index(c[1]) - 1, 12)
+    return f"NG{MONTH_CODES[moex_month]}{moex_year % 10}"
+
+
+def fetch_moex_settle_candle(symbol, report_date):
+    settle = dt.datetime.combine(dt.date.fromisoformat(report_date), dt.time(14, 30), NYMEX_TZ).astimezone(MOEX_TZ)
+    start = settle - dt.timedelta(minutes=30)
+    query = urllib.parse.urlencode({
+        "from": start.strftime("%Y-%m-%d %H:%M:%S"), "till": settle.strftime("%Y-%m-%d %H:%M:%S"),
+        "interval": 1, "iss.meta": "off",
+    })
+    security = urllib.parse.quote(symbol, safe="")
+    url = f"{MOEX_NG_URL.split('?', 1)[0].removesuffix('.json')}/{security}/candles.json?{query}"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "InvestroLog/1.0"})
+        with moex_iss_opener().open(req, timeout=15) as response:
+            candles = json.load(response)["candles"]
+        found = []
+        for raw in candles["data"]:
+            row = dict(zip(candles["columns"], raw))
+            begin = dt.datetime.fromisoformat(row["begin"]).replace(tzinfo=MOEX_TZ)
+            end = begin + dt.timedelta(minutes=1)
+            price, volume = row["close"], row["volume"]
+            if (start <= begin and end <= settle and type(price) in (int, float)
+                    and math.isfinite(price) and price > 0 and volume and volume > 0):
+                found.append((end, price))
+        if found:
+            end, price = max(found)
+            return {
+                "settle_close": price, "settle_source": "settle_candle", "settle_close_time": end.isoformat(),
+                "settle_time": settle.isoformat(), "settle_symbol": symbol,
+            }
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        print(f"ng_bridge: MOEX settle candle skipped ({error})")
+    return None
+
+
+def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng, *, candle_fetcher=None):
     """Build the public NG NYMEX <-> MOEX calculator snapshot (4 headline CME levels + MOEX spread)."""
     db.row_factory = sqlite3.Row
     try:
@@ -467,10 +517,20 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
         call_walls = sorted([[round(float(r[0]), 3), int(r[1])] for r in calls if r[1]], key=lambda x: x[0])
 
     moex = moex_fetcher(today) if moex_fetcher else None
+    if moex and candle_fetcher and "price" in moex:
+        moex = {**moex, "price_source": moex.get("price_type", "last")}
+        if moex.get("quote_date") and moex.get("quote_time"):
+            moex["price_time"] = f"{moex['quote_date']}T{moex['quote_time']}+03:00"
     if moex is None and isinstance(previous, dict) and isinstance(previous.get("moex"), dict):
-        moex = {**previous["moex"], "cached": True}
+        moex = {key: value for key, value in previous["moex"].items() if not key.startswith("settle_")}
+        moex["cached"] = True
     if moex and "price" in moex:
         moex["spread"] = round(float(moex["price"]) - settle, 3)
+    if moex and candle_fetcher and row["price_type"] == "settle":
+        expected = ng_settle_moex_symbol(symbol, report_date)
+        candle = candle_fetcher(expected, report_date) if expected and moex.get("symbol") == expected else None
+        if candle:
+            moex = {**moex, **candle}
 
     return {
         "schema": 1,
@@ -508,7 +568,43 @@ def write_ng_bridge(bridge, layers_dir=LAYERS_DIR):
         return
     text = json.dumps(bridge, ensure_ascii=False, separators=(",", ":")) + "\n"
     path.write_text(text, encoding="utf-8")
+    write_ng_basis_history(bridge, layers_dir)
     print(f"ng_bridge: {bridge['cme']['symbol']}, {bridge['report_date']}")
+
+
+def write_ng_basis_history(bridge, layers_dir):
+    cme, moex = bridge["cme"], bridge["moex"]
+    if cme.get("price_type") != "settle" or not moex:
+        return
+    source = moex.get("settle_source")
+    if source == "settle_candle":
+        symbol, price, price_time = moex["settle_symbol"], moex["settle_close"], moex["settle_close_time"]
+    elif not moex.get("cached") and "spread" in moex:
+        source = moex.get("price_source")
+        symbol, price, price_time = moex.get("symbol"), moex["price"], moex.get("price_time")
+    else:
+        return
+    if not source or symbol != ng_settle_moex_symbol(cme["symbol"], bridge["report_date"]):
+        return
+    path = layers_dir / NG_BASIS_HISTORY_NAME
+    try:
+        history = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        history = []
+    day = bridge["report_date"]
+    entry = {
+        "date": day, "cme": cme["symbol"], "moex": symbol,
+        "basis": round(price - cme["settle"], 3), "source": source, "price_time": price_time,
+        "cme_price": cme["settle"], "moex_price": price,
+        "settle_time": moex.get("settle_time"),
+    }
+    by_day = {item["date"]: item for item in history}
+    if day in by_day and (source != "settle_candle" or by_day[day]["source"] == "settle_candle"):
+        return
+    by_day[day] = entry
+    cutoff = (dt.date.fromisoformat(max(by_day)) - dt.timedelta(days=NG_BASIS_HISTORY_DAYS - 1)).isoformat()
+    recent = [by_day[date] for date in sorted(by_day) if date >= cutoff]
+    path.write_text(json.dumps(recent, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
 def prune(today, layers_dir=LAYERS_DIR):
@@ -606,7 +702,7 @@ def main():
             try:
                 layers = build_layers(db, today)
                 moves = build_moves(db, read_moves(), today=today)
-                ng_bridge = build_ng_bridge(db, today, previous=read_ng_bridge())
+                ng_bridge = build_ng_bridge(db, today, previous=read_ng_bridge(), candle_fetcher=fetch_moex_settle_candle)
                 private = publish_private(db)
             finally:
                 db.close()

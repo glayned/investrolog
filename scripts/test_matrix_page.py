@@ -250,6 +250,8 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.equal(button().disabled, false);
                 assert.equal(element('ngbBasis').hidden, false);
                 assert.equal(element('ngbBasisDate').textContent, 'Settle CME: 18.12.2026');
+                assert.equal(element('ngbBasisReferenceLabel').textContent, 'Базис по снимку');
+                assert.match(element('ngbBasisNote').textContent, /без отметки времени/);
                 noLiveBasis();
                 const save = async format => {
                     element('ngbCardFormat').value = format;
@@ -392,6 +394,28 @@ class NgCalculatorTest(unittest.TestCase):
                 await timedOut;
                 assert.equal(status(), 'Котировки недоступны');
                 assert.deepEqual(prices(), before);
+                snapshot.cme.price_type = 'settle';
+                Object.assign(snapshot.moex, {
+                    settle_source: 'settle_candle', settle_symbol: 'NGZ6', settle_close: 3.578,
+                    settle_close_time: '2026-12-18T22:30:00+03:00', settle_time: '2026-12-18T22:30:00+03:00'
+                });
+                element('ngbReset').handlers.click();
+                assert.deepEqual(prices(), ['3.571', '3.582', '+0.011']);
+                assert.match(rows(), /Цена сейчас[^]*3,582/);
+                assert.deepEqual(basis(), ['+0,007', '—', '—']);
+                assert.equal(element('ngbBasisReferenceLabel').textContent, 'Базис на Settle');
+                assert.equal(element('ngbBasisDate').textContent, 'Settle CME + MOEX 22:30 МСК, 18.12.2026');
+                assert.equal(element('ngbBasisNote').hidden, true);
+                snapshot.moex.settle_close_time = '2026-12-18T22:28:00+03:00';
+                element('ngbReset').handlers.click();
+                assert.equal(element('ngbBasisReferenceLabel').textContent, 'Базис по снимку');
+                assert.match(element('ngbBasisDate').textContent, /MOEX 22:28 МСК/);
+                assert.match(element('ngbBasisNote').textContent, /предыдущей свечи/);
+                delete snapshot.moex.settle_source;
+                Object.assign(snapshot.moex, { price_source: 'last', quote_time: '07:01:00' });
+                element('ngbReset').handlers.click();
+                assert.equal(element('ngbBasisReferenceLabel').textContent, 'Базис по снимку');
+                assert.equal(element('ngbBasisNote').textContent, 'Базис на момент Settle CME не подтверждён.');
                 snapshot.report_date = '2026-12-01';
                 await vm.runInNewContext(source, ctx);
                 await new Promise(setImmediate);
