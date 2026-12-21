@@ -161,6 +161,107 @@ class NgCalculatorTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
+    def test_live_sync_is_atomic_and_never_replaces_prices_on_failure(self):
+        script = r"""
+            const assert = require('node:assert/strict');
+            const vm = require('node:vm');
+            const fs = require('node:fs');
+            const source = fs.readFileSync(process.argv[1], 'utf8');
+            const html = fs.readFileSync(process.argv[2], 'utf8');
+            assert.match(html, /id="ngbSyncRow" hidden/);
+            const elements = {};
+            const element = id => elements[id] ??= {
+                value: '', hidden: id === 'ngbSyncRow', disabled: id === 'ngbSync', handlers: {},
+                addEventListener(type, fn) { this.handlers[type] = fn; }
+            };
+            let now = Date.parse('2026-12-21T15:07:10Z');
+            let calls = 0;
+            let timer, pending;
+            const quote = (symbol, last, quote_time, age_s) => ({ symbol, last, quote_time, age_s });
+            const pair = {
+                status: 'ok', spread: 0.01,
+                cme: quote('NGF27', 3.492, '2026-12-21T15:07:07.000Z', 3),
+                moex: quote('NGZ6', 3.502, '2026-12-21T15:07:09.000Z', 1)
+            };
+            const snapshot = {
+                report_date: '2026-12-18',
+                cme: { symbol: 'NGF27', settle: 3.571, put_walls: [[3.5, 500]] },
+                moex: { symbol: 'NGZ6', price: 3.582 }
+            };
+            const ctx = {
+                document: { readyState: 'complete', getElementById: element, querySelectorAll: () => [] },
+                Date: class extends Date { static now() { return now; } }, AbortSignal,
+                fetch: async url => {
+                    if (url === '/next/layers/ng_bridge.json') return { ok: true, json: async () => snapshot };
+                    assert.equal(url, '/mock-ng-live');
+                    calls++;
+                    return new Promise(resolve => { pending = body => resolve({ ok: true, json: async () => body }); });
+                },
+                setTimeout(fn) { timer = fn; }
+            };
+            const button = () => element('ngbSync');
+            const status = () => element('ngbSyncStatus').textContent;
+            const prices = () => ['ngbCme', 'ngbMoex', 'ngbSpread'].map(id => element(id).value);
+            const input = (id, value) => {
+                const target = element(id);
+                target.value = value;
+                target.handlers.input({ target });
+            };
+            const tick = async () => { now += 10000; if (timer) timer(); };
+            (async () => {
+                await vm.runInNewContext(source, ctx);
+                assert.equal(element('ngbSyncRow').hidden, true);
+                assert.equal(button().handlers.click, undefined);
+                const configured = source.replace("const LIVE_URL = '';", "const LIVE_URL = '/mock-ng-live';");
+                await vm.runInNewContext(configured, ctx);
+                await new Promise(setImmediate);
+                assert.equal(element('ngbSyncRow').hidden, false);
+                assert.equal(button().disabled, false);
+                const before = prices();
+                const load = button().handlers.click();
+                assert.equal(button().textContent, 'Синхронизация…');
+                assert.equal(button().disabled, true);
+                assert.deepEqual(prices(), before);
+                pending(pair);
+                await load;
+                assert.deepEqual(prices(), ['3.492', '3.502', '+0.010']);
+                assert.equal(element('ngbMode').textContent, 'Спред по последним сделкам · 18:07:09 МСК');
+                assert.equal(element('ngbCmeLiveTime').textContent, '18:07:07 МСК · 3 с при загрузке');
+                assert.equal(element('ngbMoexLiveTime').textContent, '18:07:09 МСК · 1 с при загрузке');
+                assert.equal(element('ngbMetaDate').textContent, '18.12.2026');
+                assert.match(element('ngbRows').innerHTML, /3,510/);
+                await button().handlers.click();
+                assert.equal(calls, 1);
+                input('ngbCme', '3.550');
+                const manual = prices();
+                for (const [response, message] of [
+                    [{ status: 'stale' }, 'Котировка устарела'],
+                    [{ status: 'unavailable' }, 'Котировки недоступны'],
+                    [{ ...pair, moex: { ...pair.moex, symbol: 'NGF7' } }, 'Пара не совпала']
+                ]) {
+                    await tick();
+                    const sync = button().handlers.click();
+                    pending(response);
+                    await sync;
+                    assert.deepEqual(prices(), manual);
+                    assert.equal(element('ngbMode').textContent, 'Ручной расчёт');
+                    assert.equal(status(), message);
+                }
+                await tick();
+                const sync = button().handlers.click();
+                element('ngbReset').handlers.click();
+                pending(pair);
+                await sync;
+                assert.deepEqual(prices(), before);
+                assert.equal(element('ngbMode').textContent, 'Расчёт по снимку');
+                assert.equal(element('ngbCmeLiveTime').hidden, true);
+            })().catch(error => { console.error(error); process.exitCode = 1; });
+        """
+        result = subprocess.run(["node", "-e", script, str(ROOT / "js" / "ng-moex.js"),
+                                 str(ROOT / "ng-moex" / "index.html")], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
 class SiteFontsTest(unittest.TestCase):
     def test_every_face_has_a_site_file_first_and_a_google_fallback(self):
         sources = re.findall(r"src: (.*);", (ROOT / "css" / "fonts.css").read_text(encoding="utf-8"))
