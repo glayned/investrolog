@@ -90,6 +90,19 @@ class NgLive(unittest.TestCase):
         self.assertEqual((answer["status"], answer["reason"], answer["skew_s"]), ("stale", "quote_skew", 39))
         self.assertNotIn("spread", answer)
 
+    def test_small_future_offset_is_accepted_with_zero_age(self):
+        self.cme["quote"]["timestamp"] = "2026-12-21T15:07:00.300Z"
+        answer = self.answer()
+        self.assertEqual(answer["status"], "ok")
+        self.assertEqual(answer["cme"]["age_s"], 0)
+        self.assertEqual(answer["skew_s"], 1.3)
+
+    def test_large_future_offset_is_stale(self):
+        self.cme["quote"]["timestamp"] = "2026-12-21T15:07:10Z"
+        answer = self.answer()
+        self.assertEqual((answer["status"], answer["reason"]), ("stale", "quote_age"))
+        self.assertNotIn("spread", answer)
+
     def test_missing_leg(self):
         self.moex = {}
         answer = self.answer()
