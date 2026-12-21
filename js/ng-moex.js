@@ -39,6 +39,7 @@
     let livePair = null;
     let priceRevision = 0;
     let syncing = false;
+    let savingCard = false;
     let nextSync = 0;
     let priceInputs = [];
     let converterSource = 'cme';
@@ -246,7 +247,7 @@
         const distances = walls.length && Number.isFinite(current)
             ? [['Выше', distance(above)], ['Ниже', distance(below)]]
             : [];
-        return { isNearest, distances };
+        return { isNearest, distances, above, below };
     }
 
     function priceDistance(row) {
@@ -398,6 +399,58 @@
         }, 1800);
     }
 
+    function updateCardControls() {
+        const disabled = savingCard || !isFresh || !Number.isFinite(spread) || !(moexPx > 0);
+        $('ngbCardFormat').disabled = disabled;
+        $('ngbSaveCard').disabled = disabled;
+    }
+
+    async function saveCard() {
+        if ($('ngbSaveCard').disabled) return;
+        const status = $('ngbCardStatus');
+        savingCard = true;
+        status.hidden = true;
+        updateCardControls();
+        try {
+            const rows = buildRows();
+            const { distances, above, below, isNearest } = nearestWalls(rows);
+            const quoteDate = base.moex?.quote_date;
+            const quoteTime = base.moex?.quote_time;
+            const liveTime = livePair && new Date(livePair.moex.quote_time);
+            const derivedMoex = manual && !priceInputs.includes('ngbMoex');
+            const stamp = liveTime
+                ? `MOEX Last: ${liveTime.toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' })} · ${moscowClock.format(liveTime)} МСК`
+                : derivedMoex ? 'Расчёт: спред изменён вручную'
+                    : manual ? 'Цена и спред: ручной ввод'
+                    : ['Котировки по снимку', quoteDate && fmtDate(quoteDate), quoteTime && `${quoteTime} МСК`]
+                        .filter(Boolean).join(' · ');
+            await NgMoexCard.save($('ngbCardFormat').value, {
+                date: fmtDate(base.report_date),
+                cme: base.cme.symbol,
+                moex: base.moex?.symbol || 'MOEX',
+                price: fmtNum(moexPx),
+                spread: fmtSigned(spread),
+                priceLabel: liveTime ? 'MOEX · Last' : derivedMoex ? 'MOEX · расчёт'
+                    : manual ? 'MOEX · вручную' : 'MOEX · снимок',
+                stamp,
+                rows: rows.map(row => ({
+                    name: row.name,
+                    tag: row.kind === 'current' ? '' : row.tag,
+                    price: fmtNum(row.moex),
+                    current: row.kind === 'current',
+                    nearest: isNearest(row) || row === above || row === below
+                })),
+                walls: distances.map(([label, value], i) => ({ label, value, name: (i ? below : above)?.name }))
+            });
+        } catch (_) {
+            status.textContent = 'Не удалось сохранить карточку.';
+            status.hidden = false;
+        } finally {
+            savingCard = false;
+            updateCardControls();
+        }
+    }
+
     function renderAll(skipId) {
         syncInputs(skipId);
         renderMeta();
@@ -405,6 +458,7 @@
         renderConverter();
         const copyBtn = $('ngbCopy');
         if (copyBtn) copyBtn.disabled = !isFresh || !Number.isFinite(spread);
+        updateCardControls();
         document.querySelectorAll('.ngb-nudge').forEach(btn => {
             btn.disabled = !Number.isFinite(spread);
         });
@@ -525,6 +579,7 @@
         $('ngbReset').addEventListener('click', resetToSnapshot);
         const copyBtn = $('ngbCopy');
         if (copyBtn) copyBtn.addEventListener('click', copyLevels);
+        $('ngbSaveCard').addEventListener('click', saveCard);
         for (const [id, source] of [['ngbConvCme', 'cme'], ['ngbConvMoex', 'moex']]) {
             $(id).addEventListener('input', () => {
                 converterSource = source;
