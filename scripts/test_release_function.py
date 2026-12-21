@@ -111,7 +111,7 @@ class Release(unittest.TestCase):
                 return 200, {**CURRENT, "entrypoint": "ng_live_function.handler", "environment": environment}
             if url == f"{rel.INVOKE_URL}/liveid":
                 self.assertIsNone(body)
-                return 200, {"status": "stale"}
+                return 200, {"status": "stale", "reason": "quote_age"}
             return cloud(url, token, body)
 
         with patch.dict("os.environ", NG_LIVE_FUNCTION_ID="liveid"), contextlib.redirect_stdout(out):
@@ -123,6 +123,17 @@ class Release(unittest.TestCase):
         self.assertNotIn(environment["FINAM_API_TOKEN"], out.getvalue())
         packed = zipfile.ZipFile(io.BytesIO(base64.b64decode(body["content"])))
         self.assertEqual(packed.namelist(), ["ng_live_function.py"])
+
+    def test_ng_live_smoke_rejects_provider_errors(self):
+        for code, payload, passed in (
+            (200, {"status": "ok"}, True),
+            (200, {"status": "stale", "reason": "quote_skew"}, True),
+            (200, {"status": "unavailable", "reason": "finam_unavailable"}, False),
+            (200, {"status": "stale", "reason": "unknown"}, False),
+            (500, {"status": "ok"}, False),
+        ):
+            with self.subTest(code=code, payload=payload):
+                self.assertEqual(rel.checks("ng-live", "liveid", lambda url: (code, payload))[0][1], passed)
 
     def test_ng_live_requires_nonblank_environment_token_before_creating_version(self):
         for environment in ({}, {"FINAM_API_TOKEN": " "}):

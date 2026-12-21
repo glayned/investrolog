@@ -100,14 +100,15 @@ const NgMoexCard = (() => {
         sides.forEach((wall, i) => {
             const left = marketX + inset + (wide ? 0 : i * wallWidth);
             const top = wallsY + 54 + (wide ? i * 54 : 0);
-            text(`${i ? '↓' : '↑'} ${wall.name || wall.label}`, left, top,
+            text(wall.onWall ? wall.name : `${i ? '↓' : '↑'} ${wall.name || wall.label}`, left, top,
                 { size: wide ? 15 : 19, color: muted });
             text(wall.value, left, top + (wide ? 22 : 31),
                 { size: wide ? 18 : 25, weight: 500, color: highlight, max: wallWidth - 2 * inset });
         });
 
-        text('Пересчёт уровней в MOEX по спреду расчёта.', x, wide ? 589 : 1220,
-            { size: 16, color: muted });
+        text(data.pairWarning ? 'Разные сроки контрактов: спред включает разницу между месяцами.'
+            : 'Пересчёт уровней в MOEX по спреду расчёта.', x, wide ? 589 : 1220,
+            { size: 16, color: data.pairWarning ? highlight : muted });
         rect(x, h - (wide ? 57 : 92), width, 1, '#222');
         text(data.stamp, x, h - (wide ? 34 : 58), { size: wide ? 16 : 18, color: muted, max: width * .63 });
         text('investrolog.pro/ng-moex/', right, h - (wide ? 34 : 58),

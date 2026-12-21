@@ -268,6 +268,19 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.equal(snapshotCard.rows.find(row => row.current).delta, '—');
                 assert.equal(snapshotCard.rows.find(row => row.name === 'Gamma flip').delta, '+0,203');
                 assert.equal(snapshotCard.rows.find(row => row.name === 'Put wall #1').delta, '−0,071');
+                input('ngbCme', '3.500');
+                assert.match(element('ngbNearest').innerHTML, /Put wall #1: <strong>Цена на стене/);
+                const onWallCard = await save('portrait');
+                assert.equal(onWallCard.walls[0].value, 'Цена на стене');
+                assert.equal(onWallCard.walls[0].onWall, true);
+                input('ngbMoex', '3.510');
+                input('ngbSpread', '+4.000');
+                assert.equal(element('ngbCme').value, '');
+                assert.equal(element('ngbSaveCard').disabled, true);
+                input('ngbMoex', '5.000');
+                assert.deepEqual(prices(), ['1.000', '5.000', '+4.000']);
+                assert.equal(element('ngbSaveCard').disabled, false);
+                element('ngbReset').handlers.click();
                 nudge.click();
                 noLiveBasis();
                 const derivedCard = await save('portrait');
@@ -376,6 +389,7 @@ class NgCalculatorTest(unittest.TestCase):
                 input('ngbMoex', manual[1]);
                 for (const [response, message] of [
                     [{ status: 'stale' }, 'Котировка устарела'],
+                    [{ status: 'stale', reason: 'quote_skew' }, 'Котировки бирж разошлись по времени'],
                     [{ status: 'unavailable' }, 'Котировки недоступны'],
                     [{ ...pair, moex: { ...pair.moex, symbol: 'NGF7' } }, 'Пара не совпала']
                 ]) {
@@ -425,6 +439,14 @@ class NgCalculatorTest(unittest.TestCase):
                 element('ngbReset').handlers.click();
                 assert.equal(element('ngbBasisReferenceLabel').textContent, 'Базис по снимку');
                 assert.equal(element('ngbBasisNote').textContent, 'Базис на момент Settle CME не подтверждён.');
+                Object.assign(snapshot.moex, { cached: true, symbol: 'NGF7' });
+                element('ngbReset').handlers.click();
+                const cachedCard = await save('portrait');
+                assert.equal(cachedCard.priceLabel, 'MOEX · устаревшая');
+                assert.equal(cachedCard.pairWarning, true);
+                input('ngbMoex', '3.600');
+                assert.equal((await save('portrait')).priceLabel, 'MOEX · вручную');
+                Object.assign(snapshot.moex, { cached: false, symbol: 'NGZ6' });
                 snapshot.report_date = '2026-12-01';
                 await vm.runInNewContext(source, ctx);
                 await new Promise(setImmediate);
@@ -476,12 +498,15 @@ class NgCalculatorTest(unittest.TestCase):
                 for (const format of ['portrait', 'landscape']) {
                     drawn.clear();
                     columns.clear();
-                    await card.save(format, { cme: 'NGF27', moex: 'NGZ6', priceLabel: 'MOEX · снимок',
+                    await card.save(format, { cme: 'NGF27', moex: 'NGZ6', priceLabel: 'MOEX · устаревшая',
+                        pairWarning: true,
                         rows: [{ name: 'Gamma flip', cmePrice: '3,774', delta: '+0,203', price: '3,715' }], walls: [
                         { name: 'Call wall #1', value: '0,429 п.' },
                         { name: 'Put wall #1', value: '0,071 п.' }
                     ] });
                     assert.ok(drawn.has('@InvestroLog'));
+                    assert.ok(drawn.has('MOEX · УСТАРЕВШАЯ'));
+                    assert.ok(drawn.has('Разные сроки контрактов: спред включает разницу между месяцами.'));
                     assert.ok(!drawn.has('InvestroLog'));
                     assert.deepEqual(columns.get('CME · NGF27'), columns.get('3,774'));
                     assert.deepEqual(columns.get('Δ к цене, п.'), columns.get('+0,203'));
