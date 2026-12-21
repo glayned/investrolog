@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-21",
-  "captured_at": "2026-12-21T02:25:30Z",
+  "captured_at": "2026-12-21T03:25:35Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -21,7 +21,7 @@
     },
     "levels": {
       "votes": true,
-      "report_date": "2026-12-19"
+      "report_date": "2026-12-20"
     },
     "moex": {
       "votes": false,
@@ -140,11 +140,7 @@
           "metric": "RR p38"
         },
         "sentiment": {
-          "signal": 0,
-          "metric": {
-            "ru": "быки 100%",
-            "en": "bulls 100%"
-          }
+          "signal": 0
         },
         "flow": {
           "signal": 0,
