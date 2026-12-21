@@ -347,14 +347,6 @@
     white-space: nowrap;
 }
 
-.ngb-label > .ngb-level-detail {
-    white-space: normal;
-}
-
-.ngb-level-short {
-    display: none;
-}
-
 .ngb-moex-val {
     color: var(--signal-accent);
     font-weight: 500;
@@ -477,40 +469,15 @@
         font-size: 0.8rem;
     }
     .ngb-table th.num {
-        white-space: normal;
         font-size: 0.68rem;
     }
     .ngb-label {
         gap: 2px 8px;
     }
-    .ngb-label > span:first-child {
-        white-space: normal;
-    }
     .ngb-tag,
     .ngb-table th,
     .ngb-dist {
         color: color-mix(in srgb, var(--text-primary) 78%, var(--text-secondary));
-    }
-}
-
-@media (max-width: 420px) {
-    .ngb-label > .ngb-level-detail {
-        display: none;
-    }
-    .ngb-label > .ngb-level-short {
-        display: block;
-        flex-basis: 100%;
-    }
-    .ngb-table th.ngb-exchange,
-    .ngb-table th:last-child {
-        white-space: nowrap;
-        vertical-align: top;
-    }
-    .ngb-ticker:not([hidden]) {
-        display: block;
-    }
-    .ngb-ticker-paren {
-        display: none;
     }
 }
 
@@ -520,18 +487,12 @@
     gap: 12px;
 }
 
-.ngb-price-actions,
-.ngb-level-actions {
+.ngb-price-actions {
     margin-left: auto;
 }
 
 .ngb-price-actions > span:not([hidden]) {
     display: flex;
-}
-
-.ngb-level-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
 }
 
 .ngb-copy {
