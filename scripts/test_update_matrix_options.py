@@ -331,11 +331,16 @@ class NgBridgeTest(unittest.TestCase):
             self.assertEqual(bridge["moex"]["spread"], 0.011)
             self.assertEqual(bridge["moex"]["settle_close"], 3.578)
             self.assertEqual(bridge["moex"]["minstep"], 0.001)
+            candle_fetcher.reset_mock()
             rollover = umo.build_ng_bridge(db, TODAY, moex_fetcher=lambda _today: {**last, "symbol": "NGF7"},
                                            candle_fetcher=candle_fetcher)
             self.assertEqual(rollover["moex"]["symbol"], "NGF7")
-            self.assertEqual(rollover["moex"]["settle_symbol"], "NGZ6")
+            self.assertNotIn("settle_symbol", rollover["moex"])
             self.assertEqual(rollover["moex"]["minstep"], 0.001)
+            missing = umo.build_ng_bridge(db, TODAY, moex_fetcher=lambda _today: None,
+                                          candle_fetcher=candle_fetcher)
+            self.assertIsNone(missing["moex"])
+            candle_fetcher.assert_not_called()
             candle_fetcher.return_value = None
             cached = umo.build_ng_bridge(db, TODAY, previous=bridge, moex_fetcher=lambda _today: None,
                                         candle_fetcher=candle_fetcher)

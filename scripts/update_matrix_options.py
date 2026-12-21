@@ -522,17 +522,15 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng, *, can
         if moex.get("quote_date") and moex.get("quote_time"):
             moex["price_time"] = f"{moex['quote_date']}T{moex['quote_time']}+03:00"
     if moex is None and isinstance(previous, dict) and isinstance(previous.get("moex"), dict):
-        quote = previous["moex"]
-        if "price" in quote:
-            moex = {key: value for key, value in quote.items() if not key.startswith("settle_")}
-            moex["cached"] = True
+        moex = {key: value for key, value in previous["moex"].items() if not key.startswith("settle_")}
+        moex["cached"] = True
     if moex and "price" in moex:
         moex["spread"] = round(float(moex["price"]) - settle, 3)
-    if candle_fetcher and row["price_type"] == "settle":
+    if moex and candle_fetcher and row["price_type"] == "settle":
         expected = ng_settle_moex_symbol(symbol, report_date)
-        candle = candle_fetcher(expected, report_date) if expected else None
+        candle = candle_fetcher(expected, report_date) if expected and moex.get("symbol") == expected else None
         if candle:
-            moex = {**(moex or {}), **candle}
+            moex = {**moex, **candle}
 
     return {
         "schema": 1,
