@@ -54,6 +54,8 @@ jobs:
         run: cd scripts && python3 test_subscribe_function.py
       - name: Test the private section sign-in
         run: cd scripts && python3 test_terminal_function.py
+      - name: Test the live NG quotes function
+        run: cd scripts && python3 test_ng_live_function.py
       - name: Test the subscribers' options page builder
         run: cd scripts && python3 test_build_terminal_options.py
       - name: Test the weekly letter

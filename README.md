@@ -148,6 +148,26 @@ is asked what a visitor without a sign-in would ask, and the run fails if it ans
 secret `SITE_YC_AUTHORIZED_KEY_JSON` is the authorized key (the JSON file) of a service account of the site's cloud
 that may release versions of the function.
 
+`ng-live` (`scripts/ng_live_function.py`) is a separate public GET endpoint for the NG ↔ MOEX
+calculator. It reads the current pair from the published `ng_bridge.json`, requests both last
+quotes from Finam, and returns their prices and UTC times. It does not use symbols from the
+client. The response includes a spread only when both legs are at most 60 seconds old and
+their timestamps are at most 30 seconds apart. It caches upstream results for 15 seconds per
+instance, and recalculates quote ages on every response.
+
+Before creating this function, check the cloud's function quota (documented limit: 12). If
+full, request a quota increase or use a separate cloud with a release service account scoped
+to that function; do not replace an existing function. With the owner's approval, create
+`ng-live` in Yandex Cloud Functions and upload the initial Python 3.12 version with **only**
+`ng_live_function.py`, entry point `ng_live_function.handler`, and a timeout of at least 35 s.
+Set `FINAM_API_TOKEN` through a Lockbox secret binding to a read-only Finam token and grant the
+runtime service account access to that secret. Enable public HTTP invocation and set the
+repository variable `NG_LIVE_FUNCTION_ID` to the new function ID. The release account behind
+`SITE_YC_AUTHORIZED_KEY_JSON` needs permission to create versions of that function. Subsequent
+versions use the manual **Release the site function → ng-live** workflow on `main`, preserving
+its settings and secret binding. Check for `status: ok` during an overlapping trading session
+before wiring the frontend. No timer is needed.
+
 `/terminal/options/?m=<TICKER>` (`js/terminal-options.js`) is the subscribers' options page of a market; the
 markets are listed in `build_terminal_options.TICKERS`, `terminal_function.OPTIONS_MARKETS` and `MARKETS` of the
 script. A scale under the cards puts the levels of both contracts (expected range, gamma flip, Max Pain,
