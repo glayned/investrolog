@@ -260,7 +260,7 @@ class NgCalculatorTest(unittest.TestCase):
             assert.equal(liveUrl, 'https://functions.yandexcloud.net/d4epcj1vas6u3e33etqj');
             const elements = {};
             const element = id => elements[id] ??= {
-                value: '', hidden: id === 'ngbSyncRow', disabled: id === 'ngbSync', handlers: {},
+                value: '', hidden: id === 'ngbSyncRow', disabled: id === 'ngbSync', handlers: {}, dataset: {},
                 addEventListener(type, fn) { this.handlers[type] = fn; }
             };
             let now = Date.parse('2026-12-21T15:07:10Z');
@@ -435,12 +435,15 @@ class NgCalculatorTest(unittest.TestCase):
                 };
                 await resync(pair);
                 assert.equal(status(), 'Проверено 18:07:20 · цены не изменились');
+                assert.equal(element('ngbSyncStatus').dataset.state, 'ok');
                 assert.deepEqual(basis(), ['+0,011', '+0,010', '−0,001']);
                 await resync({
                     status: 'stale', reason: 'quote_age',
-                    cme: { ...pair.cme, age_s: 78.3 }, moex: { ...pair.moex, age_s: 62.5 }
+                    cme: { ...pair.cme, quote_time: '2026-12-21T15:05:51Z', age_s: 78.3 },
+                    moex: { ...pair.moex, quote_time: '2026-12-21T15:06:07Z', age_s: 62.5 }
                 });
-                assert.equal(status(), 'Котировка устарела: последняя сделка 78 с назад');
+                assert.equal(status(), 'MOEX: устарела, последняя сделка в 18:06 МСК · NYMEX: устарела, последняя сделка в 18:05 МСК · Расчёт не изменён');
+                assert.equal(element('ngbSyncStatus').dataset.state, 'warning');
                 noLiveBasis();
                 assert.deepEqual(prices(), ['3.492', '3.502', '+0.010']);
                 await resync(pair);
@@ -468,7 +471,13 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.equal(manualCard.rows.find(row => row.name === 'Put wall #1').delta, '−0,050');
                 input('ngbMoex', manual[1]);
                 for (const [response, message] of [
-                    [{ status: 'stale' }, 'Котировка устарела'],
+                    [{ status: 'stale' }, 'MOEX: нет свежей котировки, время сделки неизвестно · NYMEX: нет свежей котировки, время сделки неизвестно · Расчёт не изменён'],
+                    [{ ...pair, status: 'stale', reason: 'quote_age', moex: { ...pair.moex, age_s: 1057, quote_time: '2026-12-21T20:49:57Z' } },
+                        'MOEX: устарела, последняя сделка в 23:49 МСК · NYMEX: свежая цена 3,492 · Расчёт не изменён'],
+                    [{ ...pair, status: 'stale', reason: 'quote_age', cme: { ...pair.cme, age_s: 61 } },
+                        'NYMEX: устарела, последняя сделка в 18:07 МСК · MOEX: свежая цена 3,502 · Расчёт не изменён'],
+                    [{ ...pair, status: 'stale', reason: 'quote_age', moex: { ...pair.moex, age_s: 61, quote_time: null } },
+                        'MOEX: нет свежей котировки, время сделки неизвестно · NYMEX: свежая цена 3,492 · Расчёт не изменён'],
                     [{ status: 'stale', reason: 'quote_skew' }, 'Котировки бирж разошлись по времени'],
                     [{ status: 'unavailable' }, 'Котировки недоступны'],
                     [{ ...pair, moex: { ...pair.moex, symbol: 'NGF7' } }, 'Пара не совпала']
@@ -480,6 +489,7 @@ class NgCalculatorTest(unittest.TestCase):
                     assert.deepEqual(prices(), manual);
                     assert.equal(element('ngbMode').textContent, 'Ручной расчёт');
                     assert.equal(status(), message);
+                    assert.equal(element('ngbSyncStatus').dataset.state, 'warning');
                 }
                 await tick();
                 const sync = button().handlers.click();

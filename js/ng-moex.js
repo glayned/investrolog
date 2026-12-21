@@ -591,6 +591,22 @@
             && Number.isFinite(leg.age_s) && leg.age_s >= 0 && leg.age_s <= MAX_LIVE_AGE_S;
     }
 
+    function staleSyncMessage(pair) {
+        const legs = [['MOEX', pair.moex], ['NYMEX', pair.cme]];
+        const stale = legs.filter(([, leg]) => !validLiveLeg(leg));
+        const details = stale.length ? [
+            ...stale.map(([name, leg]) => {
+                const time = Date.parse(leg?.quote_time);
+                return Number.isFinite(time)
+                    ? `${name}: устарела, последняя сделка в ${moscowClock.format(time).slice(0, 5)} МСК`
+                    : `${name}: нет свежей котировки, время сделки неизвестно`;
+            }),
+            ...legs.filter(([, leg]) => validLiveLeg(leg))
+                .map(([name, leg]) => `${name}: свежая цена ${fmtNum(leg.last)}`)
+        ] : [];
+        return [...(details.length ? details : ['Котировка устарела']), 'Расчёт не изменён'].join(' · ');
+    }
+
     async function syncLive() {
         if (!LIVE_URL || $('ngbSync').disabled || syncing || Date.now() < nextSync) return;
         const revision = priceRevision;
@@ -598,6 +614,7 @@
         syncing = true;
         nextSync = Date.now() + SYNC_INTERVAL_MS;
         message.textContent = '';
+        message.dataset.state = 'warning';
         updateSyncButton();
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 35000);
@@ -614,10 +631,7 @@
             } else if (pair?.status === 'stale' && pair.reason === 'quote_skew') {
                 message.textContent = 'Котировки бирж разошлись по времени';
             } else if (pair?.status === 'stale') {
-                const ages = [pair.cme?.age_s, pair.moex?.age_s].filter(age => Number.isFinite(age) && age >= 0);
-                message.textContent = ages.length
-                    ? `Котировка устарела: последняя сделка ${Math.round(Math.max(...ages))} с назад`
-                    : 'Котировка устарела';
+                message.textContent = staleSyncMessage(pair);
             } else if (pair?.status !== 'ok' || !validLiveLeg(pair.cme) || !validLiveLeg(pair.moex)
                     || !Number.isFinite(pair.spread)) {
                 message.textContent = 'Котировки недоступны';
@@ -633,6 +647,7 @@
                 priceInputs = ['ngbMoex', 'ngbCme'];
                 renderAll(null);
                 message.textContent = `Проверено ${moscowClock.format(Date.now())}${unchanged ? ' · цены не изменились' : ''}`;
+                message.dataset.state = 'ok';
                 succeeded = true;
             }
         } catch (_) {
