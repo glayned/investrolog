@@ -46,6 +46,86 @@ class EmptyCalendarDayTest(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
+class McpDemoTest(unittest.TestCase):
+    def test_natty_snapshot_rows_and_conversion_guards(self):
+        script = r"""
+            const assert = require('node:assert/strict');
+            const vm = require('node:vm');
+            const source = require('fs').readFileSync(process.argv[1], 'utf8');
+            const snapshot = {
+                report_date: '2026-12-18',
+                cme: { symbol: 'NGF27', settle: 3.571, price_type: 'settle', call_walls: [[4, 30]],
+                    put_walls: [[3.5, 56]], gamma_flip: 3.774, max_pain: 3.75, em_1s: 0.472 },
+                moex: { symbol: 'NGZ6', price: 3.512, quote_date: '2026-12-21',
+                    minstep: 0.001, stepprice: 8.34458, settle_source: 'settle_candle', settle_symbol: 'NGZ6',
+                    settle_close: 3.578, settle_close_time: '2026-12-18T22:30:00+03:00',
+                    settle_time: '2026-12-18T22:30:00+03:00' }
+            };
+            const node = () => ({
+                children: [], attrs: {}, dataset: {}, textContent: '',
+                setAttribute(k, v) { this.attrs[k] = v; },
+                append(v) { this.children.push(v); },
+                replaceChildren(...v) { this.children = v; },
+                addEventListener(_, handler) { this.click = handler; },
+                text() { return [this.textContent, ...this.children.map(c => c.text())].filter(Boolean).join(' '); }
+            });
+            async function render(snapshot, lang = 'en') {
+                const body = node(), bar = node(), link = node(), button = node(), other = node();
+                button.dataset.mcpQ = 'natty';
+                other.dataset.mcpQ = 'calendar';
+                const root = {
+                    querySelector: key => ({ '[data-mcp-out]': body, '[data-mcp-tools]': bar,
+                        '[data-mcp-natty-link]': link })[key],
+                    querySelectorAll: () => [button, other]
+                };
+                vm.runInNewContext(source, {
+                    document: { getElementById: () => root, createElement: node, documentElement: { lang } },
+                    window: {}, fetch: async () => ({ ok: true, json: async () => snapshot }),
+                    Date: class extends Date { static now() { return Date.parse('2026-12-21T19:00:00Z'); } }
+                });
+                button.click();
+                await new Promise(setImmediate);
+                assert.match(bar.text(), /ng_moex\(\)/);
+                assert.equal(button.attrs['aria-pressed'], 'true');
+                assert.equal(other.attrs['aria-pressed'], 'false');
+                assert.equal(link.hidden, false);
+                const result = body.text();
+                other.click();
+                assert.equal(link.hidden, true);
+                return result;
+            }
+            (async () => {
+                const en = await render(snapshot);
+                assert.match(en, /NGF27 ↔ NGZ6/);
+                assert.match(en, /−0\.059 pts/);
+                assert.match(en, /Call wall 3\.941 · Δ \+0\.429 pts · 3579\.82 ₽\/contract/);
+                assert.match(en, /Put wall 3\.441 · Δ −0\.071 pts · 592\.47 ₽\/contract/);
+                assert.match(en, /Gamma flip 3\.715 Max Pain 3\.691 \+1σ 3\.984 −1σ 3\.040/);
+                assert.match(en, /Settle basis \+0\.007 pts · 22:30 MSK/);
+                const ru = await render(snapshot, 'ru');
+                assert.match(ru, /18\.12\.2026/);
+                assert.match(ru, /\+0,007 п\. · 22:30 МСК/);
+                for (const [patch, reason] of [
+                    [{ price: null }, /MOEX price unavailable/],
+                    [{ quote_date: '2026-12-17' }, /MOEX quote is stale/],
+                    [{ symbol: 'NGF7' }, /contract months do not match/]
+                ]) {
+                    const text = await render({ ...snapshot, moex: { ...snapshot.moex, ...patch } });
+                    assert.match(text, reason);
+                    assert.doesNotMatch(text, /Call wall|Conversion spread/);
+                }
+                const old = await render({ ...snapshot, cme: { ...snapshot.cme, max_pain: null },
+                    moex: { ...snapshot.moex, settle_close_time: '2026-12-18T22:28:00+03:00' } });
+                assert.doesNotMatch(old, /Max Pain/);
+                assert.match(old, /22:28 MSK · earlier candle/);
+            })().catch(err => { console.error(err); process.exitCode = 1; });
+        """
+        done = subprocess.run(["node", "-e", script, str(ROOT / "js" / "mcp-demo.js")],
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
 class NgCalculatorTest(unittest.TestCase):
     def test_snapshot_manual_input_and_missing_price(self):
         script = r"""

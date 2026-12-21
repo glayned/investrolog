@@ -22,6 +22,21 @@
         ngTitle: 'Natural Gas (NG) — CME options & MOEX spread',
         ngMeta: (d) => `Snapshot ${d}`,
         ngClosed: 'With a personal MCP key, options_market("NG") adds GEX walls, full strike ladder, daily ΔOI, and Net GEX across all 6 markets.',
+        nattyTitle: 'Natural gas (Natty) — levels in MOEX prices',
+        nattySpread: 'Conversion spread',
+        nattyBasis: 'Settle basis',
+        nattyEarlier: 'earlier candle',
+        nattyUnverified: 'Settle timing unverified',
+        nattyUnaligned: 'quote not aligned with Settle',
+        nattyNote: 'Snapshot, not live quotes. Wall distances are measured from the MOEX price in this snapshot.',
+        nattyStale: 'The report snapshot is stale.',
+        nattyMissing: (venue) => `${venue} price unavailable.`,
+        nattyMismatch: 'The CME and MOEX contract months do not match.',
+        nattyStaleQuote: 'The MOEX quote is stale.',
+        nattyNoConversion: 'Conversion unavailable',
+        points: 'pts',
+        perContract: '₽/contract',
+        msk: 'MSK',
         stateTitle: 'Consensus matrix across 6 commodity markets',
         stateNone: 'No market currently has 4+ aligned layers; showing strongest directional tilts:',
         stateAligned: (n) => `Markets with 4+ aligned layers: ${n}`,
@@ -47,6 +62,21 @@
         ngTitle: 'Природный газ (NG) — опционы CME и связка с MOEX',
         ngMeta: (d) => `Срез от ${d}`,
         ngClosed: 'По личному MCP-ключу инструмент options_market("NG") добавляет стены по GEX, полную лестницу страйков, дневной ΔOI и Net GEX по всем 6 рынкам.',
+        nattyTitle: 'Природный газ (Natty) — уровни в ценах MOEX',
+        nattySpread: 'Спред для перевода',
+        nattyBasis: 'Базис на Settle',
+        nattyEarlier: 'более ранняя свеча',
+        nattyUnverified: 'время Settle не подтверждено',
+        nattyUnaligned: 'котировка не на момент Settle',
+        nattyNote: 'Расчёт по снимку, не live. Расстояния до стен считаются от цены MOEX в снимке.',
+        nattyStale: 'Снимок отчёта устарел.',
+        nattyMissing: (venue) => `Цена ${venue} недоступна.`,
+        nattyMismatch: 'Месяцы контрактов CME и MOEX не соответствуют друг другу.',
+        nattyStaleQuote: 'Котировка MOEX устарела.',
+        nattyNoConversion: 'Перевод недоступен',
+        points: 'п.',
+        perContract: '₽/контракт',
+        msk: 'МСК',
         stateTitle: 'Согласие слоёв по 6 сырьевым рынкам',
         stateNone: 'Сейчас ни на одном рынке нет 4+ согласованных слоёв — главные перекосы дня:',
         stateAligned: (n) => `Рынков с согласием (4+ слоёв): ${n}`,
@@ -71,6 +101,7 @@
     const cache = new Map();
     const outEl = root.querySelector('[data-mcp-out]');
     const toolsEl = root.querySelector('[data-mcp-tools]');
+    const nattyLink = root.querySelector('[data-mcp-natty-link]');
     const buttons = [...root.querySelectorAll('[data-mcp-q]')];
     let activeReq = 0;
 
@@ -259,6 +290,89 @@
         renderLines(T.ngTitle, dateStr ? T.ngMeta(dateStr) : '', items, T.ngClosed);
     }
 
+    function nattyPairMatches(cme, moex, report) {
+        const months = 'FGHJKMNQUVXZ';
+        const c = /^NG([FGHJKMNQUVXZ])(\d{2})$/.exec(cme);
+        const m = /^NG([FGHJKMNQUVXZ])(\d)$/.exec(moex);
+        if (!c || !m) return false;
+        const year = Number(report.slice(0, 4));
+        const cmeYear = Math.floor(year / 100) * 100 + Number(c[2]);
+        const moexYear = year + (Number(m[2]) - year % 10 + 11) % 10 - 1;
+        return cmeYear * 12 + months.indexOf(c[1]) === moexYear * 12 + months.indexOf(m[1]) + 1;
+    }
+
+    function nattyFresh(day) {
+        const end = Date.parse(`${day}T23:59:59Z`);
+        const now = Date.now();
+        return day <= new Date(now).toISOString().slice(0, 10) && now - end <= MAX_AGE_MS
+            && Number.isFinite(end);
+    }
+
+    function nattyBasis(cme, moex, spread) {
+        if (cme.price_type !== 'settle') return '—';
+        const close = Date.parse(moex.settle_close_time);
+        const target = Date.parse(moex.settle_time);
+        if (moex.settle_source !== 'settle_candle' || moex.settle_symbol !== moex.symbol
+            || !Number.isFinite(moex.settle_close) || moex.settle_close <= 0 || !Number.isFinite(close)) {
+            return spread === null ? '—' : `${fmtSigned(spread)} ${T.points} · ${T.nattyUnaligned}`;
+        }
+        const time = new Intl.DateTimeFormat(LANG, {
+            hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Moscow'
+        }).format(close);
+        const note = close === target ? '' : ` · ${close < target ? T.nattyEarlier : T.nattyUnverified}`;
+        return `${fmtSigned(moex.settle_close - cme.settle)} ${T.points} · ${time} ${T.msk}${note}`;
+    }
+
+    async function showNatty(reqId) {
+        renderTools(['ng_moex()']);
+        outEl.replaceChildren(el('p', { class: 'mcpd-loading', text: T.loading }));
+        const bridge = await loadJson('/next/layers/ng_bridge.json');
+        if (reqId !== activeReq) return;
+
+        const report = bridge?.report_date;
+        const cme = bridge?.cme || {};
+        const moex = bridge?.moex || {};
+        const positive = v => Number.isFinite(v) && v > 0;
+        const fresh = nattyFresh(report);
+        const compatible = fresh && nattyPairMatches(cme.symbol, moex.symbol, report);
+        const reason = !report ? T.unavailable : !fresh ? T.nattyStale
+            : !positive(cme.settle) ? T.nattyMissing('CME')
+            : !positive(moex.price) ? T.nattyMissing('MOEX')
+            : !compatible ? T.nattyMismatch
+            : moex.cached || (moex.quote_date && (!nattyFresh(moex.quote_date) || moex.quote_date < report))
+                ? T.nattyStaleQuote : '';
+        const items = [{ k: 'CME ↔ MOEX', v: `${cme.symbol || '—'} ↔ ${moex.symbol || '—'}` }];
+        const spread = reason ? null : moex.price - cme.settle;
+        if (reason) {
+            items.push({ k: T.nattyNoConversion, v: reason });
+        } else {
+            items.push({ k: T.nattySpread, v: `${fmtSigned(spread)} ${T.points} · MOEX ${fmtNum(moex.price)} − CME ${fmtNum(cme.settle)}` });
+            for (const [walls, label] of [[cme.call_walls, 'Call wall'], [cme.put_walls, 'Put wall']]) {
+                const valid = Array.isArray(walls) ? walls.filter(w => Array.isArray(w) && w.length === 2 && positive(w[0])) : [];
+                valid.forEach(([strike], i) => {
+                    const level = Number((strike + spread).toFixed(3));
+                    const delta = Number((level - moex.price).toFixed(3));
+                    const rub = Math.abs(delta) / moex.minstep * moex.stepprice;
+                    const cost = positive(moex.minstep) && positive(moex.stepprice)
+                        ? ` · ${fmtNum(rub, 2)} ${T.perContract}` : '';
+                    items.push({ k: valid.length > 1 ? `${label} #${i + 1}` : label,
+                        v: `${fmtNum(level)} · Δ ${fmtSigned(delta)} ${T.points}${cost}` });
+                });
+            }
+            const addLevel = (k, value) => items.push({ k, v: fmtNum(value + spread) });
+            if (positive(cme.gamma_flip)) addLevel(T.flip, cme.gamma_flip);
+            if (positive(cme.max_pain)) addLevel('Max Pain', cme.max_pain);
+            if (Number.isFinite(cme.em_1s) && cme.em_1s >= 0) {
+                addLevel('+1σ', cme.settle + cme.em_1s);
+                addLevel('−1σ', Math.max(0.05, cme.settle - cme.em_1s));
+            }
+        }
+        if (compatible && positive(cme.settle)) {
+            items.push({ k: T.nattyBasis, v: nattyBasis(cme, moex, spread) });
+        }
+        renderLines(T.nattyTitle, report ? T.ngMeta(fmtDate(report)) : '', items, T.nattyNote);
+    }
+
     async function showState(reqId) {
         renderTools(['market_state()']);
         outEl.replaceChildren(el('p', { class: 'mcpd-loading', text: T.loading }));
@@ -340,11 +454,12 @@
         renderLines(T.calTitle, cal.report_date ? T.ngMeta(fmtDate(cal.report_date)) : '', items, T.calClosed);
     }
 
-    const HANDLERS = { ng: showNg, state: showState, calendar: showCalendar };
+    const HANDLERS = { ng: showNg, state: showState, calendar: showCalendar, natty: showNatty };
 
     function select(key) {
         const reqId = ++activeReq;
         buttons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.mcpQ === key)));
+        if (nattyLink) nattyLink.hidden = key !== 'natty';
         const fn = HANDLERS[key];
         if (fn) fn(reqId);
     }
@@ -358,7 +473,7 @@
     const start = () => {
         if (started) return;
         started = true;
-        select('ng');
+        if (!activeReq) select('ng');
     };
     if ('IntersectionObserver' in window) {
         const io = new IntersectionObserver(entries => {
