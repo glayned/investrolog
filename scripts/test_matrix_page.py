@@ -133,6 +133,27 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.deepEqual(values(), ['3.500', '', '+0.011']);
                 input('ngbSpread', '0.012');
                 assert.deepEqual(values(), ['3.500', '3.512', '0.012']);
+
+                Object.assign(snapshot, {
+                    schema: 1, layer: 'ng_bridge', source: 'CME Settle + MOEX ISS',
+                    report_date: '2026-12-18',
+                    cme: { symbol: 'NGF27', dte: 10, settle: 3.571, put_walls: [[3.5, 56673]],
+                        call_walls: [[4, 30314]], gamma_flip: 3.774, em_1s: 0.472 },
+                    moex: { symbol: 'NGZ6', price: 3.582, spread: 0.011 }
+                });
+                await vm.runInNewContext(source, context);
+                await new Promise(setImmediate);
+                assert.equal(element('ngbMetaCme').textContent, 'NGF27 (янв. 2027) · 3,571 · 18.12.2026');
+                assert.equal(element('ngbMetaMoex').textContent, 'NGZ6 (дек. 2026) · 3,582');
+                assert.equal(element('ngbMetaSpread').textContent, '+0,011');
+                await element('ngbCopy').handlers.click();
+                assert.doesNotMatch(copied, /не указан|Settle/);
+
+                Object.assign(snapshot.moex, { cached: true, updated_time: '16:20:32' });
+                await vm.runInNewContext(source, context);
+                await new Promise(setImmediate);
+                assert.equal(element('ngbMetaMoex').textContent,
+                    'NGZ6 (дек. 2026) · 3,582 · обновлено в 16:20:32 МСК · устаревшая · из предыдущего снимка');
             })().catch(error => { console.error(error); process.exitCode = 1; });
         """
         result = subprocess.run(["node", "-e", script, str(ROOT / "js" / "ng-moex.js")],
