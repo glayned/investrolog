@@ -601,7 +601,7 @@ def write_ng_basis_history(bridge, layers_dir):
         "settle_time": moex.get("settle_time"),
     }
     by_day = {item["date"]: item for item in history}
-    if day in by_day and by_day[day]["source"] == "settle_candle" and source != "settle_candle":
+    if day in by_day and (source != "settle_candle" or by_day[day]["source"] == "settle_candle"):
         return
     by_day[day] = entry
     cutoff = (dt.date.fromisoformat(max(by_day)) - dt.timedelta(days=NG_BASIS_HISTORY_DAYS - 1)).isoformat()

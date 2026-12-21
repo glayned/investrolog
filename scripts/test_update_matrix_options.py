@@ -349,8 +349,15 @@ class NgBridgeTest(unittest.TestCase):
             umo.write_ng_bridge({**fallback, "report_date": "2026-07-01"}, folder)
             umo.write_ng_bridge(fallback, folder)
             self.assertEqual(json.loads(path.read_text())[0]["source"], "last")
+            original = path.read_text()
+            later = {**fallback, "moex": {**fallback["moex"], "price": 3.590, "spread": 0.019,
+                                          "price_time": "2026-11-23T08:01:00+03:00"}}
+            umo.write_ng_bridge(later, folder)
+            self.assertEqual(path.read_text(), original)
             umo.write_ng_bridge(bridge, folder)
             umo.write_ng_bridge(fallback, folder)
+            revised_candle = {**bridge, "moex": {**bridge["moex"], "settle_close": 3.580}}
+            umo.write_ng_bridge(revised_candle, folder)
             entries = json.loads(path.read_text())
             self.assertEqual(len(entries), 1)
             self.assertEqual(entries[0]["date"], LAST.isoformat())
