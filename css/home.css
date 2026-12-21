@@ -141,7 +141,8 @@ header { align-items: flex-start; gap: 24px; }
 }
 
 /* ── "Today" strip ── */
-.today { grid-area: today; position: relative; z-index: 5; }
+.today { grid-area: today; position: relative; z-index: 5; min-height: 112px; }
+.today[hidden] { display: block; visibility: hidden; }
 .today-head {
     display: flex;
     justify-content: space-between;
@@ -221,7 +222,7 @@ header { align-items: flex-start; gap: 24px; }
     .nav-cta { display: none; }
     .hero { display: flex; flex-direction: column; gap: 22px; padding-top: 14px; }
     .hero-content { order: 1; }
-    .today { order: 2; width: 100%; }
+    .today { order: 2; width: 100%; min-height: 158px; }
     .hero-widget { order: 3; }
     .hero .description { margin-bottom: 18px; }
     .btn .lbl-s { display: inline; }
