@@ -174,7 +174,8 @@ def main():
     if args.mode == "post" and not SNAPSHOT.exists():
         print("::notice::No NG bridge snapshot; skipping the NG card")
         return
-    snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+    snapshot_content = SNAPSHOT.read_bytes()
+    snapshot = json.loads(snapshot_content)
     day = snapshot_date(snapshot)
     now = dt.datetime.now(dt.timezone.utc)
     if args.mode == "post":
@@ -204,6 +205,14 @@ def main():
             print("::notice::NG card became stale during rendering; skipping")
             return
         save_state({**state, "pending_report_date": day.isoformat()})
+        try:
+            same_snapshot = SNAPSHOT.read_bytes() == snapshot_content
+        except FileNotFoundError:
+            same_snapshot = False
+        if not same_snapshot:
+            save_state(state)
+            print("::notice::NG bridge changed while reserving publication; skipping this card")
+            return
         try:
             posted = telegram(token, "sendPhoto", {"chat_id": CHANNEL, "caption": message}, args.output)
         except TelegramRejected:

@@ -90,6 +90,31 @@ class NgCardAutopostTest(unittest.TestCase):
                         writes.append(call(state))
                     self.assertEqual(save.call_args_list, writes)
 
+    def test_post_skips_when_snapshot_changes_during_pending_write(self):
+        state = {"report_date": "2026-12-17", "message_id": 12}
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = Path(directory) / "ng_bridge.json"
+            snapshot.write_text(json.dumps(self.snapshot), encoding="utf-8")
+
+            def save_state(value):
+                if "pending_report_date" in value:
+                    revised = {**self.snapshot, "moex": {**self.snapshot["moex"], "price": 3.582}}
+                    snapshot.write_text(json.dumps(revised), encoding="utf-8")
+
+            with patch.object(card, "SNAPSHOT", snapshot), patch.object(card, "should_post", return_value=True), \
+                    patch.object(card, "check_bot"), patch.object(card, "render") as render, \
+                    patch.object(card, "read_state", return_value=state), \
+                    patch.object(card, "save_state", side_effect=save_state) as save, \
+                    patch.object(card.subprocess, "run"), patch.object(card.subprocess, "check_output", return_value=""), \
+                    patch("sys.argv", ["ng_card_autopost.py", "post"]), \
+                    patch.dict(card.os.environ, {card.TOKEN_NAME: "test-token"}), patch.object(card, "telegram") as telegram:
+                card.main()
+                render.assert_called_once_with(self.snapshot, Path("ng-card.png"))
+                telegram.assert_not_called()
+                self.assertEqual(save.call_args_list, [
+                    call({**state, "pending_report_date": self.day.isoformat()}), call(state),
+                ])
+
 
 if __name__ == "__main__":
     unittest.main()
