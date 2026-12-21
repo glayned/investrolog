@@ -187,6 +187,7 @@ class NgCalculatorTest(unittest.TestCase):
             let calls = 0;
             let timer, pending;
             const cards = [];
+            const nudge = { dataset: { delta: '0.001' }, addEventListener(type, fn) { this[type] = fn; } };
             const timers = new Map();
             const quote = (symbol, last, quote_time, age_s) => ({ symbol, last, quote_time, age_s });
             const pair = {
@@ -201,7 +202,8 @@ class NgCalculatorTest(unittest.TestCase):
                 moex: { symbol: 'NGZ6', price: 3.582 }
             };
             const ctx = {
-                document: { readyState: 'complete', getElementById: element, querySelectorAll: () => [] },
+                document: { readyState: 'complete', getElementById: element,
+                    querySelectorAll: selector => selector === '.ngb-nudge' ? [nudge] : [] },
                 Date: class extends Date { static now() { return now; } },
                 AbortController, AbortSignal: { timeout: undefined },
                 NgMoexCard: { save: async (format, data) => cards.push({ format, data }) },
@@ -251,6 +253,14 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.equal(snapshotCard.spread, '+0,011');
                 assert.match(snapshotCard.stamp, /по снимку/);
                 assert.equal(snapshotCard.rows.some(row => row.name === 'Max Pain'), false);
+                nudge.click();
+                const derivedCard = await save('portrait');
+                assert.equal(derivedCard.priceLabel, 'MOEX · расчёт');
+                assert.equal(derivedCard.stamp, 'Расчёт: спред изменён вручную');
+                assert.equal(derivedCard.price, '3,583');
+                assert.equal(derivedCard.rows.find(row => row.name === 'Цена сейчас').price, '3,583');
+                assert.match(element('ngbRows').innerHTML, /Цена сейчас[^]*3,583/);
+                element('ngbReset').handlers.click();
                 const rows = () => element('ngbRows').innerHTML;
                 const distances = () => element('ngbNearest').innerHTML;
                 assert.match(rows(), /Цена сейчас<\/span><span class="ngb-tag">База расчёта/);
@@ -292,7 +302,7 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.match(distances(), /Выше: <strong>8 тиков · 66,76 ₽\/контр\./);
                 assert.match(distances(), /Ниже: <strong>12 тиков · 100,13 ₽\/контр\./);
                 const liveCard = await save('landscape');
-                assert.equal(cards[1].format, 'landscape');
+                assert.equal(cards[cards.length - 1].format, 'landscape');
                 assert.match(liveCard.stamp, /21\.12\.2026 · 18:07:09 МСК/);
                 assert.equal(liveCard.rows.find(row => row.current).price, '3,502');
                 assert.equal(liveCard.rows.find(row => row.name === 'Max Pain').price, '3,560');

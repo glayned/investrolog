@@ -417,9 +417,11 @@
             const quoteDate = base.moex?.quote_date;
             const quoteTime = base.moex?.quote_time;
             const liveTime = livePair && new Date(livePair.moex.quote_time);
+            const derivedMoex = manual && !priceInputs.includes('ngbMoex');
             const stamp = liveTime
                 ? `MOEX Last: ${liveTime.toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' })} · ${moscowClock.format(liveTime)} МСК`
-                : manual ? 'Цена и спред: ручной ввод'
+                : derivedMoex ? 'Расчёт: спред изменён вручную'
+                    : manual ? 'Цена и спред: ручной ввод'
                     : ['Котировки по снимку', quoteDate && fmtDate(quoteDate), quoteTime && `${quoteTime} МСК`]
                         .filter(Boolean).join(' · ');
             await NgMoexCard.save($('ngbCardFormat').value, {
@@ -428,7 +430,8 @@
                 moex: base.moex?.symbol || 'MOEX',
                 price: fmtNum(moexPx),
                 spread: fmtSigned(spread),
-                priceLabel: liveTime ? 'MOEX · Last' : manual ? 'MOEX · вручную' : 'MOEX · снимок',
+                priceLabel: liveTime ? 'MOEX · Last' : derivedMoex ? 'MOEX · расчёт'
+                    : manual ? 'MOEX · вручную' : 'MOEX · снимок',
                 stamp,
                 rows: rows.map(row => ({
                     name: row.name,
