@@ -226,6 +226,12 @@ class NgCalculatorTest(unittest.TestCase):
             const button = () => element('ngbSync');
             const status = () => element('ngbSyncStatus').textContent;
             const prices = () => ['ngbCme', 'ngbMoex', 'ngbSpread'].map(id => element(id).value);
+            const basis = () => ['ngbBasisSnapshot', 'ngbBasisNow', 'ngbBasisDelta'].map(id => element(id).textContent);
+            const noLiveBasis = () => {
+                assert.deepEqual(basis(), ['+0,011', '—', '—']);
+                assert.equal(element('ngbBasisTime').hidden, true);
+                assert.match(element('ngbBasisStatus').textContent, /Нажмите «Синхронизировать»/);
+            };
             const input = (id, value) => {
                 const target = element(id);
                 target.value = value;
@@ -242,6 +248,9 @@ class NgCalculatorTest(unittest.TestCase):
                 await new Promise(setImmediate);
                 assert.equal(element('ngbSyncRow').hidden, false);
                 assert.equal(button().disabled, false);
+                assert.equal(element('ngbBasis').hidden, false);
+                assert.equal(element('ngbBasisDate').textContent, 'Settle CME: 18.12.2026');
+                noLiveBasis();
                 const save = async format => {
                     element('ngbCardFormat').value = format;
                     await element('ngbSaveCard').handlers.click();
@@ -254,6 +263,7 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.match(snapshotCard.stamp, /по снимку/);
                 assert.equal(snapshotCard.rows.some(row => row.name === 'Max Pain'), false);
                 nudge.click();
+                noLiveBasis();
                 const derivedCard = await save('portrait');
                 assert.equal(derivedCard.priceLabel, 'MOEX · расчёт');
                 assert.equal(derivedCard.stamp, 'Расчёт: спред изменён вручную');
@@ -289,6 +299,9 @@ class NgCalculatorTest(unittest.TestCase):
                 await load;
                 assert.ok(![...timers.values()].includes(35000));
                 assert.deepEqual(prices(), ['3.492', '3.502', '+0.010']);
+                assert.deepEqual(basis(), ['+0,011', '+0,010', '−0,001']);
+                assert.equal(element('ngbBasisTime').textContent, '21.12 · 18:07:09 МСК');
+                assert.match(element('ngbBasisStatus').textContent, /меньше, чем в снимке/);
                 assert.equal(element('ngbMode').textContent, 'Последние сделки · 18:07:09 МСК');
                 assert.equal(element('ngbCmeLiveTime').textContent, '18:07:07 МСК · 3 с при загрузке');
                 assert.equal(element('ngbMoexLiveTime').textContent, '18:07:09 МСК · 1 с при загрузке');
@@ -311,7 +324,24 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.equal(liveCard.walls[0].value, '8 тиков · 66,76 ₽/контр.');
                 await button().handlers.click();
                 assert.equal(calls, 1);
+                const resync = async response => {
+                    await tick();
+                    const request = button().handlers.click();
+                    pending(response);
+                    await request;
+                };
+                await resync({ status: 'stale' });
+                noLiveBasis();
+                assert.deepEqual(prices(), ['3.492', '3.502', '+0.010']);
+                await resync(pair);
+                await resync({ ...pair, moex: { ...pair.moex, symbol: 'NGF7' } });
+                noLiveBasis();
+                await resync({ ...pair, spread: -0.002, moex: { ...pair.moex, last: 3.490 } });
+                assert.deepEqual(basis(), ['+0,011', '−0,002', '−0,013']);
+                assert.equal(element('ngbBasisStatus').textContent, 'MOEX дешевле CME.');
+                await resync(pair);
                 input('ngbCme', '3.550');
+                noLiveBasis();
                 const manual = prices();
                 input('ngbMoex', '3.565');
                 assert.match(rows(), /Цена сейчас[^]*3,565/);
@@ -356,11 +386,17 @@ class NgCalculatorTest(unittest.TestCase):
                 input('ngbMoex', '3.565');
                 assert.deepEqual(prices(), ['3.550', '3.565', '+0.015']);
                 assert.match(rows(), /Свежий снимок опционных уровней недоступен/);
+                assert.equal(element('ngbBasis').hidden, true);
                 assert.equal(element('ngbSaveCard').disabled, true);
                 assert.equal(element('ngbCardFormat').disabled, true);
                 const exported = cards.length;
                 await element('ngbSaveCard').handlers.click();
                 assert.equal(cards.length, exported);
+                snapshot.report_date = '2026-12-18';
+                delete snapshot.moex.price;
+                await vm.runInNewContext(source, ctx);
+                await new Promise(setImmediate);
+                assert.equal(element('ngbBasis').hidden, true);
             })().catch(error => { console.error(error); process.exitCode = 1; });
         """
         result = subprocess.run(["node", "-e", script, str(ROOT / "js" / "ng-moex.js"),
