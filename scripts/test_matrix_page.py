@@ -210,6 +210,7 @@ class NgCalculatorTest(unittest.TestCase):
             const tick = async () => { now += 10000; if (timer) timer(); };
             (async () => {
                 await vm.runInNewContext(source, ctx);
+                vm.runInNewContext('Array.prototype.findLast = undefined', ctx);
                 assert.equal(element('ngbSyncRow').hidden, true);
                 assert.equal(button().handlers.click, undefined);
                 const configured = source.replace("const LIVE_URL = '';", "const LIVE_URL = '/mock-ng-live';");

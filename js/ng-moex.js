@@ -213,7 +213,10 @@
         const current = rows.find(row => row.kind === 'current')?.moex;
         const walls = rows.filter(row => row.kind === 'wall' && Number.isFinite(row.moex));
         const delta = row => row.moex - current;
-        const above = walls.findLast(row => delta(row) > 1e-9);
+        let above;
+        for (const row of walls) {
+            if (delta(row) > 1e-9) above = row;
+        }
         const below = walls.find(row => delta(row) < -1e-9);
         const nearest = Math.min(...walls.map(row => Math.abs(delta(row))));
         const isNearest = row => row.kind === 'wall' && Math.abs(Math.abs(delta(row)) - nearest) < 1e-9;
