@@ -118,6 +118,14 @@
     margin: 0 0 8px;
 }
 
+.ngb-sync-status[data-state="warning"]:not(:empty) {
+    padding: 6px 10px;
+    border-inline-start: 2px solid var(--signal-accent);
+    background: color-mix(in srgb, var(--signal-accent) 8%, transparent);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+}
+
 .ngb-quote-time:not([hidden]) {
     display: block;
     margin-top: 5px;
