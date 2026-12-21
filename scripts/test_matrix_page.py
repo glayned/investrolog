@@ -186,6 +186,7 @@ class NgCalculatorTest(unittest.TestCase):
             let now = Date.parse('2026-12-21T15:07:10Z');
             let calls = 0;
             let timer, pending;
+            const cards = [];
             const timers = new Map();
             const quote = (symbol, last, quote_time, age_s) => ({ symbol, last, quote_time, age_s });
             const pair = {
@@ -203,6 +204,7 @@ class NgCalculatorTest(unittest.TestCase):
                 document: { readyState: 'complete', getElementById: element, querySelectorAll: () => [] },
                 Date: class extends Date { static now() { return now; } },
                 AbortController, AbortSignal: { timeout: undefined },
+                NgMoexCard: { save: async (format, data) => cards.push({ format, data }) },
                 fetch: async (url, options) => {
                     if (url === '/next/layers/ng_bridge.json') return { ok: true, json: async () => snapshot };
                     assert.equal(url, liveUrl);
@@ -238,6 +240,17 @@ class NgCalculatorTest(unittest.TestCase):
                 await new Promise(setImmediate);
                 assert.equal(element('ngbSyncRow').hidden, false);
                 assert.equal(button().disabled, false);
+                const save = async format => {
+                    element('ngbCardFormat').value = format;
+                    await element('ngbSaveCard').handlers.click();
+                    return cards[cards.length - 1].data;
+                };
+                const snapshotCard = await save('portrait');
+                assert.equal(snapshotCard.date, '18.12.2026');
+                assert.equal(snapshotCard.price, '3,582');
+                assert.equal(snapshotCard.spread, '+0,011');
+                assert.match(snapshotCard.stamp, /по снимку/);
+                assert.equal(snapshotCard.rows.some(row => row.name === 'Max Pain'), false);
                 const rows = () => element('ngbRows').innerHTML;
                 const distances = () => element('ngbNearest').innerHTML;
                 assert.match(rows(), /Цена сейчас<\/span><span class="ngb-tag">База расчёта/);
@@ -278,12 +291,24 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.match(rows(), /ngb-row-nearest[^]*Put wall #1[^]*Цена сейчас[^]*3,502[^]*Put wall #2/);
                 assert.match(distances(), /Выше: <strong>8 тиков · 66,76 ₽\/контр\./);
                 assert.match(distances(), /Ниже: <strong>12 тиков · 100,13 ₽\/контр\./);
+                const liveCard = await save('landscape');
+                assert.equal(cards[1].format, 'landscape');
+                assert.match(liveCard.stamp, /21\.12\.2026 · 18:07:09 МСК/);
+                assert.equal(liveCard.rows.find(row => row.current).price, '3,502');
+                assert.equal(liveCard.rows.find(row => row.name === 'Max Pain').price, '3,560');
+                assert.deepEqual(Array.from(liveCard.rows.filter(row => row.nearest), row => row.name),
+                    ['Put wall #1', 'Put wall #2']);
+                assert.equal(liveCard.walls[0].value, '8 тиков · 66,76 ₽/контр.');
                 await button().handlers.click();
                 assert.equal(calls, 1);
                 input('ngbCme', '3.550');
                 const manual = prices();
                 input('ngbMoex', '3.565');
                 assert.match(rows(), /Цена сейчас[^]*3,565/);
+                const manualCard = await save('portrait');
+                assert.match(manualCard.stamp, /ручной ввод/);
+                assert.equal(manualCard.price, '3,565');
+                assert.equal(manualCard.spread, '+0,015');
                 input('ngbMoex', manual[1]);
                 for (const [response, message] of [
                     [{ status: 'stale' }, 'Котировка устарела'],

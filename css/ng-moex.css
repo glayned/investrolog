@@ -500,6 +500,24 @@
     gap: 12px;
 }
 
+.ngb-level-actions {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+}
+
+.ngb-card-export {
+    display: flex;
+    gap: 6px;
+}
+
+.ngb-card-export select {
+    background: var(--card-bg);
+}
+
+#ngbCardStatus:not([hidden]) {
+    margin-bottom: 8px;
+}
+
 .ngb-price-actions {
     margin-left: auto;
 }
