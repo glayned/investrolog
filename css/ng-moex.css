@@ -189,6 +189,67 @@
     color: var(--text-secondary);
 }
 
+.ngb-basis-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    border: 1px solid var(--border);
+    background: var(--border);
+}
+
+.ngb-basis-cell {
+    padding: 12px 14px;
+    background: var(--bg-primary);
+}
+
+.ngb-basis-cell h3,
+.ngb-basis-stamp,
+.ngb-basis-note,
+.ngb-basis-value small {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
+.ngb-basis-value {
+    margin: 4px 0;
+    font: 1.6rem/1.25 var(--font-mono);
+    white-space: nowrap;
+}
+
+.ngb-basis-live .ngb-basis-value {
+    color: var(--signal-accent);
+}
+
+.ngb-basis-stamp {
+    font-family: var(--font-mono);
+}
+
+.ngb-basis-status {
+    margin: 12px 0 6px;
+    font-size: 0.85rem;
+}
+
+.ngb-basis-note {
+    line-height: 1.55;
+}
+
+@media (max-width: 540px) {
+    .ngb-basis-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ngb-basis-cell {
+        padding-inline: 10px;
+    }
+    .ngb-basis-delta {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 8px;
+    }
+}
+
 .ngb-controls {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
