@@ -186,7 +186,10 @@ Automatic runs skip when the secret is absent.
 In Actions → **Post the NG levels card** → **Run workflow** on `main`, use **check** first
 (the default): it verifies the bot identity and channel permission, then uploads the
 `ng-card-preview` artifact without posting. **post** uses the same freshness and dedupe
-checks as an automatic run and can publish to the channel. A local preview without a token:
+checks as an automatic run and can publish to the channel. Posting requires a report dated
+at least the previous weekday in Moscow time (weekends are skipped, exchange holidays are
+not). All modes require a compatible contract pair and a usable, non-stale MOEX price.
+A local preview without a token:
 `python3 scripts/ng_card_autopost.py render --output /path/to/ng-card.png`
 (requires Playwright and Chrome or Chromium on PATH).
 

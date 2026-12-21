@@ -6,6 +6,7 @@ import datetime as dt
 import functools
 import http.server
 import json
+import math
 import os
 import re
 import shutil
@@ -16,6 +17,9 @@ import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from ng_live_function import _pair
 
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = ROOT / "next/layers/ng_bridge.json"
@@ -40,7 +44,32 @@ def is_fresh(day, now):
 
 def should_post(day, state, now):
     last = state.get("report_date")
-    return is_fresh(day, now) and (last is None or day > dt.date.fromisoformat(last))
+    previous = now.astimezone(ZoneInfo("Europe/Moscow")).date() - dt.timedelta(days=1)
+    while previous.weekday() >= 5:
+        previous -= dt.timedelta(days=1)
+    return is_fresh(day, now) and day >= previous and (last is None or day > dt.date.fromisoformat(last))
+
+
+def snapshot_problem(snapshot, now):
+    moex = snapshot.get("moex")
+    price = moex.get("price") if isinstance(moex, dict) else None
+    if type(price) not in (int, float) or not math.isfinite(price) or price <= 0:
+        return "MOEX price is missing or invalid"
+    try:
+        _pair(snapshot)
+    except (KeyError, TypeError, ValueError):
+        return "CME and MOEX contract pair is incompatible"
+    quote_date = moex.get("quote_date")
+    if moex.get("cached"):
+        return "MOEX quote is stale"
+    if quote_date:
+        try:
+            end = dt.datetime.combine(dt.date.fromisoformat(quote_date), dt.time(23, 59, 59), dt.timezone.utc)
+        except (TypeError, ValueError):
+            return "MOEX quote date is invalid"
+        if quote_date < snapshot["report_date"] or now - end > dt.timedelta(days=6):
+            return "MOEX quote is stale"
+    return None
 
 
 def caption(snapshot):
@@ -178,12 +207,19 @@ def main():
     snapshot = json.loads(snapshot_content)
     day = snapshot_date(snapshot)
     now = dt.datetime.now(dt.timezone.utc)
+    problem = snapshot_problem(snapshot, now)
+    if problem:
+        if args.mode == "post":
+            print(f"::notice::{problem}; skipping the NG card")
+            return
+        raise RuntimeError(problem)
     if args.mode == "post":
         state = read_state()
         if state.get("pending_report_date"):
             raise RuntimeError("Unresolved NG card publication; reconcile .github/ng_card_post_state.json before retrying")
         if not should_post(day, state, now):
-            print(f"::notice::NG card snapshot {day} is stale or not newer than the last post; skipping")
+            print(f"::notice::NG card snapshot {day} predates the previous Moscow weekday, "
+                  "is outside the freshness window, or was already posted; skipping")
             return
         message = caption(snapshot)
         check_bot(token)
