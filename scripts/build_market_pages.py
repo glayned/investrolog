@@ -434,6 +434,7 @@ def document(lang, title, description, path, head_links, body, robots=None, trai
         "document.querySelector('meta[name=\"theme-color\"]').setAttribute('content','#ffffff')}"
         "if(localStorage.getItem('ms-accent')==='cyan'){document.documentElement.setAttribute('data-accent','cyan')}}catch(e){}</script>",
         '<link href="/css/matrix.css?v=6" rel="stylesheet"/>',
+        '<script defer src="/js/umami-investrolog.js"></script>',
         "</head>",
         "<body>",
         '<div class="container">',
