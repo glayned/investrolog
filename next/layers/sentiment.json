@@ -8,28 +8,6 @@
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "быки 52%",
-        "en": "bulls 52%"
-      },
-      "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
-        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
-      }
-    },
-    "CL": {
-      "signal": 0,
-      "metric": {
-        "ru": "быки 58%",
-        "en": "bulls 58%"
-      },
-      "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
-        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
-      }
-    },
-    "GC": {
-      "signal": 0,
-      "metric": {
         "ru": "быки 51%",
         "en": "bulls 51%"
       },
@@ -38,11 +16,29 @@
         "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
       }
     },
+    "CL": {
+      "signal": 0,
+      "note": {
+        "ru": "Контрарного сигнала за последние сутки нет. Медведи и быки в комментариях уравновешены.",
+        "en": "No contrarian signal in the last 24 hours. Bears and bulls in the comments are balanced."
+      }
+    },
+    "GC": {
+      "signal": 0,
+      "metric": {
+        "ru": "медведи 51%",
+        "en": "bears 51%"
+      },
+      "note": {
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
+        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
+      }
+    },
     "SI": {
       "signal": 0,
       "metric": {
-        "ru": "быки 56%",
-        "en": "bulls 56%"
+        "ru": "быки 52%",
+        "en": "bulls 52%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
@@ -52,8 +48,8 @@
     "CC": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 86%",
-        "en": "bears 86%"
+        "ru": "медведи 87%",
+        "en": "bears 87%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
