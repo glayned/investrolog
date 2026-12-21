@@ -2,8 +2,10 @@
 """Offline tests for update_matrix_options.py: python3 scripts/test_update_matrix_options.py"""
 
 import datetime as dt
+import hashlib
 import json
 import sqlite3
+import ssl
 import tempfile
 import unittest
 from pathlib import Path
@@ -273,6 +275,19 @@ class Files(unittest.TestCase):
 
 
 class NgBridgeTest(unittest.TestCase):
+    def test_iss_extends_default_trust_with_verified_tls_and_no_redirects(self):
+        expected = "d26d2d0231b7c39f92cc738512ba54103519e4405d68b5bd703e9788ca8ecf31"
+        with patch.object(umo.urllib.request, "build_opener") as build_opener:
+            umo.moex_iss_opener()
+        https, redirect = build_opener.call_args.args
+        context = https._context
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
+        certs = set(context.get_ca_certs(binary_form=True))
+        self.assertTrue(set(ssl.create_default_context().get_ca_certs(binary_form=True)) <= certs)
+        self.assertIn(expected, {hashlib.sha256(cert).hexdigest() for cert in certs})
+        self.assertIsNone(redirect.redirect_request(None, None, 302, "", {}, "https://example.com/"))
+
     def test_iss_quote_labels_and_timestamp(self):
         url = "https://iss.moex.com/"
         payload = {
@@ -285,7 +300,8 @@ class NgBridgeTest(unittest.TestCase):
                 "data": [["NGZ6", 3.582, 3.6, 100, "2026-11-20", "16:20:31", "16:20:32"]],
             },
         }
-        with patch.object(umo, "MOEX_NG_URL", url), patch.object(umo.urllib.request, "urlopen") as request:
+        with patch.object(umo, "MOEX_NG_URL", url), patch.object(umo, "moex_iss_opener") as opener:
+            request = opener.return_value.open
             response = request.return_value.__enter__.return_value
             response.read.return_value = json.dumps(payload).encode()
             last = umo.fetch_moex_ng(TODAY)
