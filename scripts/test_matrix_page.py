@@ -277,6 +277,9 @@ class NgCalculatorTest(unittest.TestCase):
                 input('ngbSpread', '+4.000');
                 assert.equal(element('ngbCme').value, '');
                 assert.equal(element('ngbSaveCard').disabled, true);
+                input('ngbMoex', '5.000');
+                assert.deepEqual(prices(), ['1.000', '5.000', '+4.000']);
+                assert.equal(element('ngbSaveCard').disabled, false);
                 element('ngbReset').handlers.click();
                 nudge.click();
                 noLiveBasis();

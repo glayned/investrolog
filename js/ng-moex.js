@@ -576,8 +576,7 @@
         if (id === 'ngbMoex' || !priceInputs.includes('ngbMoex')) moexFromSnapshot = false;
         cmePx = values.ngbCme > 0 && Number.isFinite(values.ngbCme) ? values.ngbCme : NaN;
         moexPx = values.ngbMoex > 0 && Number.isFinite(values.ngbMoex) ? values.ngbMoex : NaN;
-        spread = (Number.isFinite(values.ngbCme) && !Number.isFinite(cmePx))
-            || (Number.isFinite(values.ngbMoex) && !Number.isFinite(moexPx)) ? NaN : values.ngbSpread;
+        spread = values.ngbSpread;
         renderAll(skipId);
     }
 
