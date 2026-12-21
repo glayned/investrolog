@@ -11,7 +11,7 @@ import ng_card_autopost as card
 
 
 class NgCardAutopostTest(unittest.TestCase):
-    snapshot = {"report_date": "2026-12-18", "cme": {"symbol": "NGF27"}, "moex": {"symbol": "NGZ6"}}
+    snapshot = {"report_date": "2026-12-18", "cme": {"symbol": "NGF27"}, "moex": {"symbol": "NGZ6", "price": 3.512}}
     day = dt.date(2026, 12, 18)
     fresh = dt.datetime(2026, 12, 21, 5, tzinfo=dt.timezone.utc)
 
@@ -22,8 +22,37 @@ class NgCardAutopostTest(unittest.TestCase):
         self.assertFalse(card.should_post(self.day, {"report_date": "2026-12-19"}, self.fresh))
         self.assertFalse(card.should_post(dt.date(2026, 12, 22), {}, self.fresh))
         limit = dt.datetime(2026, 12, 24, 23, 59, 59, tzinfo=dt.timezone.utc)
-        self.assertTrue(card.should_post(self.day, {}, limit))
-        self.assertFalse(card.should_post(self.day, {}, limit + dt.timedelta(milliseconds=1)))
+        self.assertTrue(card.is_fresh(self.day, limit))
+        self.assertFalse(card.is_fresh(self.day, limit + dt.timedelta(milliseconds=1)))
+        self.assertFalse(card.should_post(self.day, {}, self.fresh + dt.timedelta(days=1)))
+        self.assertTrue(card.should_post(self.day, {}, self.fresh - dt.timedelta(days=1)))
+        self.assertFalse(card.should_post(self.day, {}, dt.datetime(2026, 12, 21, 22, tzinfo=dt.timezone.utc)))
+        self.assertTrue(card.should_post(dt.date(2026, 12, 21), {}, self.fresh + dt.timedelta(days=1)))
+
+    def test_invalid_moex_snapshot_is_not_rendered_or_posted(self):
+        for moex, reason in (
+            (None, "missing or invalid"),
+            ({"symbol": "NGF7", "price": 3.5}, "incompatible"),
+            ({**self.snapshot["moex"], "cached": True}, "stale"),
+            ({**self.snapshot["moex"], "quote_date": "2026-12-17"}, "stale"),
+        ):
+            for mode in ("post", "check", "render"):
+                with self.subTest(moex=moex, mode=mode), \
+                        patch.object(card, "SNAPSHOT") as path, patch.object(card, "check_bot"), \
+                        patch.object(card, "render") as render, patch.object(card, "telegram") as telegram, \
+                        patch("sys.argv", ["ng_card_autopost.py", mode]), \
+                        patch.dict(card.os.environ, {card.TOKEN_NAME: "test-token"}):
+                    path.read_bytes.return_value = json.dumps({**self.snapshot, "moex": moex}).encode()
+                    if mode == "post":
+                        with patch("builtins.print") as notice:
+                            card.main()
+                        self.assertIn(reason, notice.call_args.args[0])
+                        self.assertTrue(notice.call_args.args[0].startswith("::notice::"))
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, reason):
+                            card.main()
+                    render.assert_not_called()
+                    telegram.assert_not_called()
 
     def test_caption_uses_report_date_and_pair(self):
         self.assertEqual(card.caption(self.snapshot), (
