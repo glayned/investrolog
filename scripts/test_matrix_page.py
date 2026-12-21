@@ -174,6 +174,8 @@ class NgCalculatorTest(unittest.TestCase):
             const source = fs.readFileSync(process.argv[1], 'utf8');
             const html = fs.readFileSync(process.argv[2], 'utf8');
             assert.match(html, /id="ngbSyncRow" hidden/);
+            const liveUrl = html.match(/id="ngbSyncRow" hidden data-live-url="([^"]+)"/)?.[1];
+            assert.equal(liveUrl, 'https://functions.yandexcloud.net/d4epcj1vas6u3e33etqj');
             const elements = {};
             const element = id => elements[id] ??= {
                 value: '', hidden: id === 'ngbSyncRow', disabled: id === 'ngbSync', handlers: {},
@@ -182,6 +184,7 @@ class NgCalculatorTest(unittest.TestCase):
             let now = Date.parse('2026-12-21T15:07:10Z');
             let calls = 0;
             let timer, pending;
+            const timers = new Map();
             const quote = (symbol, last, quote_time, age_s) => ({ symbol, last, quote_time, age_s });
             const pair = {
                 status: 'ok', spread: 0.01,
@@ -196,14 +199,23 @@ class NgCalculatorTest(unittest.TestCase):
             };
             const ctx = {
                 document: { readyState: 'complete', getElementById: element, querySelectorAll: () => [] },
-                Date: class extends Date { static now() { return now; } }, AbortSignal,
-                fetch: async url => {
+                Date: class extends Date { static now() { return now; } },
+                AbortController, AbortSignal: { timeout: undefined },
+                fetch: async (url, options) => {
                     if (url === '/next/layers/ng_bridge.json') return { ok: true, json: async () => snapshot };
-                    assert.equal(url, '/mock-ng-live');
+                    assert.equal(url, liveUrl);
                     calls++;
-                    return new Promise(resolve => { pending = body => resolve({ ok: true, json: async () => body }); });
+                    return new Promise((resolve, reject) => {
+                        options.signal.addEventListener('abort', () => reject(new Error('aborted')));
+                        pending = body => resolve({ ok: true, json: async () => body });
+                    });
                 },
-                setTimeout(fn) { timer = fn; }
+                setTimeout(fn, delay) {
+                    if (delay !== 35000) timer = fn;
+                    timers.set(fn, delay);
+                    return fn;
+                },
+                clearTimeout(id) { timers.delete(id); }
             };
             const button = () => element('ngbSync');
             const status = () => element('ngbSyncStatus').textContent;
@@ -219,8 +231,8 @@ class NgCalculatorTest(unittest.TestCase):
                 vm.runInNewContext('Array.prototype.findLast = undefined', ctx);
                 assert.equal(element('ngbSyncRow').hidden, true);
                 assert.equal(button().handlers.click, undefined);
-                const configured = source.replace("const LIVE_URL = '';", "const LIVE_URL = '/mock-ng-live';");
-                await vm.runInNewContext(configured, ctx);
+                element('ngbSyncRow').dataset = { liveUrl };
+                await vm.runInNewContext(source, ctx);
                 await new Promise(setImmediate);
                 assert.equal(element('ngbSyncRow').hidden, false);
                 assert.equal(button().disabled, false);
@@ -247,8 +259,10 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.equal(button().textContent, 'Синхронизация…');
                 assert.equal(button().disabled, true);
                 assert.deepEqual(prices(), before);
+                assert.ok([...timers.values()].includes(35000));
                 pending(pair);
                 await load;
+                assert.ok(![...timers.values()].includes(35000));
                 assert.deepEqual(prices(), ['3.492', '3.502', '+0.010']);
                 assert.equal(element('ngbMode').textContent, 'Последние сделки · 18:07:09 МСК');
                 assert.equal(element('ngbCmeLiveTime').textContent, '18:07:07 МСК · 3 с при загрузке');
@@ -291,6 +305,13 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.match(rows(), /Цена сейчас[^]*3,582/);
                 assert.equal(element('ngbMode').textContent, 'Расчёт по снимку');
                 assert.equal(element('ngbCmeLiveTime').hidden, true);
+                await tick();
+                const timedOut = button().handlers.click();
+                const [abort] = [...timers].find(([, delay]) => delay === 35000);
+                abort();
+                await timedOut;
+                assert.equal(status(), 'Котировки недоступны');
+                assert.deepEqual(prices(), before);
             })().catch(error => { console.error(error); process.exitCode = 1; });
         """
         result = subprocess.run(["node", "-e", script, str(ROOT / "js" / "ng-moex.js"),

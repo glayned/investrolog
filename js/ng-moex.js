@@ -2,7 +2,6 @@
     'use strict';
 
     const DATA_URL = '/next/layers/ng_bridge.json';
-    const LIVE_URL = '';
     const SYNC_INTERVAL_MS = 10000;
     const MAX_AGE_MS = 6 * 86400 * 1000;
     const DAY_MS = 86400 * 1000;
@@ -29,6 +28,7 @@
     };
 
     const $ = id => document.getElementById(id);
+    const LIVE_URL = $('ngbSyncRow')?.dataset?.liveUrl;
 
     let base = EMPTY;
     let isFresh = false;
@@ -470,8 +470,10 @@
         nextSync = Date.now() + SYNC_INTERVAL_MS;
         message.textContent = '';
         updateSyncButton();
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 35000);
         try {
-            const response = await fetch(LIVE_URL, { cache: 'no-store', signal: AbortSignal.timeout(35000) });
+            const response = await fetch(LIVE_URL, { cache: 'no-store', signal: controller.signal });
             if (!response.ok) throw new Error();
             const pair = await response.json();
             if (revision !== priceRevision) return;
@@ -496,6 +498,7 @@
         } catch (_) {
             if (revision === priceRevision) message.textContent = 'Котировки недоступны';
         } finally {
+            clearTimeout(timeout);
             syncing = false;
             updateSyncButton();
             if (Date.now() < nextSync) setTimeout(updateSyncButton, nextSync - Date.now());
