@@ -147,8 +147,8 @@
 
         if (Number.isFinite(c.em_1s) && Number.isFinite(cmePx)) {
             rows.push({
-                name: '+1σ',
-                tag: Number.isFinite(c.dte) ? `${c.dte} DTE` : '',
+                name: 'Верхняя граница +1σ',
+                tag: Number.isFinite(c.dte) ? `до экспирации (${c.dte} DTE)` : '',
                 cme: cmePx + c.em_1s,
                 kind: 'em'
             });
@@ -157,7 +157,7 @@
         if (Number.isFinite(c.gamma_flip)) {
             rows.push({
                 name: 'Gamma flip',
-                tag: '',
+                tag: 'баланс дилерской гаммы',
                 cme: Number(c.gamma_flip),
                 kind: 'flip'
             });
@@ -183,8 +183,8 @@
 
         if (Number.isFinite(c.em_1s) && Number.isFinite(cmePx)) {
             rows.push({
-                name: '−1σ',
-                tag: Number.isFinite(c.dte) ? `${c.dte} DTE` : '',
+                name: 'Нижняя граница −1σ',
+                tag: Number.isFinite(c.dte) ? `до экспирации (${c.dte} DTE)` : '',
                 cme: Math.max(0.05, cmePx - c.em_1s),
                 kind: 'em'
             });
@@ -240,6 +240,12 @@
         return { isNearest, distances };
     }
 
+    function priceDistance(row) {
+        const current = livePair?.moex.last ?? moexPx;
+        return current > 0 && Number.isFinite(current) && Number.isFinite(row.moex)
+            ? `${fmtSigned((row.moex - current) / current * 100, 1)}%` : '—';
+    }
+
     function renderTable() {
         const tbody = $('ngbRows');
         const summary = $('ngbNearest');
@@ -255,16 +261,15 @@
             summary.hidden = false;
         }
         tbody.innerHTML = rows.map(r => {
-            const diffPct = Number.isFinite(cmePx) && cmePx > 0 ? ((r.cme - cmePx) / cmePx) * 100 : NaN;
-            const distText = Number.isFinite(diffPct) ? `${fmtSigned(diffPct, 1)}%` : '—';
             const trClass = r.kind === 'spot' || r.kind === 'current' ? ' class="ngb-row-spot"'
                 : isNearest(r) ? ' class="ngb-row-nearest"' : '';
-            const tagHtml = r.tag ? `<span class="ngb-tag">${r.tag}</span>` : '';
+            const detail = r.kind === 'flip' || r.kind === 'em' ? ' ngb-level-detail' : '';
+            const tagHtml = r.tag ? `<span class="ngb-tag${detail}">${r.tag}</span>` : '';
             return `<tr${trClass}>
                 <td><div class="ngb-label"><span>${r.name}</span>${tagHtml}</div></td>
                 <td class="num">${fmtNum(r.cme, 3)}</td>
                 <td class="num ngb-moex-val">${fmtNum(r.moex, 3)}</td>
-                <td class="num ngb-dist">${distText}</td>
+                <td class="num ngb-dist">${priceDistance(r)}</td>
             </tr>`;
         }).join('');
     }
@@ -286,8 +291,10 @@
         $('ngbSpreadHint').textContent = Number.isFinite(spread)
             ? 'Уровни MOEX рассчитаны прибавлением спреда к уровням CME.'
             : 'Нет спреда: введите обе цены или задайте спред вручную.';
-        $('ngbThCme').textContent = isFresh ? c.symbol : 'CME';
-        $('ngbThMoex').textContent = isFresh && m.symbol ? m.symbol : 'MOEX';
+        $('ngbThCme').textContent = isFresh ? `CME (${c.symbol})` : 'CME';
+        $('ngbThMoex').textContent = isFresh && m.symbol ? `MOEX (${m.symbol})` : 'MOEX';
+        $('ngbLevelsSource').hidden = !isFresh;
+        $('ngbLevelsSource').textContent = c.price_type === 'settle' ? 'По дневному сеттлу CME' : 'Дневные уровни CME';
     }
 
     function renderConverter() {
@@ -330,8 +337,7 @@
                     ? `• ${r.name} (${r.tag.toLowerCase()}): CME ${fmtNum(r.cme, 3)} → MOEX ${fmtNum(r.moex, 3)}`
                     : `• ${r.name}: MOEX ${fmtNum(r.moex, 3)}`;
             }
-            const diffPct = Number.isFinite(cmePx) && cmePx > 0 ? ((r.cme - cmePx) / cmePx) * 100 : NaN;
-            const dist = r.kind === 'spot' ? 'база' : Number.isFinite(diffPct) ? `${fmtSigned(diffPct, 1)}%` : '—';
+            const dist = r.kind === 'spot' ? 'база' : priceDistance(r);
             return `• ${r.name}: CME ${fmtNum(r.cme, 3)} → MOEX ${fmtNum(r.moex, 3)} (${dist})`;
         });
         const mode = manual

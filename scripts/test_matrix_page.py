@@ -84,6 +84,7 @@ class NgCalculatorTest(unittest.TestCase):
                 await new Promise(setImmediate);
                 assert.match(element('ngbWarning').textContent, /NGZ6 ↔ NGF27.*роллу/);
                 assert.match(element('ngbMetaMoex').textContent, /Last.*18.12.2026.*16:20:31 МСК/);
+                assert.equal(element('ngbLevelsSource').textContent, 'По дневному сеттлу CME');
                 input('ngbConvMoex', '3,600');
                 input('ngbCme', '3.500');
                 assert.equal(element('ngbConvMoex').value, '3,600');
@@ -190,7 +191,8 @@ class NgCalculatorTest(unittest.TestCase):
             };
             const snapshot = {
                 report_date: '2026-12-18',
-                cme: { symbol: 'NGF27', settle: 3.571, put_walls: [[3.5, 500], [3.48, 400]] },
+                cme: { symbol: 'NGF27', settle: 3.571, dte: 10, em_1s: 0.472,
+                    gamma_flip: 3.774, put_walls: [[3.5, 500], [3.48, 400]] },
                 moex: { symbol: 'NGZ6', price: 3.582 }
             };
             const ctx = {
@@ -226,6 +228,11 @@ class NgCalculatorTest(unittest.TestCase):
                 const rows = () => element('ngbRows').innerHTML;
                 const distances = () => element('ngbNearest').innerHTML;
                 assert.match(rows(), /Цена сейчас<\/span><span class="ngb-tag">База расчёта/);
+                assert.equal(element('ngbLevelsSource').textContent, 'Дневные уровни CME');
+                assert.equal(element('ngbThCme').textContent, 'CME (NGF27)');
+                assert.equal(element('ngbThMoex').textContent, 'MOEX (NGZ6)');
+                assert.match(rows(), /Gamma flip[^<]*<\/span><span[^>]*>баланс дилерской гаммы/);
+                assert.match(rows(), /Верхняя граница \+1σ[^<]*<\/span><span[^>]*>до экспирации \(10 DTE\)/);
                 assert.match(rows(), /Цена сейчас[^]*3,582[^]*Put wall #1/);
                 assert.equal((rows().match(/База расчёта/g) || []).length, 1);
                 assert.match(distances(), /Выше: <strong>—/);
@@ -245,6 +252,7 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.equal(element('ngbMoexLiveTime').textContent, '18:07:09 МСК · 1 с при загрузке');
                 assert.equal(element('ngbMetaDate').textContent, '18.12.2026');
                 assert.match(element('ngbRows').innerHTML, /3,510/);
+                assert.match(rows(), /3,510<\/td>\s*<td class="num ngb-dist">\+0,2%/);
                 assert.match(rows(), /ngb-row-nearest[^]*Put wall #1[^]*Цена сейчас[^]*3,502[^]*Put wall #2/);
                 assert.match(distances(), /Выше: <strong>8 тиков · 66,76 ₽\/контр\./);
                 assert.match(distances(), /Ниже: <strong>12 тиков · 100,13 ₽\/контр\./);
