@@ -368,6 +368,53 @@ class NgCalculatorTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
+    def test_card_brand_and_wall_spacing_in_both_formats(self):
+        script = r"""
+            const assert = require('node:assert/strict');
+            const fs = require('node:fs');
+            const vm = require('node:vm');
+            const drawn = new Map();
+            const ctx = {
+                fillText(text, x, y) { drawn.set(text, y); },
+                fillRect() {},
+                measureText() { return { width: 0 }; }
+            };
+            const canvas = { getContext: () => ctx, toBlob: done => done({}) };
+            const anchor = { click() {}, remove() {} };
+            const env = {
+                document: { createElement: tag => tag === 'canvas' ? canvas : anchor,
+                    body: { appendChild() {} } },
+                window: { matchMedia: () => ({ matches: false }) },
+                URL: { createObjectURL: () => 'blob:test' },
+                setTimeout() {}
+            };
+            const card = vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8') + '; NgMoexCard', env);
+            (async () => {
+                for (const format of ['portrait', 'landscape']) {
+                    drawn.clear();
+                    await card.save(format, { priceLabel: 'MOEX · снимок', rows: [], walls: [
+                        { name: 'Call wall #1', value: '0,429 п.' },
+                        { name: 'Put wall #1', value: '0,071 п.' }
+                    ] });
+                    assert.ok(drawn.has('@InvestroLog'));
+                    assert.ok(!drawn.has('InvestroLog'));
+                    const upper = drawn.get('0,429 п.') - drawn.get('↑ Call wall #1');
+                    const lower = drawn.get('0,071 п.') - drawn.get('↓ Put wall #1');
+                    if (format === 'landscape') {
+                        const between = drawn.get('↓ Put wall #1') - drawn.get('0,429 п.');
+                        assert.ok(upper > 0 && lower > 0 && between > Math.max(upper, lower));
+                    } else {
+                        assert.ok(upper > 24);
+                        assert.ok(lower > 24);
+                    }
+                }
+            })().catch(error => { console.error(error); process.exitCode = 1; });
+        """
+        result = subprocess.run(["node", "-e", script, str(ROOT / "js" / "ng-moex-card.js")],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
 class SiteFontsTest(unittest.TestCase):
     def test_every_face_has_a_site_file_first_and_a_google_fallback(self):
         sources = re.findall(r"src: (.*);", (ROOT / "css" / "fonts.css").read_text(encoding="utf-8"))

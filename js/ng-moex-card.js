@@ -37,7 +37,7 @@ const NgMoexCard = (() => {
         const x = wide ? 43 : 54, width = w - 2 * x, right = w - x;
         rect(x, wide ? 30 : 54, width, 2, gold);
         text('#MarketMatrix', x, wide ? 55 : 88, { color: gold });
-        text('InvestroLog', right, wide ? 55 : 88, { align: 'right' });
+        text('@InvestroLog', right, wide ? 55 : 88, { align: 'right' });
         text(`NG ↔ MOEX · уровни на ${data.date}`, x, wide ? 103 : 162,
             { size: wide ? 46 : 54, family: sans, weight: 650, max: width });
         text(`${data.cme} ↔ ${data.moex} · опционы по дневному снимку`, x, wide ? 145 : 217,
@@ -60,7 +60,7 @@ const NgMoexCard = (() => {
         const tableY = wide ? marketY : marketY + marketH + 25;
         const tableW = wide ? width - marketWidth - 25 : width;
         const headH = wide ? 34 : 51;
-        const rowH = Math.min(wide ? 42 : 70, (wide ? 352 : 630) / Math.max(data.rows.length, 1));
+        const rowH = Math.min(wide ? 42 : 70, (wide ? 352 : 570) / Math.max(data.rows.length, 1));
         const tableH = headH + data.rows.length * rowH;
         const inset = wide ? 15 : 22;
         panel(x, tableY, tableW, tableH);
@@ -87,7 +87,7 @@ const NgMoexCard = (() => {
         });
 
         const wallsY = wide ? marketY + marketH + 24 : tableY + tableH + 22;
-        const wallsH = wide ? 148 : 111;
+        const wallsH = wide ? 152 : 121;
         panel(marketX, wallsY, marketWidth, wallsH);
         text('ДО БЛИЖАЙШИХ СТЕН', marketX + inset, wallsY + 23,
             { size: wide ? 14 : 18, color: gold });
@@ -95,10 +95,10 @@ const NgMoexCard = (() => {
         const sides = data.walls.length ? data.walls : [{ label: 'Нет данных', value: '—' }];
         sides.forEach((wall, i) => {
             const left = marketX + inset + (wide ? 0 : i * wallWidth);
-            const top = wallsY + 54 + (wide ? i * 49 : 0);
+            const top = wallsY + 54 + (wide ? i * 54 : 0);
             text(`${i ? '↓' : '↑'} ${wall.name || wall.label}`, left, top,
                 { size: wide ? 15 : 19, color: muted });
-            text(wall.value, left, top + 24,
+            text(wall.value, left, top + (wide ? 22 : 31),
                 { size: wide ? 18 : 25, weight: 500, color: highlight, max: wallWidth - 2 * inset });
         });
 
