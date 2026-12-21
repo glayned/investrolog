@@ -412,10 +412,11 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
     cols = {r[1] for r in db.execute("PRAGMA table_info(daily_metrics)")}
     valid_settle = "settle_price > 0" if "settle_price" in cols else "0"
     settle_expr = f"CASE WHEN {valid_settle} THEN settle_price ELSE futures_price END" if "settle_price" in cols else "futures_price"
+    max_pain_expr = "max_pain" if "max_pain" in cols else "NULL"
     rows = db.execute(
         f"SELECT date, symbol, dte, atm_iv, {settle_expr} AS settle_px, "
         f"CASE WHEN {valid_settle} THEN 'settle' ELSE 'futures_fallback' END AS price_type, "
-        "flip_strike, flip_quality "
+        f"flip_strike, flip_quality, {max_pain_expr} AS max_pain "
         "FROM daily_metrics "
         f"WHERE substr(symbol, 1, length(symbol) - 3) = 'NG' AND dte >= 1 AND {settle_expr} > 0 "
         "ORDER BY date DESC, (dte < ?) ASC, dte ASC",
@@ -438,6 +439,9 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
         if row["flip_strike"] is not None and row["flip_quality"] != "weak"
         else None
     )
+    max_pain = row["max_pain"]
+    if not (isinstance(max_pain, (int, float)) and math.isfinite(max_pain) and max_pain > 0):
+        max_pain = None
 
     lo = max(1.0, math.floor(settle * 2) / 2 - 1.0)
     hi = math.ceil((settle + 1.25) * 2) / 2
@@ -481,6 +485,7 @@ def build_ng_bridge(db, today, previous=None, moex_fetcher=fetch_moex_ng):
             "put_walls": put_walls,
             "call_walls": call_walls,
             "gamma_flip": gamma_flip,
+            "max_pain": round(max_pain, 3) if max_pain is not None else None,
             "em_1s": em_1s,
         },
         "moex": moex,

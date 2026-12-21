@@ -234,6 +234,8 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.match(rows(), /Gamma flip<\/span><\/div>/);
                 assert.match(rows(), /\+1σ<\/span><span class="ngb-tag">10 DTE<\/span><\/div>/);
                 assert.match(rows(), /−1σ<\/span><span class="ngb-tag">10 DTE<\/span><\/div>/);
+                assert.doesNotMatch(rows(), /Max Pain/);
+                snapshot.cme.max_pain = 3.55;
                 assert.match(rows(), /Цена сейчас[^]*3,582[^]*Put wall #1/);
                 assert.equal((rows().match(/База расчёта/g) || []).length, 1);
                 assert.match(distances(), /Выше: <strong>—/);
@@ -254,6 +256,9 @@ class NgCalculatorTest(unittest.TestCase):
                 assert.equal(element('ngbMetaDate').textContent, '18.12.2026');
                 assert.match(element('ngbRows').innerHTML, /3,510/);
                 assert.match(rows(), /3,510<\/td>\s*<td class="num ngb-dist">\+0,2%/);
+                assert.match(rows(), /ngb-row-max-pain[^]*Max Pain<\/span><\/div>[^]*?3,550<\/td>\s*<td class="num ngb-moex-val">3,560<\/td>/);
+                assert.ok(rows().indexOf('Gamma flip') < rows().indexOf('Max Pain'));
+                assert.ok(rows().indexOf('Max Pain') < rows().indexOf('Put wall #1'));
                 assert.match(rows(), /ngb-row-nearest[^]*Put wall #1[^]*Цена сейчас[^]*3,502[^]*Put wall #2/);
                 assert.match(distances(), /Выше: <strong>8 тиков · 66,76 ₽\/контр\./);
                 assert.match(distances(), /Ниже: <strong>12 тиков · 100,13 ₽\/контр\./);

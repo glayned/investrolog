@@ -310,6 +310,10 @@
     font-weight: 500;
 }
 
+.ngb-row-max-pain td:first-child {
+    color: var(--text-secondary);
+}
+
 .ngb-row-nearest td:first-child {
     box-shadow: inset 2px 0 var(--signal-accent);
     color: var(--signal-accent);
