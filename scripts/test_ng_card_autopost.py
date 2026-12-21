@@ -1,7 +1,9 @@
 import datetime as dt
+import io
 import json
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest.mock import call, patch
 
@@ -55,6 +57,38 @@ class NgCardAutopostTest(unittest.TestCase):
         with patch("sys.argv", ["ng_card_autopost.py", "check"]), patch.dict(card.os.environ, {}, clear=True):
             with self.assertRaisesRegex(RuntimeError, "NG_CARD_BOT_TOKEN"):
                 card.main()
+
+    def test_rejected_send_restores_state_but_ambiguous_send_stays_pending(self):
+        state = {"report_date": "2026-12-17", "message_id": 12}
+        cases = (
+            ("HTTP 403", urllib.error.HTTPError("", 403, "", {}, None), None, True),
+            ("ok false", None, b'{"ok": false}', True),
+            ("HTTP 503", urllib.error.HTTPError("", 503, "", {}, None), None, False),
+            ("timeout", TimeoutError(), None, False),
+            ("invalid response", None, b'{}', False),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = Path(directory) / "ng_bridge.json"
+            snapshot.write_text(json.dumps(self.snapshot), encoding="utf-8")
+            photo = Path(directory) / "card.png"
+            photo.write_bytes(b"png")
+            for name, error, body, rejected in cases:
+                with self.subTest(name=name), patch.object(card, "SNAPSHOT", snapshot), \
+                        patch.object(card, "should_post", return_value=True), patch.object(card, "check_bot"), \
+                        patch.object(card, "render"), patch.object(card, "read_state", return_value=state), \
+                        patch.object(card, "save_state") as save, patch.object(card.subprocess, "run"), \
+                        patch.object(card.subprocess, "check_output", return_value=""), \
+                        patch("sys.argv", ["ng_card_autopost.py", "post", "--output", str(photo)]), \
+                        patch.dict(card.os.environ, {card.TOKEN_NAME: "test-token"}), \
+                        patch.object(card.urllib.request, "urlopen", side_effect=error,
+                                     return_value=io.BytesIO(body or b"")):
+                    with self.assertRaises(RuntimeError) as raised:
+                        card.main()
+                    self.assertEqual(isinstance(raised.exception, card.TelegramRejected), rejected)
+                    writes = [call({**state, "pending_report_date": self.day.isoformat()})]
+                    if rejected:
+                        writes.append(call(state))
+                    self.assertEqual(save.call_args_list, writes)
 
 
 if __name__ == "__main__":

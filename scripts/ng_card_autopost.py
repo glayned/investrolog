@@ -97,6 +97,10 @@ def render(snapshot, output):
     print(f"Rendered {output}: 1080 × 1350, snapshot {snapshot_date(snapshot)}")
 
 
+class TelegramRejected(RuntimeError):
+    pass
+
+
 def telegram(token, method, fields=None, photo=None):
     headers = {"Content-Type": "application/json"}
     body = json.dumps(fields or {}).encode()
@@ -119,11 +123,14 @@ def telegram(token, method, fields=None, photo=None):
         with urllib.request.urlopen(request, timeout=30) as response:
             result = json.load(response)
     except urllib.error.HTTPError as error:
-        raise RuntimeError(f"Telegram {method} returned HTTP {error.code}") from None
+        failure = TelegramRejected if 400 <= error.code < 500 else RuntimeError
+        raise failure(f"Telegram {method} returned HTTP {error.code}") from None
     except (OSError, ValueError):
         raise RuntimeError(f"Telegram {method} failed or returned an invalid response") from None
-    if not result.get("ok"):
-        raise RuntimeError(f"Telegram {method} did not succeed")
+    if isinstance(result, dict) and result.get("ok") is False:
+        raise TelegramRejected(f"Telegram {method} did not succeed")
+    if not isinstance(result, dict) or result.get("ok") is not True or "result" not in result:
+        raise RuntimeError(f"Telegram {method} returned an invalid response")
     return result["result"]
 
 
@@ -197,7 +204,11 @@ def main():
             print("::notice::NG card became stale during rendering; skipping")
             return
         save_state({**state, "pending_report_date": day.isoformat()})
-        posted = telegram(token, "sendPhoto", {"chat_id": CHANNEL, "caption": message}, args.output)
+        try:
+            posted = telegram(token, "sendPhoto", {"chat_id": CHANNEL, "caption": message}, args.output)
+        except TelegramRejected:
+            save_state(state)
+            raise
         message_id = posted["message_id"]
         print(f"Telegram confirmed message {message_id} for {day}")
         save_state({"report_date": day.isoformat(), "message_id": message_id})
