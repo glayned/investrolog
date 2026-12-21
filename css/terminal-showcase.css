@@ -171,6 +171,16 @@
     color: var(--text-secondary);
 }
 
+.tm .tm-mail .subscribe-row {
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.tm .tm-mail .subscribe-row .btn {
+    flex: none;
+    margin: 0;
+}
+
 /* Video frame (9:16 vertical demo) */
 .tms-media {
     display: flex;

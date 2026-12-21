@@ -441,7 +441,6 @@
 
 .ngb-cta {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 16px 24px;
@@ -449,6 +448,11 @@
     background: var(--card-bg);
     padding: 20px;
     margin-top: 24px;
+}
+
+.ngb-cta-copy {
+    flex: 1;
+    min-width: 0;
 }
 
 .ngb-cta-copy h2 {
@@ -465,7 +469,7 @@
 
 .ngb-cta-actions {
     display: flex;
-    flex-wrap: wrap;
+    flex: none;
     gap: 10px;
 }
 
@@ -494,6 +498,13 @@
 }
 
 @media (max-width: 680px) {
+    .ngb-cta {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .ngb-cta-actions {
+        flex-wrap: wrap;
+    }
     .ngb-conv-head,
     .ngb-conv {
         grid-template-columns: minmax(0, 1fr);
