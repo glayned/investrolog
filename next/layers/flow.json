@@ -23,26 +23,26 @@
     },
     "GC": {
       "signal": -1,
-      "metric": "×11.4",
+      "metric": "×6.4",
       "note": {
-        "ru": "Всплесков объёма за сутки: 4, перевес на стороне продажи; крупнейший — ×11.4 к среднему объёму.",
-        "en": "Volume spikes over the last day: 4, the balance favours sellers; the largest was ×11.4 the average volume."
+        "ru": "Всплесков объёма за сутки: 2, перевес на стороне продажи; крупнейший — ×6.4 к среднему объёму.",
+        "en": "Volume spikes over the last day: 2, the balance favours sellers; the largest was ×6.4 the average volume."
       }
     },
     "SI": {
       "signal": -1,
       "metric": "×24.8",
       "note": {
-        "ru": "Всплесков объёма за сутки: 31, перевес на стороне продажи; крупнейший — ×24.8 к среднему объёму.",
-        "en": "Volume spikes over the last day: 31, the balance favours sellers; the largest was ×24.8 the average volume."
+        "ru": "Всплесков объёма за сутки: 32, перевес на стороне продажи; крупнейший — ×24.8 к среднему объёму.",
+        "en": "Volume spikes over the last day: 32, the balance favours sellers; the largest was ×24.8 the average volume."
       }
     },
     "CC": {
-      "signal": 1,
+      "signal": 0,
       "metric": "×5.8",
       "note": {
-        "ru": "Всплесков объёма за сутки: 4, перевес на стороне покупки; крупнейший — ×5.8 к среднему объёму.",
-        "en": "Volume spikes over the last day: 4, the balance favours buyers; the largest was ×5.8 the average volume."
+        "ru": "Всплесков объёма за сутки: 5, перевеса одной стороны нет; крупнейший — ×5.8 к среднему объёму.",
+        "en": "Volume spikes over the last day: 5, neither side dominates; the largest was ×5.8 the average volume."
       }
     },
     "KC": {
