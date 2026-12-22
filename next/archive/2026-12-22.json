@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-22",
-  "captured_at": "2026-12-22T10:25:35Z",
+  "captured_at": "2026-12-22T11:05:41Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -57,8 +57,8 @@
           }
         },
         "flow": {
-          "signal": 0,
-          "metric": "×5.6"
+          "signal": 1,
+          "metric": "×11.2"
         },
         "levels": {
           "signal": 0,
@@ -77,9 +77,9 @@
         }
       },
       "consensus": {
-        "bull": 2,
+        "bull": 3,
         "bear": 0,
-        "lead": 2,
+        "lead": 3,
         "total": 5,
         "dir": "bull",
         "aligned": false
@@ -107,7 +107,7 @@
           "metric": "×5.7"
         },
         "levels": {
-          "signal": 0,
+          "signal": 1,
           "metric": "> VWAP"
         },
         "moex": {
@@ -123,11 +123,11 @@
         }
       },
       "consensus": {
-        "bull": 1,
+        "bull": 2,
         "bear": 2,
         "lead": 2,
         "total": 5,
-        "dir": "bear",
+        "dir": "flat",
         "aligned": false
       }
     },
