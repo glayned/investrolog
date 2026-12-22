@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-22",
-  "captured_at": "2026-12-22T06:25:40Z",
+  "captured_at": "2026-12-22T07:05:38Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -61,7 +61,7 @@
           "metric": "×5.6"
         },
         "levels": {
-          "signal": -1,
+          "signal": 0,
           "metric": "< VWAP"
         },
         "moex": {
@@ -78,7 +78,7 @@
       },
       "consensus": {
         "bull": 2,
-        "bear": 1,
+        "bear": 0,
         "lead": 2,
         "total": 5,
         "dir": "bull",
