@@ -2,12 +2,12 @@
   "schema": 1,
   "layer": "cot",
   "source": "CFTC",
-  "report_date": "2026-12-16",
-  "valid_until": "2027-01-06",
+  "report_date": "2026-12-21",
+  "valid_until": "2027-01-11",
   "cells": {
     "NG": {
       "signal": 1,
-      "metric": "p1",
+      "metric": "p3",
       "note": {
         "ru": "Нетто-позиция управляющих у нижней границы пятилетнего диапазона: шорты перегружены, это аргумент в пользу отскока.",
         "en": "Managed money net position is near the bottom of its five-year range: shorts are crowded, which argues for a rebound."
@@ -15,7 +15,7 @@
     },
     "CL": {
       "signal": 1,
-      "metric": "p4",
+      "metric": "p5",
       "note": {
         "ru": "Нетто-позиция управляющих у нижней границы пятилетнего диапазона: шорты перегружены, это аргумент в пользу отскока.",
         "en": "Managed money net position is near the bottom of its five-year range: shorts are crowded, which argues for a rebound."
@@ -23,7 +23,7 @@
     },
     "GC": {
       "signal": 0,
-      "metric": "p51",
+      "metric": "p49",
       "note": {
         "ru": "Нетто-позиция управляющих внутри пятилетнего диапазона, перекоса нет.",
         "en": "Managed money net position is inside its five-year range, no skew."
@@ -31,23 +31,23 @@
     },
     "SI": {
       "signal": 1,
-      "metric": "p10",
+      "metric": "p11",
       "note": {
         "ru": "Нетто-позиция управляющих у нижней границы пятилетнего диапазона: шорты перегружены, это аргумент в пользу отскока.",
         "en": "Managed money net position is near the bottom of its five-year range: shorts are crowded, which argues for a rebound."
       }
     },
     "CC": {
-      "signal": 1,
-      "metric": "p9",
+      "signal": 0,
+      "metric": "p21",
       "note": {
-        "ru": "Нетто-позиция управляющих у нижней границы пятилетнего диапазона: шорты перегружены, это аргумент в пользу отскока.",
-        "en": "Managed money net position is near the bottom of its five-year range: shorts are crowded, which argues for a rebound."
+        "ru": "Нетто-позиция управляющих внутри пятилетнего диапазона, перекоса нет.",
+        "en": "Managed money net position is inside its five-year range, no skew."
       }
     },
     "KC": {
       "signal": 1,
-      "metric": "p13",
+      "metric": "p15",
       "note": {
         "ru": "Нетто-позиция управляющих у нижней границы пятилетнего диапазона: шорты перегружены, это аргумент в пользу отскока.",
         "en": "Managed money net position is near the bottom of its five-year range: shorts are crowded, which argues for a rebound."

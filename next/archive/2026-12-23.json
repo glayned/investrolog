@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "date": "2026-12-23",
-  "captured_at": "2026-12-23T20:25:39Z",
+  "captured_at": "2026-12-23T21:05:39Z",
   "layers": {
     "cot": {
       "votes": true,
-      "report_date": "2026-12-16"
+      "report_date": "2026-12-21"
     },
     "options": {
       "votes": true,
@@ -43,7 +43,7 @@
       "cells": {
         "cot": {
           "signal": 1,
-          "metric": "p1"
+          "metric": "p3"
         },
         "options": {
           "signal": 1,
@@ -89,7 +89,7 @@
       "cells": {
         "cot": {
           "signal": 1,
-          "metric": "p4"
+          "metric": "p5"
         },
         "options": {
           "signal": 0,
@@ -108,7 +108,10 @@
         },
         "levels": {
           "signal": 0,
-          "metric": "< VWAP"
+          "metric": {
+            "ru": "у VWAP",
+            "en": "at VWAP"
+          }
         },
         "moex": {
           "level": 1,
@@ -135,7 +138,7 @@
       "cells": {
         "cot": {
           "signal": 0,
-          "metric": "p51"
+          "metric": "p49"
         },
         "options": {
           "signal": 0,
@@ -181,7 +184,7 @@
       "cells": {
         "cot": {
           "signal": 1,
-          "metric": "p10"
+          "metric": "p11"
         },
         "options": {
           "signal": 0,
@@ -226,8 +229,8 @@
     "CC": {
       "cells": {
         "cot": {
-          "signal": 1,
-          "metric": "p9"
+          "signal": 0,
+          "metric": "p21"
         },
         "options": {
           "signal": 0,
@@ -261,9 +264,9 @@
         }
       },
       "consensus": {
-        "bull": 3,
+        "bull": 2,
         "bear": 0,
-        "lead": 3,
+        "lead": 2,
         "total": 5,
         "dir": "bull",
         "aligned": false
@@ -273,7 +276,7 @@
       "cells": {
         "cot": {
           "signal": 1,
-          "metric": "p13"
+          "metric": "p15"
         },
         "options": {
           "signal": 0,
