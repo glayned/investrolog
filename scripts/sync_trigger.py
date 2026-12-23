@@ -33,8 +33,8 @@ LOOKBACK = dt.timedelta(minutes=TICK_MINUTES + 2)
 SYNC_WORKFLOW = "sync-layers.yml"
 OPTIONS_WORKFLOW = "update-options.yml"
 # The options database is refreshed around 04:00 UTC; the second run covers a late refresh.
-OPTIONS_HOURS = (6, 8)
-OPTIONS_MINUTE = 5
+OPTIONS_HOURS = (4, 8)
+OPTIONS_MINUTE = 45
 TIMEOUT_SEC = 10
 
 
