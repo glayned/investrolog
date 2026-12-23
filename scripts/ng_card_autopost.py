@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = ROOT / "next/layers/ng_bridge.json"
 STATE = ROOT / ".github/ng_card_post_state.json"
 CHANNEL = "@investrolog"
-LINK = "https://investrolog.pro/ng-moex/?utm_source=telegram&utm_medium=channel&utm_campaign=ng_card"
+LINK = "https://investrolog.pro/ng-moex"
 TOKEN_NAME = "NG_CARD_BOT_TOKEN"
 
 
@@ -77,7 +77,7 @@ def caption(snapshot):
     cme, moex = (snapshot[leg]["symbol"] for leg in ("cme", "moex"))
     if not re.fullmatch(r"NG[FGHJKMNQUVXZ][0-9]{2}", cme) or not re.fullmatch(r"NG[FGHJKMNQUVXZ][0-9]", moex):
         raise ValueError("Invalid NG card symbols")
-    return f"NG ↔ MOEX · уровни на {day:%d.%m.%Y}\n{cme} ↔ {moex}\nКалькулятор: {LINK}"
+    return f""CME ↔ MOEX · {cme} ↔ {moex}\n{LINK}"
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
