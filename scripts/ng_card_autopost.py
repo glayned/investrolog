@@ -77,7 +77,7 @@ def caption(snapshot):
     cme, moex = (snapshot[leg]["symbol"] for leg in ("cme", "moex"))
     if not re.fullmatch(r"NG[FGHJKMNQUVXZ][0-9]{2}", cme) or not re.fullmatch(r"NG[FGHJKMNQUVXZ][0-9]", moex):
         raise ValueError("Invalid NG card symbols")
-    return f""CME ↔ MOEX · {cme} ↔ {moex}\n{LINK}"
+    return f"CME ↔ MOEX · {cme} ↔ {moex}\n{LINK}"
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
