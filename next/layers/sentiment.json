@@ -8,30 +8,30 @@
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 51%",
-        "en": "bears 51%"
+        "ru": "быки 52%",
+        "en": "bulls 52%"
+      },
+      "note": {
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
+        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
+      }
+    },
+    "CL": {
+      "signal": 0,
+      "metric": {
+        "ru": "медведи 59%",
+        "en": "bears 59%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
         "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
       }
     },
-    "CL": {
-      "signal": 1,
-      "metric": {
-        "ru": "медведи 59%",
-        "en": "bears 59%"
-      },
-      "note": {
-        "ru": "Сигнал в пользу роста подан, когда толпа была в медвежьей крайности; действует сутки. Метрика в клетке — перекос толпы за окно 6 часов с задержкой публикации.",
-        "en": "The signal in favour of a rally fired when the crowd was at a bearish extreme; valid for 24 hours. The cell metric is the crowd skew over a 6-hour window, published with a delay."
-      }
-    },
     "GC": {
       "signal": 1,
       "metric": {
-        "ru": "быки 53%",
-        "en": "bulls 53%"
+        "ru": "быки 51%",
+        "en": "bulls 51%"
       },
       "note": {
         "ru": "Сигнал в пользу роста подан, когда толпа была в медвежьей крайности; действует сутки. Метрика в клетке — перекос толпы за окно 6 часов с задержкой публикации.",
@@ -41,8 +41,8 @@
     "SI": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 86%",
-        "en": "bears 86%"
+        "ru": "медведи 79%",
+        "en": "bears 79%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
@@ -52,8 +52,8 @@
     "CC": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 67%",
-        "en": "bears 67%"
+        "ru": "медведи 64%",
+        "en": "bears 64%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
