@@ -8,8 +8,8 @@
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "быки 52%",
-        "en": "bulls 52%"
+        "ru": "быки 59%",
+        "en": "bulls 59%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
@@ -19,8 +19,8 @@
     "CL": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 59%",
-        "en": "bears 59%"
+        "ru": "медведи 58%",
+        "en": "bears 58%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
@@ -28,25 +28,17 @@
       }
     },
     "GC": {
-      "signal": 1,
-      "metric": {
-        "ru": "быки 51%",
-        "en": "bulls 51%"
-      },
+      "signal": 0,
       "note": {
-        "ru": "Сигнал в пользу роста подан, когда толпа была в медвежьей крайности; действует сутки. Метрика в клетке — перекос толпы за окно 6 часов с задержкой публикации.",
-        "en": "The signal in favour of a rally fired when the crowd was at a bearish extreme; valid for 24 hours. The cell metric is the crowd skew over a 6-hour window, published with a delay."
+        "ru": "Контрарного сигнала за последние сутки нет. Медведи и быки в комментариях уравновешены.",
+        "en": "No contrarian signal in the last 24 hours. Bears and bulls in the comments are balanced."
       }
     },
     "SI": {
       "signal": 0,
-      "metric": {
-        "ru": "медведи 79%",
-        "en": "bears 79%"
-      },
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
-        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
+        "ru": "Контрарного сигнала за последние сутки нет. Медведи и быки в комментариях уравновешены.",
+        "en": "No contrarian signal in the last 24 hours. Bears and bulls in the comments are balanced."
       }
     },
     "CC": {
