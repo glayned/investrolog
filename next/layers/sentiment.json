@@ -8,8 +8,8 @@
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "быки 52%",
-        "en": "bulls 52%"
+        "ru": "быки 55%",
+        "en": "bulls 55%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
@@ -18,9 +18,13 @@
     },
     "CL": {
       "signal": 1,
+      "metric": {
+        "ru": "быки 55%",
+        "en": "bulls 55%"
+      },
       "note": {
-        "ru": "Сигнал в пользу роста подан, когда толпа была в медвежьей крайности; действует сутки.",
-        "en": "The signal in favour of a rally fired when the crowd was at a bearish extreme; valid for 24 hours."
+        "ru": "Сигнал в пользу роста подан, когда толпа была в медвежьей крайности; действует сутки. Метрика в клетке — перекос толпы за окно 6 часов с задержкой публикации.",
+        "en": "The signal in favour of a rally fired when the crowd was at a bearish extreme; valid for 24 hours. The cell metric is the crowd skew over a 6-hour window, published with a delay."
       }
     },
     "GC": {
@@ -37,8 +41,8 @@
     "SI": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 77%",
-        "en": "bears 77%"
+        "ru": "медведи 69%",
+        "en": "bears 69%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
