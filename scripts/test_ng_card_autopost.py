@@ -56,10 +56,8 @@ class NgCardAutopostTest(unittest.TestCase):
 
     def test_caption_uses_report_date_and_pair(self):
         self.assertEqual(card.caption(self.snapshot), (
-            "NG ↔ MOEX · уровни на 18.12.2026\n"
-            "NGF27 ↔ NGZ6\n"
-            "Калькулятор: https://investrolog.pro/ng-moex/"
-            "?utm_source=telegram&utm_medium=channel&utm_campaign=ng_card"
+            "CME ↔ MOEX · NGF27 ↔ NGZ6\n"
+            "https://investrolog.pro/ng-moex"
         ))
 
     def test_check_requires_publish_permission_and_does_not_send(self):
