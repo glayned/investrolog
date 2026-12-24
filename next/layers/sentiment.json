@@ -8,33 +8,41 @@
     "NG": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 56%",
-        "en": "bears 56%"
+        "ru": "быки 55%",
+        "en": "bulls 55%"
       },
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
-        "en": "No contrarian signal in the last 24 hours. Bears dominate the comments."
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
+        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
       }
     },
     "CL": {
       "signal": 0,
+      "metric": {
+        "ru": "быки 56%",
+        "en": "bulls 56%"
+      },
       "note": {
-        "ru": "Контрарного сигнала за последние сутки нет. Медведи и быки в комментариях уравновешены.",
-        "en": "No contrarian signal in the last 24 hours. Bears and bulls in the comments are balanced."
+        "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают быки.",
+        "en": "No contrarian signal in the last 24 hours. Bulls dominate the comments."
       }
     },
     "GC": {
       "signal": 1,
+      "metric": {
+        "ru": "быки 53%",
+        "en": "bulls 53%"
+      },
       "note": {
-        "ru": "Сигнал в пользу роста подан, когда толпа была в медвежьей крайности; действует сутки.",
-        "en": "The signal in favour of a rally fired when the crowd was at a bearish extreme; valid for 24 hours."
+        "ru": "Сигнал в пользу роста подан, когда толпа была в медвежьей крайности; действует сутки. Метрика в клетке — перекос толпы за окно 6 часов с задержкой публикации.",
+        "en": "The signal in favour of a rally fired when the crowd was at a bearish extreme; valid for 24 hours. The cell metric is the crowd skew over a 6-hour window, published with a delay."
       }
     },
     "SI": {
       "signal": 0,
       "metric": {
-        "ru": "медведи 67%",
-        "en": "bears 67%"
+        "ru": "медведи 68%",
+        "en": "bears 68%"
       },
       "note": {
         "ru": "Контрарного сигнала за последние сутки нет. Среди комментариев преобладают медведи.",
