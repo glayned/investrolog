@@ -2,15 +2,15 @@
   "schema": 1,
   "layer": "levels",
   "source": "Market Desk",
-  "report_date": "2026-12-23",
-  "valid_until": "2026-12-26",
+  "report_date": "2026-12-24",
+  "valid_until": "2026-12-27",
   "cells": {
     "NG": {
-      "signal": 0,
+      "signal": -1,
       "metric": "< VWAP",
       "note": {
-        "ru": "Направленного внутридневного режима нет: рынок в диапазоне или сигналы расходятся.",
-        "en": "No directional intraday regime: the market is ranging or the signals disagree."
+        "ru": "Цена ниже VWAP, скользящие выстроены вниз: внутридневной режим медвежий.",
+        "en": "Price is below VWAP and the moving averages are stacked down: the intraday regime is bearish."
       }
     },
     "CL": {
