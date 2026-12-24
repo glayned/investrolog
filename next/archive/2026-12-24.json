@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-24",
-  "captured_at": "2026-12-24T20:25:37Z",
+  "captured_at": "2026-12-24T21:05:36Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -238,7 +238,10 @@
         },
         "levels": {
           "signal": 0,
-          "metric": "> VWAP"
+          "metric": {
+            "ru": "у VWAP",
+            "en": "at VWAP"
+          }
         },
         "moex": {
           "level": 1,
