@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-25",
-  "captured_at": "2026-12-25T21:25:48Z",
+  "captured_at": "2026-12-25T21:45:37Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -33,7 +33,7 @@
     }
   },
   "regime": {
-    "report_date": "2026-12-24",
+    "report_date": "2026-12-25",
     "regime": "calm",
     "curve": "contango",
     "vix_percentile": 21
