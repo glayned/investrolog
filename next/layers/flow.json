@@ -18,10 +18,13 @@
     },
     "CL": {
       "signal": 0,
-      "metric": "×9.8",
+      "metric": {
+        "ru": "тихо",
+        "en": "quiet"
+      },
       "note": {
-        "ru": "Всплесков объёма за сутки: 1, перевеса одной стороны нет; крупнейший — ×9.8 к среднему объёму. Данные по Brent.",
-        "en": "Volume spikes over the last day: 1, neither side dominates; the largest was ×9.8 the average volume. Based on Brent."
+        "ru": "За сутки всплесков объёма не было. Данные по Brent.",
+        "en": "No volume spikes over the last day. Based on Brent."
       }
     },
     "GC": {
