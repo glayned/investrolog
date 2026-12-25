@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-25",
-  "captured_at": "2026-12-25T03:25:50Z",
+  "captured_at": "2026-12-25T04:05:38Z",
   "layers": {
     "cot": {
       "votes": true,
@@ -152,7 +152,7 @@
           }
         },
         "flow": {
-          "signal": -1,
+          "signal": 0,
           "metric": "×4.8"
         },
         "levels": {
@@ -173,10 +173,10 @@
       },
       "consensus": {
         "bull": 0,
-        "bear": 1,
-        "lead": 1,
+        "bear": 0,
+        "lead": 0,
         "total": 5,
-        "dir": "bear",
+        "dir": "flat",
         "aligned": false
       }
     },
@@ -208,8 +208,8 @@
         "moex": {
           "level": 2,
           "metric": {
-            "ru": "ЮЛ p5",
-            "en": "INST p5"
+            "ru": "ЮЛ p8",
+            "en": "INST p8"
           }
         },
         "vol": {
