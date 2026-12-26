@@ -348,7 +348,7 @@
         } else if (event.target.closest('[data-period]')) {
             setPeriod(event.target.closest('[data-period]').getAttribute('data-period'));
         } else if (event.target.closest('[data-theme-toggle]')) {
-            toggleTheme();
+            toggleTheme(event.target.closest('[data-theme-toggle]'));
         } else if (event.target.closest('[data-video-toggle]')) {
             toggleVideo();
         }
@@ -584,19 +584,65 @@
         });
     }
 
-    function toggleTheme() {
-        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (dark) {
-            document.documentElement.removeAttribute('data-theme');
-            if (meta) meta.setAttribute('content', '#f2f0eb');
-            try { localStorage.setItem('ms-theme', 'light'); } catch (e) {}
-        } else {
-            document.documentElement.setAttribute('data-theme', 'dark');
-            if (meta) meta.setAttribute('content', '#080808');
-            try { localStorage.setItem('ms-theme', 'dark'); } catch (e) {}
+    function runThemeWave(trigger, apply) {
+        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (typeof document.startViewTransition !== 'function' || reduceMotion) {
+            apply();
+            return;
         }
-        applyAccent();
+        var root = document.documentElement;
+        var rect = trigger && trigger.getBoundingClientRect();
+        var x = rect ? rect.left + rect.width / 2 : window.innerWidth;
+        var y = rect ? rect.top + rect.height / 2 : 0;
+        var radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+        var applied = false;
+        var applyOnce = function () {
+            applied = true;
+            apply();
+        };
+        root.classList.add('is-theme-wave');
+        var transition;
+        try {
+            transition = document.startViewTransition(applyOnce);
+        } catch (error) {
+            root.classList.remove('is-theme-wave');
+            if (!applied) applyOnce();
+            return;
+        }
+        var skip = function () {
+            try {
+                if (typeof transition.skipTransition === 'function') transition.skipTransition();
+            } catch (error) {}
+        };
+        transition.ready.then(function () {
+            return root.animate({
+                clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)']
+            }, {
+                duration: 650,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                pseudoElement: '::view-transition-new(root)'
+            });
+        }).catch(skip);
+        transition.finished
+            .finally(function () { root.classList.remove('is-theme-wave'); })
+            .catch(skip);
+    }
+
+    function toggleTheme(trigger) {
+        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        runThemeWave(trigger || root.querySelector('[data-theme-toggle]'), function () {
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (dark) {
+                document.documentElement.removeAttribute('data-theme');
+                if (meta) meta.setAttribute('content', '#f2f0eb');
+                try { localStorage.setItem('ms-theme', 'light'); } catch (e) {}
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                if (meta) meta.setAttribute('content', '#080808');
+                try { localStorage.setItem('ms-theme', 'dark'); } catch (e) {}
+            }
+            applyAccent();
+        });
     }
 
     function applyAccent() {

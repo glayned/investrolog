@@ -1,8 +1,37 @@
+@property --signal-accent {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #0f766e;
+}
+
+@property --session-halo {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: rgba(15, 118, 110, 0.055);
+}
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+        }
+
+        h1, h2, h3 { text-wrap: balance; }
+        p, li { text-wrap: pretty; }
+        a, button, input, select, textarea, label, summary, [role="button"] {
+            touch-action: manipulation;
+        }
+
+        ::view-transition-old(root), ::view-transition-new(root) {
+            animation: none;
+            mix-blend-mode: normal;
+        }
+
+        html.is-theme-wave,
+        html.is-theme-wave *,
+        html.is-theme-wave *::before,
+        html.is-theme-wave *::after {
+            transition: none !important;
         }
 
         :root {
@@ -22,6 +51,7 @@
             --font-sans: 'Geologica', -apple-system, BlinkMacSystemFont, sans-serif;
             --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
             --font-display: 'Syne', sans-serif;
+            transition: --signal-accent 0.5s ease, --session-halo 0.5s ease;
         }
 
         [data-accent="amber"] {
@@ -536,6 +566,14 @@
             flex-wrap: wrap;
         }
 
+        @keyframes ui-nudge {
+            0%, 100% { transform: translateY(0) scale(1); }
+            35% { transform: translateY(-3px) scale(1.012); }
+            70% { transform: translateY(1px) scale(0.997); }
+        }
+
+        .is-nudge { animation: ui-nudge 0.46s cubic-bezier(0.34, 1.38, 0.48, 1); }
+
         .btn {
             padding: 12px 28px;
             border: 1px solid var(--border);
@@ -545,7 +583,7 @@
             font-size: 14px;
             font-weight: 500;
             cursor: pointer;
-            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.25s ease, background 0.22s ease, color 0.22s ease;
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.25s ease, background 0.22s ease, color 0.22s ease, translate 0.35s cubic-bezier(0.22, 1, 0.36, 1);
             text-decoration: none;
             display: inline-block;
             position: relative;
@@ -555,6 +593,8 @@
             letter-spacing: 0.25px;
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
         }
+
+        .btn-magnetic { translate: var(--pull-x, 0px) var(--pull-y, 0px); }
 
         .btn::before {
             content: '';
@@ -593,6 +633,7 @@
         @media (prefers-reduced-motion: reduce) {
             .btn, .btn::before { transition: none; }
             .btn:hover, .btn:active { transform: none; }
+            .btn-magnetic { translate: none; }
             .ms-dial-trigger.is-pulsing::after { animation: none; }
         }
 
@@ -1255,6 +1296,8 @@
 
         /* ── REDUCED MOTION ── */
         @media (prefers-reduced-motion: reduce) {
+            :root { transition: none; }
+            .is-nudge { animation: none; }
             *, *::before, *::after {
                 animation-duration: 0.01ms !important;
                 animation-iteration-count: 1 !important;

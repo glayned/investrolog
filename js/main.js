@@ -121,6 +121,7 @@ const CURSOR_RADIUS = 180;
 const CURSOR_RADIUS_SQ = CURSOR_RADIUS * CURSOR_RADIUS;
 const GLOW_RADIUS = 230;
 let signalAccentRgb = null;
+let accentTransitioning = false;
 const LOCAL_LINK_DIST = 145;
 const LOCAL_LINK_DIST_SQ = LOCAL_LINK_DIST * LOCAL_LINK_DIST;
 const MAX_LOCAL_STARS = 7;
@@ -131,15 +132,35 @@ const COMET_DELAY_MOBILE_MAX = 30000;
 const COMET_INITIAL_DELAY = 8000;
 
 function getSignalAccentRgb() {
-    if (!signalAccentRgb) {
-        const match = getComputedStyle(document.documentElement)
-            .getPropertyValue('--signal-accent').trim().match(/^#([0-9a-f]{6})$/i);
-        signalAccentRgb = match
-            ? [0, 2, 4].map(index => parseInt(match[1].slice(index, index + 2), 16)).join(',')
+    if (signalAccentRgb && !accentTransitioning) return signalAccentRgb;
+    const color = getComputedStyle(document.documentElement)
+        .getPropertyValue('--signal-accent').trim();
+    const hex = color.match(/^#([0-9a-f]{6})$/i);
+    const rgb = color.match(/^rgba?\(\s*([\d.]+)(?:\s*,\s*|\s+)([\d.]+)(?:\s*,\s*|\s+)([\d.]+)(?:\s*[,/]\s*[\d.]+%?)?\s*\)$/i);
+    const parsed = hex
+        ? [0, 2, 4].map(index => parseInt(hex[1].slice(index, index + 2), 16)).join(',')
+        : rgb
+            ? rgb.slice(1, 4).map(channel => String(Math.round(Number(channel)))).join(',')
             : '0,0,0';
+    if (!accentTransitioning) {
+        signalAccentRgb = parsed;
     }
-    return signalAccentRgb;
+    return parsed;
 }
+
+document.documentElement.addEventListener('transitionrun', event => {
+    if (event.target === document.documentElement && event.propertyName === '--signal-accent') {
+        accentTransitioning = true;
+    }
+});
+['transitionend', 'transitioncancel'].forEach(type => {
+    document.documentElement.addEventListener(type, event => {
+        if (event.target === document.documentElement && event.propertyName === '--signal-accent') {
+            accentTransitioning = false;
+            signalAccentRgb = null;
+        }
+    });
+});
 
 function randomBetween(min, max) {
     return min + Math.random() * (max - min);
@@ -820,6 +841,61 @@ function setTheme(isDark) {
   applyAccent();
 }
 
+function runThemeWave(trigger, apply) {
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (typeof document.startViewTransition !== 'function' || reduceMotion) {
+    apply();
+    return;
+  }
+  const root = document.documentElement;
+  const rect = trigger && trigger.getBoundingClientRect();
+  const x = rect ? rect.left + rect.width / 2 : window.innerWidth;
+  const y = rect ? rect.top + rect.height / 2 : 0;
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  let applied = false;
+  const applyOnce = () => {
+    applied = true;
+    apply();
+  };
+  root.classList.add('is-theme-wave');
+  let transition;
+  try {
+    transition = document.startViewTransition(applyOnce);
+  } catch (error) {
+    root.classList.remove('is-theme-wave');
+    if (!applied) applyOnce();
+    return;
+  }
+  const skip = () => {
+    try {
+      if (typeof transition.skipTransition === 'function') transition.skipTransition();
+    } catch (error) {}
+  };
+  transition.ready.then(() => root.animate({
+    clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`]
+  }, {
+    duration: 650,
+    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    pseudoElement: '::view-transition-new(root)'
+  })).catch(skip);
+  transition.finished
+    .finally(() => root.classList.remove('is-theme-wave'))
+    .catch(skip);
+}
+
+function nudgeElement(element) {
+  if (!element || reducedMotionQuery.matches) return;
+  element.classList.remove('is-nudge');
+  void element.offsetWidth;
+  element.classList.add('is-nudge');
+  const finish = event => {
+    if (event.target !== element) return;
+    element.classList.remove('is-nudge');
+    element.removeEventListener('animationend', finish);
+  };
+  element.addEventListener('animationend', finish);
+}
+
 function applyTheme() {
   let saved = null;
   try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
@@ -832,8 +908,10 @@ function applyTheme() {
 
 function toggleTheme() {
   const willBeDark = document.documentElement.getAttribute('data-theme') !== 'dark';
-  setTheme(willBeDark);
-  try { localStorage.setItem(THEME_KEY, willBeDark ? 'dark' : 'light'); } catch (e) {}
+  runThemeWave(document.querySelector('.theme-toggle'), () => {
+    setTheme(willBeDark);
+    try { localStorage.setItem(THEME_KEY, willBeDark ? 'dark' : 'light'); } catch (e) {}
+  });
 }
 
 const dialEl = document.querySelector('.ms-dial');
@@ -1828,6 +1906,7 @@ function initOrderModal() {
         window.open(`https://t.me/${ORDER_TG_USERNAME}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
         copied.then(ok => {
             errorEl.classList.add('ok');
+            nudgeElement(errorEl);
             errorEl.textContent = ok
                 ? copy.copied
                 : copy.opened;
@@ -1838,6 +1917,46 @@ function initOrderModal() {
                 errorEl.classList.remove('ok');
             }, 2500);
         });
+    });
+}
+
+function initMagneticCta() {
+    const button = document.querySelector('.hero .btn-primary');
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    if (!button || !finePointer.matches || reducedMotionQuery.matches || typeof requestAnimationFrame !== 'function') return;
+    button.classList.add('btn-magnetic');
+    let frame = 0;
+    let point = null;
+    const reset = () => {
+        point = null;
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        button.style.setProperty('--pull-x', '0px');
+        button.style.setProperty('--pull-y', '0px');
+    };
+    button.addEventListener('pointermove', event => {
+        if (reducedMotionQuery.matches) {
+            reset();
+            return;
+        }
+        point = { x: event.clientX, y: event.clientY };
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            if (!point || reducedMotionQuery.matches) {
+                reset();
+                return;
+            }
+            const rect = button.getBoundingClientRect();
+            const dx = rect.width ? Math.max(-1, Math.min(1, (point.x - (rect.left + rect.width / 2)) / (rect.width / 2))) : 0;
+            const dy = rect.height ? Math.max(-1, Math.min(1, (point.y - (rect.top + rect.height / 2)) / (rect.height / 2))) : 0;
+            button.style.setProperty('--pull-x', `${dx * 4}px`);
+            button.style.setProperty('--pull-y', `${dy * 3}px`);
+        });
+    });
+    button.addEventListener('pointerleave', reset);
+    reducedMotionQuery.addEventListener?.('change', event => {
+        if (event.matches) reset();
     });
 }
 
@@ -1893,6 +2012,7 @@ window.addEventListener('DOMContentLoaded', () => {
     initCotStrip();
     initToTop();
     initOrderModal();
+    initMagneticCta();
     initModuleModal();
     new ParticlesSystem();
     initProjectCanvases();
