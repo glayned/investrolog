@@ -14,16 +14,44 @@
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
-<link href="/css/styles.css?v=31" rel="stylesheet"/>
+<link href="/css/styles.css?v=32" rel="stylesheet"/>
 <link href="/css/matrix.css?v=7" rel="stylesheet"/>
+<script defer src="/js/nav.js?v=1"></script>
 </head>
 <body>
+<header class="site-bar" data-active="">
+<div class="sb-inner">
+<a class="sb-brand" href="/en/"><span class="sb-brand-mark"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 32 32"><rect height="10" rx="1" width="4" x="4" y="14"></rect><line stroke-linecap="round" x1="6" x2="6" y1="10" y2="14"></line><line stroke-linecap="round" x1="6" x2="6" y1="24" y2="27"></line><rect height="12" rx="1" width="4" x="14" y="8"></rect><line stroke-linecap="round" x1="16" x2="16" y1="4" y2="8"></line><line stroke-linecap="round" x1="16" x2="16" y1="20" y2="24"></line><rect height="9" rx="1" width="4" x="24" y="11"></rect><line stroke-linecap="round" x1="26" x2="26" y1="7" y2="11"></line><line stroke-linecap="round" x1="26" x2="26" y1="20" y2="23"></line></svg><span>InvestroLog</span></span></a>
+<nav aria-label="Sections" class="sb-nav">
+<div class="sb-dd-wrap">
+<button aria-expanded="false" aria-haspopup="menu" class="sb-tab" data-sb-markets-btn type="button">Markets <svg aria-hidden="true" class="sb-chev" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"></path></svg></button>
+<div class="sb-dd" data-sb-markets-menu role="menu">
+<a class="sb-dd-item" href="/en/markets/ng/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">NG</span> Natural Gas</span><span class="sb-dd-desc">Henry Hub · COT, options, levels</span></span></a>
+<a class="sb-dd-item" href="/en/markets/cl/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">CL</span> WTI Crude Oil</span><span class="sb-dd-desc">NYMEX · positioning & sentiment</span></span></a>
+<a class="sb-dd-item" href="/en/markets/gc/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">GC</span> Gold</span><span class="sb-dd-desc">COMEX · 5 consensus layers</span></span></a>
+<a class="sb-dd-item" href="/en/markets/si/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">SI</span> Silver</span><span class="sb-dd-desc">COMEX · volatility & flow</span></span></a>
+<a class="sb-dd-item" href="/en/markets/cc/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">CC</span> Cocoa</span><span class="sb-dd-desc">ICE · signal history</span></span></a>
+<a class="sb-dd-item" href="/en/markets/kc/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">KC</span> Coffee</span><span class="sb-dd-desc">ICE · signal history</span></span></a>
+<div class="sb-dd-sep" role="separator"></div>
+<a class="sb-dd-item" href="/ng-moex/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">MOEX</span> NG ↔ MOEX Calculator</span><span class="sb-dd-desc">CME vs MOEX basis spread</span></span></a>
+</div>
+</div>
+<a class="sb-tab" href="/en/track/">Journal</a>
+<a class="sb-tab" href="/en/methodology/">Methodology</a>
+<a class="sb-tab" href="/en/about/">About</a>
+</nav>
+<div class="sb-actions">
+<a class="sb-cta" href="/en/terminal/">Terminal</a>
+<nav aria-label="Site language" class="sb-lang">
+<a class="language-link" data-language-link href="/privacy/" hreflang="ru" lang="ru">RU</a>
+<a aria-current="page" class="language-link active" data-language-link href="/en/privacy/" hreflang="en" lang="en">EN</a>
+</nav>
+<button aria-label="Toggle theme" class="sb-icon-btn" data-sb-theme title="Toggle theme" type="button"><svg aria-hidden="true" class="sb-icon-sun" fill="none" height="16" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="16"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg aria-hidden="true" class="sb-icon-moon" fill="none" height="15" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="15"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+</div>
+</div>
+</header>
 <div class="container">
 <main class="policy">
-<nav class="policy-nav">
-<a href="/en/">← Matrix</a>
-<a href="/privacy/" hreflang="ru" lang="ru">RU</a>
-</nav>
 <h1>Privacy policy</h1>
 <h2>Who processes the data</h2>
 <p>Dmitry Maltsev, author of InvestroLog × DataMatrix.<br/>Contact: <a href="mailto:dmitry.maltcev@investrolog.pro">dmitry.maltcev@investrolog.pro</a>.</p>

@@ -7,6 +7,8 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
+from site_header import render_header
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_PATH = ROOT / "index.html"
@@ -14,6 +16,7 @@ LOCALE_PATH = ROOT / "locales" / "en.json"
 HOME_LOCALE_PATH = ROOT / "locales" / "home.en.json"
 OUTPUT_PATH = ROOT / "en" / "index.html"
 LANGUAGE_REDIRECT_RE = re.compile(r"<script data-lang-redirect>.*?</script>\n", re.S)
+SITE_BAR_RE = re.compile(r'<header class="site-bar"[^>]*>.*?</header>', re.S)
 CYRILLIC_RE = re.compile(r"[\u0400-\u04FF]+[^<>\n\"]*")
 
 
@@ -79,23 +82,27 @@ def render_english(source, locale, own):
             '"alternateName": [\n        "Dmitry Maltsev",',
             '"alternateName": [\n        "Дмитрий Мальцев",',
         ),
-        (
-            '<a aria-current="page" class="language-link active" data-language-link href="/" hreflang="ru" lang="ru">RU</a>\n'
-            '<a class="language-link" data-language-link href="/en/" hreflang="en" lang="en">EN</a>',
-            '<a class="language-link" data-language-link href="/" hreflang="ru" lang="ru">RU</a>\n'
-            '<a aria-current="page" class="language-link active" data-language-link href="/en/" hreflang="en" lang="en">EN</a>',
-        ),
-        ('<a class="site-nav-link" href="/about/">', '<a class="site-nav-link" href="/en/about/">'),
-        ('<a class="site-nav-link" href="/methodology/">', '<a class="site-nav-link" href="/en/methodology/">'),
-        ('<a class="site-nav-link" href="/markets/ng/">', '<a class="site-nav-link" href="/en/markets/ng/">'),
         ('<a href="/privacy/">', '<a href="/en/privacy/">'),
         ('<a href="/methodology/">', '<a href="/en/methodology/">'),
-        ('<a class="site-nav-link" href="/track/">', '<a class="site-nav-link" href="/en/track/">'),
         ('<a href="/track/">', '<a href="/en/track/">'),
-        ('<a class="nav-cta" href="/terminal/">', '<a class="nav-cta" href="/en/terminal/">'),
         ('<a class="btn" href="/terminal/">', '<a class="btn" href="/en/terminal/">'),
         ('<a class="btn btn-primary" href="/terminal/">', '<a class="btn btn-primary" href="/en/terminal/">'),
     )
+    html, bars = SITE_BAR_RE.subn(
+        lambda _: render_header(
+            lang="en",
+            active="home",
+            ru_href="/",
+            en_href="/en/",
+            current_path="/en/",
+            home_intro=True,
+            show_music=True,
+            theme_mode="main",
+        ),
+        html,
+    )
+    if bars != 1:
+        raise ValueError(f"Expected one site-bar header, found {bars}")
     for source_text, target_text in structural_replacements:
         html = replace_once(html, source_text, target_text)
 

@@ -46,16 +46,18 @@ function playTypingSound() {
 ════════════════════════════════════════ */
 let isAnimating = false;
 
-function triggerCodeAnimation() {
+function triggerCodeAnimation(fromClick) {
+    const brandMark = document.querySelector('.sb-brand-mark, .logo-icon');
+    const codeText = document.getElementById('codeText');
+    if (!brandMark || !codeText) return;
+    if (!fromClick && reducedMotionQuery.matches) return;
     if (isAnimating) return;
     isAnimating = true;
-    initAudio();
+    if (fromClick) initAudio();
 
-    const logoIcon = document.querySelector('.logo-icon');
-    const codeText = document.getElementById('codeText');
-    const code = `def analyze(report):\n    signals = parse(report)\n    return signals`;
+    const code = 'signals = parse(report)';
 
-    logoIcon.classList.add('hidden');
+    brandMark.classList.add('hidden');
     codeText.textContent = '';
     codeText.style.display = 'inline-block';
     codeText.style.visibility = 'visible';
@@ -65,24 +67,24 @@ function triggerCodeAnimation() {
     const iv = setInterval(() => {
         if (i < code.length) {
             codeText.textContent += code[i];
-            if (code[i] !== ' ' && code[i] !== '\n') playTypingSound();
+            if (fromClick && code[i] !== ' ') playTypingSound();
             i++;
         } else {
             clearInterval(iv);
             setTimeout(() => {
-                codeText.style.transition = 'opacity 0.5s ease';
+                codeText.style.transition = 'opacity 0.38s ease';
                 codeText.style.opacity = '0';
                 setTimeout(() => {
                     codeText.textContent = '';
                     codeText.style.display = 'none';
                     codeText.style.visibility = 'hidden';
                     codeText.style.transition = 'none';
-                    logoIcon.classList.remove('hidden');
+                    brandMark.classList.remove('hidden');
                     isAnimating = false;
-                }, 500);
-            }, 4000);
+                }, 380);
+            }, 900);
         }
-    }, 45);
+    }, 38);
 }
 
 /* ════════════════════════════════════════
@@ -831,11 +833,13 @@ function setTheme(isDark) {
   if (isDark) {
     html.setAttribute('data-theme', 'dark');
     if (themeColor) themeColor.setAttribute('content', '#080808');
-    sunIcon.style.display = 'block'; moonIcon.style.display = 'none';
+    if (sunIcon) sunIcon.style.display = 'block';
+    if (moonIcon) moonIcon.style.display = 'none';
   } else {
     html.removeAttribute('data-theme');
     if (themeColor) themeColor.setAttribute('content', '#f2f0eb');
-    sunIcon.style.display = 'none'; moonIcon.style.display = 'block';
+    if (sunIcon) sunIcon.style.display = 'none';
+    if (moonIcon) moonIcon.style.display = 'block';
   }
   signalAccentRgb = null;
   applyAccent();

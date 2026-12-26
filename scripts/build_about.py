@@ -10,7 +10,8 @@ import json
 import re
 import sys
 
-from build_locales import ROOT, replace_once
+from build_locales import ROOT, SITE_BAR_RE, replace_once
+from site_header import render_header
 
 
 SOURCE_PATH = ROOT / "about" / "index.html"
@@ -37,12 +38,6 @@ STRUCTURAL_REPLACEMENTS = (
     ('"url": "https://investrolog.pro/",\n      "sameAs"', '"url": "https://investrolog.pro/en/",\n      "sameAs"'),
     ('"name": "Дмитрий Мальцев"', '"name": "Dmitry Maltsev"'),
     ('"alternateName": [\n        "Dmitry Maltsev",', '"alternateName": [\n        "Дмитрий Мальцев",'),
-    (
-        '<a aria-current="page" class="language-link active" data-language-link href="/about/" hreflang="ru" lang="ru">RU</a>\n'
-        '<a class="language-link" data-language-link href="/en/about/" hreflang="en" lang="en">EN</a>',
-        '<a class="language-link" data-language-link href="/about/" hreflang="ru" lang="ru">RU</a>\n'
-        '<a aria-current="page" class="language-link active" data-language-link href="/en/about/" hreflang="en" lang="en">EN</a>',
-    ),
     ('<p class="hero-eyebrow"><a href="/">', '<p class="hero-eyebrow"><a href="/en/">'),
     ("<h1>О проекте</h1>", "<h1>About</h1>"),
     ('<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "InvestroLog × DataMatrix", "item": "https://investrolog.pro/"}, {"@type": "ListItem", "position": 2, "name": "О проекте", "item": "https://investrolog.pro/about/"}]}</script>',
@@ -65,6 +60,19 @@ def render_english(source, locale):
     html, redirects = LANGUAGE_REDIRECT_RE.subn("", source)
     if redirects != 1:
         raise ValueError(f"Expected one language redirect script, found {redirects}")
+    html, bars = SITE_BAR_RE.subn(
+        lambda _: render_header(
+            lang="en",
+            active="about",
+            ru_href="/about/",
+            en_href="/en/about/",
+            current_path="/en/about/",
+            theme_mode="main",
+        ),
+        html,
+    )
+    if bars != 1:
+        raise ValueError(f"Expected one site-bar header, found {bars}")
     for source_text, target_text in STRUCTURAL_REPLACEMENTS:
         html = replace_once(html, source_text, target_text)
     for pattern, target_text in META_RE:
