@@ -1,8 +1,8 @@
 :root {
     --bull: #1c8048;
     --bear: #b93a2c;
-    --bull-tint: rgba(28, 128, 72, 0.09);
-    --bear-tint: rgba(185, 58, 44, 0.08);
+    --bull-tint: rgba(28, 128, 72, 0.11);
+    --bear-tint: rgba(185, 58, 44, 0.10);
     --cmx-cols: 92px repeat(7, minmax(0, 1fr)) minmax(112px, 1.3fr);
     --cmx-gap: 4px;
     --cmx-cell-h: 54px;

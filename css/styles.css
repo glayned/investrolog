@@ -7,18 +7,18 @@
 
         :root {
             color-scheme: light;
-            --bg-primary: #ffffff;
-            --bg-secondary: #f5f5f5;
-            --text-primary: #0a0a0a;
-            --text-secondary: #666666;
-            --accent: #0a0a0a;
-            --border: #e0e0e0;
-            --card-bg: #ffffff;
-            --shadow: rgba(0, 0, 0, 0.08);
-            --grid-color: rgba(0,0,0,0.022);
+            --bg-primary: #f2f0eb;
+            --bg-secondary: #e8e5dd;
+            --text-primary: #181817;
+            --text-secondary: #5f5c55;
+            --accent: #181817;
+            --border: #dcd8ce;
+            --card-bg: #faf8f4;
+            --shadow: rgba(24, 24, 23, 0.07);
+            --grid-color: rgba(24, 24, 23, 0.028);
             --signal-accent: #0f766e;
             --session-halo: rgba(15, 118, 110, 0.055);
-            --heading-gradient: linear-gradient(180deg, #0a0a0a 0%, #1d1d1d 52%, #4a4a4a 100%);
+            --heading-gradient: linear-gradient(180deg, #181817 0%, #262523 52%, #52504a 100%);
             --font-sans: 'Geologica', -apple-system, BlinkMacSystemFont, sans-serif;
             --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
             --font-display: 'Syne', sans-serif;

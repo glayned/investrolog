@@ -498,9 +498,12 @@ class ParticlesSystem {
     drawFrame(now, update, frameScale = 1) {
         const isDark = this.isDark();
         const ctx = this.ctx;
-        ctx.fillStyle = isDark ? '#080808' : '#ffffff';
+        if (!isDark) {
+            ctx.clearRect(0, 0, this.w, this.h);
+            return;
+        }
+        ctx.fillStyle = '#080808';
         ctx.fillRect(0, 0, this.w, this.h);
-        if (!isDark) return;
         if (update && this.finePointer) this.drawGlow(isDark, frameScale);
         this.drawStars(isDark, now, update, frameScale * getMotionScale());
         if (update) this.drawComet(isDark, now, frameScale / 60);
@@ -810,7 +813,7 @@ function setTheme(isDark) {
     sunIcon.style.display = 'block'; moonIcon.style.display = 'none';
   } else {
     html.removeAttribute('data-theme');
-    if (themeColor) themeColor.setAttribute('content', '#ffffff');
+    if (themeColor) themeColor.setAttribute('content', '#f2f0eb');
     sunIcon.style.display = 'none'; moonIcon.style.display = 'block';
   }
   signalAccentRgb = null;
