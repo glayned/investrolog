@@ -251,13 +251,14 @@ def render_row(day, market, layers, lang, votes=None, head=None, spoken_head=Non
             states.append(state)
         label = (layer["scale"] or t["vol"])[level] if state == "ctx" else t["states"][state]
         metric = text(raw.get("metric"), lang, 12) if state != "na" else ""
+        shown_metric = metric or (label if state == "flat" else "")
         spoken = ", ".join(filter(None, (label, metric)))
         if metric:
             values.append(f'<span><b>{esc(layer["label"])}</b> {esc(metric)}</span>')
         cells.append(
             f'<span aria-label="{esc(spoken)}" class="cmx-static cmx-cell" data-s="{state}" role="cell">'
             f"{mark(state, level)}"
-            + (f'<span class="cmx-metric">{esc(metric)}</span>' if metric else "")
+            + (f'<span class="cmx-metric">{esc(shown_metric)}</span>' if shown_metric else "")
             + "</span>"
         )
     c = archived_consensus(market, states)

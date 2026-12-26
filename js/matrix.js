@@ -362,11 +362,12 @@
 
             for (const layer of layers) {
                 const cell = instrument.cells[layer.id];
+                const metric = cell.metric || (cell.state === 'flat' ? stateLabel(cell) : '');
                 row.append(el('button', {
                     class: 'cmx-btn cmx-cell', type: 'button', 'data-kind': 'cell',
                     'data-layer': layer.id, 'data-s': cell.state,
                     'aria-label': `${instrument.name}, ${layer.label}: ${stateLabel(cell)}${cell.metric ? `, ${cell.metric}` : ''}`
-                }, mark(cell), cell.metric && el('span', { class: 'cmx-metric', text: cell.metric })));
+                }, mark(cell), metric && el('span', { class: 'cmx-metric', text: metric })));
             }
 
             const bar = el('span', { class: 'cmx-bar', 'aria-hidden': 'true' });
