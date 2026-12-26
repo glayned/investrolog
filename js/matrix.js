@@ -516,6 +516,19 @@
         ];
     }
 
+    function nudgeElement(element) {
+        if (!element || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+        element.classList.remove('is-nudge');
+        void element.offsetWidth;
+        element.classList.add('is-nudge');
+        const finish = event => {
+            if (event.target !== element) return;
+            element.classList.remove('is-nudge');
+            element.removeEventListener('animationend', finish);
+        };
+        element.addEventListener('animationend', finish);
+    }
+
     function select(button) {
         const row = button.parentElement;
         const instrument = snapshot.instruments[Number(row.dataset.r)];
@@ -525,6 +538,7 @@
         const layer = button.dataset.kind === 'cell' && snapshot.layers.find(l => l.id === button.dataset.layer);
         detailEl.replaceChildren(...(layer ? renderCellDetail(instrument, layer) : renderRowDetail(instrument)));
         detailEl.hidden = false;
+        nudgeElement(detailEl);
     }
 
     /* ── Stamp + events ── */
@@ -655,6 +669,7 @@
         const say = (text, kind) => {
             status.textContent = text;
             status.className = 'subscribe-status' + (kind ? ` is-${kind}` : '');
+            if (kind === 'ok') nudgeElement(status);
         };
         const post = (action, body) => fetch(`${SUBSCRIBE_URL}?action=${action}`, {
             method: 'POST',
