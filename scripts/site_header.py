@@ -175,6 +175,9 @@ def render_header(
             f'\n<button aria-label="{t["music_label"]}" aria-pressed="false" '
             f'class="sb-icon-btn sb-music-btn music-toggle" onclick="toggleMusic()" '
             f'title="{t["music_label"]}" type="button">{MUSIC_PLAY_SVG}{MUSIC_PAUSE_SVG}</button>'
+            '\n<audio id="backgroundMusic" loop="" preload="none">'
+            '\n<source src="/song.mp3" type="audio/mpeg"/>'
+            '\n</audio>'
         )
 
     return "\n".join((
