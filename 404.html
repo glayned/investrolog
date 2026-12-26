@@ -9,7 +9,7 @@
 <link href="/favicon.ico" rel="icon" sizes="48x48"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
-<script>try{var t=localStorage.getItem('ms-theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.setAttribute('data-theme','dark')}}catch(e){}</script>
+<script>try{var t=localStorage.getItem('ms-theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.setAttribute('data-theme','dark')}var d=document.documentElement.getAttribute('data-theme')==='dark';var a=d?(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent')):localStorage.getItem('ms-accent-light');if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     :root {
