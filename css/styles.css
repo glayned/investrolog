@@ -328,6 +328,10 @@
             top: calc(100% + 4px);
             left: -12px;
             width: 300px;
+            max-height: calc(100vh - 76px);
+            max-height: calc(100dvh - 76px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
             padding: 6px;
             border-radius: 14px;
             background: rgba(18, 18, 18, 0.94);
@@ -605,6 +609,10 @@
                 left: 10px;
                 right: 10px;
                 bottom: 68px;
+                max-height: calc(100vh - 132px);
+                max-height: calc(100dvh - 132px);
+                overflow-y: auto;
+                overscroll-behavior: contain;
                 z-index: 920;
                 padding: 8px;
                 border-radius: 16px;
