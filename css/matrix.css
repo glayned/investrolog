@@ -20,6 +20,7 @@
     position: relative;
     padding: 20px 18px 16px;
     background: var(--bg-primary);
+    box-shadow: 0 0 56px 20px var(--bg-primary);
 }
 .cmx-bracket {
     position: absolute;
@@ -286,6 +287,8 @@
 
 /* ── Reading panel ── */
 .cmx-detail {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     gap: 28px;
