@@ -16,6 +16,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from site_header import NAV_SCRIPT_TAG, render_header
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE_DIR = ROOT / "next" / "archive"
@@ -437,14 +438,19 @@ def document(lang, title, description, path, head_links, body, robots=None, trai
         "if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>",
         '<link href="/css/matrix.css?v=7" rel="stylesheet"/>',
         '<script defer src="/js/umami-investrolog.js"></script>',
+        NAV_SCRIPT_TAG,
         "</head>",
         "<body>",
+        render_header(
+            lang=lang,
+            active="track" if path.startswith("/track") else "markets",
+            ru_href=path,
+            en_href="/en" + path,
+            current_path=own,
+            theme_mode="nav",
+        ),
         '<div class="container">',
         '<main class="mh">',
-        '<nav class="policy-nav">',
-        f'<a href="{t["home"]}">{t["back"]}</a>',
-        f'<a href="{other}" hreflang="{other_lang}" lang="{other_lang}">{other_label}</a>',
-        "</nav>",
         *body,
         "</main>",
         "<footer>",

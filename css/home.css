@@ -1,80 +1,4 @@
-/* First screen of the home page: section menu, Terminal beacon, primary button, "today" strip. */
-
-/* ── Section menu ── */
-header { align-items: flex-start; gap: 24px; }
-.site-nav {
-    display: flex;
-    gap: 26px;
-    margin: 4px auto 0 40px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 1.6px;
-    text-transform: uppercase;
-}
-.site-nav a {
-    color: var(--text-secondary);
-    text-decoration: none;
-    padding: 6px 0;
-    white-space: nowrap;
-    border-bottom: 1px solid transparent;
-    transition: color .2s, border-color .2s;
-}
-.site-nav a:hover { color: var(--text-primary); border-color: var(--text-primary); }
-.language-link { font-size: 12px; }
-
-/* The typed logo code lies over the header instead of widening the logo, so the menu stays in place */
-@media (min-width: 1041px) {
-    .code-text { position: absolute; top: 0; left: 0; pointer-events: none; }
-}
-
-/* ── Terminal beacon: a light running along the border ── */
-@property --run { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.nav-cta {
-    position: relative;
-    margin-right: 6px;
-    padding: 7px 16px;
-    border: 1px solid color-mix(in srgb, var(--signal-accent) 38%, transparent);
-    border-radius: 8px;
-    background: var(--bg-secondary);
-    box-shadow: 0 0 14px color-mix(in srgb, var(--signal-accent) 12%, transparent);
-    color: var(--text-primary);
-    font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: box-shadow .25s, border-color .25s;
-}
-.nav-cta::before,
-.nav-cta::after {
-    content: '';
-    position: absolute;
-    inset: -1.5px;
-    border-radius: inherit;
-    pointer-events: none;
-    animation: navRun 3.6s linear infinite;
-}
-.nav-cta::before {
-    padding: 1.5px;
-    background: conic-gradient(from var(--run), transparent 0 290deg, color-mix(in srgb, var(--signal-accent) 55%, transparent) 318deg, #fff3d6 338deg, color-mix(in srgb, var(--signal-accent) 55%, transparent) 350deg, transparent 360deg);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0);
-}
-.nav-cta::after {
-    background: conic-gradient(from var(--run), transparent 0 300deg, color-mix(in srgb, var(--signal-accent) 50%, transparent) 338deg, transparent 360deg);
-    filter: blur(7px);
-    opacity: .6;
-    z-index: -1;
-}
-.nav-cta:hover {
-    border-color: var(--signal-accent);
-    box-shadow: 0 0 20px color-mix(in srgb, var(--signal-accent) 28%, transparent);
-}
-@keyframes navRun { to { --run: 360deg; } }
-@media (prefers-reduced-motion: reduce) {
-    .nav-cta::before, .nav-cta::after { animation: none; }
-}
+/* First screen of the home page: primary button, hero, "today" strip. */
 
 /* ── Hero ── */
 .hero {
@@ -203,23 +127,7 @@ header { align-items: flex-start; gap: 24px; }
     .cta-buttons .btn { flex: 0 1 auto; }
 }
 
-/* The menu does not fit beside the logo and the controls: it takes its own row */
-@media (max-width: 1040px) {
-    header { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 12px; }
-    .logo { width: auto; min-width: 0; }
-    .site-nav {
-        grid-column: 1 / -1;
-        order: 3;
-        margin: 0;
-        padding: 4px 0;
-        border-top: 1px solid var(--border);
-        border-bottom: 1px solid var(--border);
-    }
-}
-
 @media (max-width: 768px) {
-    .site-nav { flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; letter-spacing: 0.8px; }
-    .nav-cta { display: none; }
     .hero { display: flex; flex-direction: column; gap: 22px; padding-top: 14px; }
     .hero-content { order: 1; }
     .today { order: 2; width: 100%; min-height: 194px; }
