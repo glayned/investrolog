@@ -120,6 +120,7 @@ const STAR_COUNT = {
 const CURSOR_RADIUS = 180;
 const CURSOR_RADIUS_SQ = CURSOR_RADIUS * CURSOR_RADIUS;
 const GLOW_RADIUS = 230;
+let signalAccentRgb = null;
 const LOCAL_LINK_DIST = 145;
 const LOCAL_LINK_DIST_SQ = LOCAL_LINK_DIST * LOCAL_LINK_DIST;
 const MAX_LOCAL_STARS = 7;
@@ -128,6 +129,17 @@ const COMET_DELAY_MAX = 30000;
 const COMET_DELAY_MOBILE_MIN = 25000;
 const COMET_DELAY_MOBILE_MAX = 30000;
 const COMET_INITIAL_DELAY = 8000;
+
+function getSignalAccentRgb() {
+    if (!signalAccentRgb) {
+        const match = getComputedStyle(document.documentElement)
+            .getPropertyValue('--signal-accent').trim().match(/^#([0-9a-f]{6})$/i);
+        signalAccentRgb = match
+            ? [0, 2, 4].map(index => parseInt(match[1].slice(index, index + 2), 16)).join(',')
+            : '0,0,0';
+    }
+    return signalAccentRgb;
+}
 
 function randomBetween(min, max) {
     return min + Math.random() * (max - min);
@@ -309,7 +321,7 @@ class ParticlesSystem {
         pointer.glow += ((pointer.active ? 1 : 0) - pointer.glow) * 0.07 * frameScale;
         if (pointer.glow < 0.01) return;
 
-        const color = isDark ? '200,146,53' : '152,103,31';
+        const color = getSignalAccentRgb();
         const strength = (isDark ? 0.048 : 0.018) * pointer.glow;
         const gradient = this.ctx.createRadialGradient(
             pointer.x, pointer.y, 0,
@@ -801,6 +813,8 @@ function setTheme(isDark) {
     if (themeColor) themeColor.setAttribute('content', '#ffffff');
     sunIcon.style.display = 'none'; moonIcon.style.display = 'block';
   }
+  signalAccentRgb = null;
+  applyAccent();
 }
 
 function applyTheme() {
@@ -819,26 +833,39 @@ function toggleTheme() {
   try { localStorage.setItem(THEME_KEY, willBeDark ? 'dark' : 'light'); } catch (e) {}
 }
 
-const ACCENT_KEY = 'ms-accent';
 const dialEl = document.querySelector('.ms-dial');
 let dialTrigger = null;
+function accentTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return {
+    key: isDark ? 'ms-accent-dark' : 'ms-accent-light',
+    defaultAccent: isDark ? 'amber' : 'cyan',
+    isDark
+  };
+}
 function setAccent(accent) {
-  const isAlt = accent === 'cyan';
-  if (isAlt) document.documentElement.setAttribute('data-accent', 'cyan');
-  else document.documentElement.removeAttribute('data-accent');
+  const theme = accentTheme();
+  document.documentElement.setAttribute('data-accent', accent);
+  signalAccentRgb = null;
   if (dialTrigger) {
-    dialTrigger.setAttribute('aria-pressed', String(isAlt));
+    dialTrigger.setAttribute('aria-pressed', String(accent !== theme.defaultAccent));
   }
 }
 function applyAccent() {
   let saved = null;
-  try { saved = localStorage.getItem(ACCENT_KEY); } catch (e) {}
-  setAccent(saved === 'cyan' ? 'cyan' : 'amber');
+  const theme = accentTheme();
+  try {
+    saved = localStorage.getItem(theme.key);
+    if (theme.isDark && !saved) saved = localStorage.getItem('ms-accent');
+  } catch (e) {}
+  setAccent(saved === 'cyan' || saved === 'amber' ? saved : theme.defaultAccent);
 }
 function toggleAccent() {
-  const next = document.documentElement.getAttribute('data-accent') === 'cyan' ? 'amber' : 'cyan';
+  const theme = accentTheme();
+  const current = document.documentElement.getAttribute('data-accent') || theme.defaultAccent;
+  const next = current === 'cyan' ? 'amber' : 'cyan';
   setAccent(next);
-  try { localStorage.setItem(ACCENT_KEY, next); } catch (e) {}
+  try { localStorage.setItem(theme.key, next); } catch (e) {}
   if (dialTrigger) {
     dialTrigger.classList.remove('is-pulsing');
     void dialTrigger.offsetWidth;

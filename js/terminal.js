@@ -596,6 +596,21 @@
             if (meta) meta.setAttribute('content', '#080808');
             try { localStorage.setItem('ms-theme', 'dark'); } catch (e) {}
         }
+        applyAccent();
+    }
+
+    function applyAccent() {
+        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        var saved = null;
+        try {
+            saved = localStorage.getItem(dark ? 'ms-accent-dark' : 'ms-accent-light');
+            if (dark && !saved) saved = localStorage.getItem('ms-accent');
+        } catch (e) {}
+        if (saved === 'cyan' || saved === 'amber') {
+            document.documentElement.setAttribute('data-accent', saved);
+        } else {
+            document.documentElement.removeAttribute('data-accent');
+        }
     }
 
     var demoVideo = root.querySelector('.tms-video-frame video');
