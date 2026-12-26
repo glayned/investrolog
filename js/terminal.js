@@ -589,7 +589,7 @@
         var meta = document.querySelector('meta[name="theme-color"]');
         if (dark) {
             document.documentElement.removeAttribute('data-theme');
-            if (meta) meta.setAttribute('content', '#ffffff');
+            if (meta) meta.setAttribute('content', '#f2f0eb');
             try { localStorage.setItem('ms-theme', 'light'); } catch (e) {}
         } else {
             document.documentElement.setAttribute('data-theme', 'dark');
