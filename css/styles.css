@@ -23,14 +23,14 @@
         }
 
         ::view-transition-old(root), ::view-transition-new(root) {
-            animation: none;
-            mix-blend-mode: normal;
+            animation-duration: 0.45s;
+            animation-timing-function: ease;
         }
 
-        html.is-theme-wave,
-        html.is-theme-wave *,
-        html.is-theme-wave *::before,
-        html.is-theme-wave *::after {
+        html.is-theme-switching,
+        html.is-theme-switching *,
+        html.is-theme-switching *::before,
+        html.is-theme-switching *::after {
             transition: none !important;
         }
 
@@ -1296,6 +1296,9 @@
 
         /* ── REDUCED MOTION ── */
         @media (prefers-reduced-motion: reduce) {
+            ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+                animation: none !important;
+            }
             :root { transition: none; }
             .is-nudge { animation: none; }
             *, *::before, *::after {
