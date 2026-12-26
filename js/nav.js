@@ -55,18 +55,6 @@
   var marketsHtml = mMenu ? mMenu.innerHTML : '';
   var mobileHtml =
     '<div class="sb-sheet-backdrop" data-sb-backdrop></div>' +
-    '<div class="sb-sheet" data-sb-sheet="markets">' + marketsHtml + '</div>' +
-    '<div class="sb-sheet" data-sb-sheet="more">' +
-      '<a class="sb-dd-item' + (active === 'methodology' ? ' is-cur' : '') + '" href="' + base + '/methodology/">' +
-        '<div class="sb-dd-left"><span class="sb-dd-title">' + T.method + '</span><span class="sb-dd-desc">' + T.methodDesc + '</span></div>' +
-      '</a>' +
-      '<a class="sb-dd-item' + (active === 'about' ? ' is-cur' : '') + '" href="' + base + '/about/">' +
-        '<div class="sb-dd-left"><span class="sb-dd-title">' + T.about + '</span><span class="sb-dd-desc">' + T.aboutDesc + '</span></div>' +
-      '</a>' +
-      '<a class="sb-dd-item' + (active === 'terminal' ? ' is-cur' : '') + '" href="' + base + '/terminal/">' +
-        '<div class="sb-dd-left"><span class="sb-dd-title">' + T.terminal + '</span><span class="sb-dd-desc">' + T.terminalDesc + '</span></div>' +
-      '</a>' +
-    '</div>' +
     '<nav class="sb-bnav" aria-label="' + T.navLabel + '">' +
       '<a class="sb-bnav-item' + (active === 'home' ? ' is-active' : '') + '" href="' + homeHref + '">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>' +
@@ -84,7 +72,19 @@
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="6" cy="12" r="1.5" fill="currentColor"/><circle cx="18" cy="12" r="1.5" fill="currentColor"/></svg>' +
         '<span>' + T.more + '</span>' +
       '</button>' +
-    '</nav>';
+    '</nav>' +
+    '<div class="sb-sheet" data-sb-sheet="markets" aria-hidden="true" inert>' + marketsHtml + '</div>' +
+    '<div class="sb-sheet" data-sb-sheet="more" aria-hidden="true" inert>' +
+      '<a class="sb-dd-item' + (active === 'methodology' ? ' is-cur' : '') + '" href="' + base + '/methodology/">' +
+        '<div class="sb-dd-left"><span class="sb-dd-title">' + T.method + '</span><span class="sb-dd-desc">' + T.methodDesc + '</span></div>' +
+      '</a>' +
+      '<a class="sb-dd-item' + (active === 'about' ? ' is-cur' : '') + '" href="' + base + '/about/">' +
+        '<div class="sb-dd-left"><span class="sb-dd-title">' + T.about + '</span><span class="sb-dd-desc">' + T.aboutDesc + '</span></div>' +
+      '</a>' +
+      '<a class="sb-dd-item' + (active === 'terminal' ? ' is-cur' : '') + '" href="' + base + '/terminal/">' +
+        '<div class="sb-dd-left"><span class="sb-dd-title">' + T.terminal + '</span><span class="sb-dd-desc">' + T.terminalDesc + '</span></div>' +
+      '</a>' +
+    '</div>';
 
   bar.insertAdjacentHTML('afterend', mobileHtml);
 
@@ -94,7 +94,11 @@
 
   function closeSheets() {
     if (backdrop) backdrop.classList.remove('is-open');
-    sheets.forEach(function (s) { s.classList.remove('is-open'); });
+    sheets.forEach(function (s) {
+      s.classList.remove('is-open');
+      s.setAttribute('aria-hidden', 'true');
+      s.inert = true;
+    });
     bnavBtns.forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
   }
 
@@ -107,6 +111,8 @@
       if (!wasOpen && target) {
         if (backdrop) backdrop.classList.add('is-open');
         target.classList.add('is-open');
+        target.setAttribute('aria-hidden', 'false');
+        target.inert = false;
         btn.setAttribute('aria-expanded', 'true');
       }
     });

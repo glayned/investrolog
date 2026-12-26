@@ -614,9 +614,10 @@
                 border: 1px solid rgba(255, 255, 255, 0.12);
                 box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
                 opacity: 0;
+                visibility: hidden;
                 pointer-events: none;
                 transform: translateY(14px) scale(0.97);
-                transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+                transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.2s;
             }
 
             :root:not([data-theme="dark"]) .sb-sheet {
@@ -627,8 +628,10 @@
 
             .sb-sheet.is-open {
                 opacity: 1;
+                visibility: visible;
                 pointer-events: auto;
                 transform: translateY(0) scale(1);
+                transition: opacity 0.18s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
             }
         }
 
