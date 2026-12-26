@@ -1284,6 +1284,7 @@ function initSessionsClock() {
     let chromeG = null, sessionsG = null, hands = null;
     let lastChromeKey = '', lastSessionsKey = '', lastScheduleKey = '';
     let cachedRanges = [];
+    let lastNow = null;
 
     function buildChrome(tok) {
         if (chromeG) chromeG.remove();
@@ -1428,7 +1429,9 @@ function initSessionsClock() {
         const tok = readTokens();
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
 
-        const now = new Date();
+        const switching = document.documentElement.classList.contains('is-theme-switching');
+        const now = switching && lastNow ? lastNow : new Date();
+        lastNow = now;
         const utcH = now.getUTCHours();
         const utcM = now.getUTCMinutes();
         const utcS = now.getUTCSeconds();
