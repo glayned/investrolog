@@ -19,6 +19,7 @@
 .cmx-wrap {
     position: relative;
     padding: 20px 18px 16px;
+    background: var(--bg-primary);
 }
 .cmx-bracket {
     position: absolute;
