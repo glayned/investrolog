@@ -841,29 +841,20 @@ function setTheme(isDark) {
   applyAccent();
 }
 
-function runThemeWave(trigger, apply) {
+function runThemeFade(apply) {
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (typeof document.startViewTransition !== 'function' || reduceMotion) {
     apply();
     return;
   }
   const root = document.documentElement;
-  const rect = trigger && trigger.getBoundingClientRect();
-  const x = rect ? rect.left + rect.width / 2 : window.innerWidth;
-  const y = rect ? rect.top + rect.height / 2 : 0;
-  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-  let applied = false;
-  const applyOnce = () => {
-    applied = true;
-    apply();
-  };
-  root.classList.add('is-theme-wave');
+  root.classList.add('is-theme-switching');
   let transition;
   try {
-    transition = document.startViewTransition(applyOnce);
+    transition = document.startViewTransition(apply);
   } catch (error) {
-    root.classList.remove('is-theme-wave');
-    if (!applied) applyOnce();
+    root.classList.remove('is-theme-switching');
+    apply();
     return;
   }
   const skip = () => {
@@ -871,15 +862,9 @@ function runThemeWave(trigger, apply) {
       if (typeof transition.skipTransition === 'function') transition.skipTransition();
     } catch (error) {}
   };
-  transition.ready.then(() => root.animate({
-    clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`]
-  }, {
-    duration: 650,
-    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-    pseudoElement: '::view-transition-new(root)'
-  })).catch(skip);
+  transition.ready.catch(skip);
   transition.finished
-    .finally(() => root.classList.remove('is-theme-wave'))
+    .finally(() => root.classList.remove('is-theme-switching'))
     .catch(skip);
 }
 
@@ -908,7 +893,7 @@ function applyTheme() {
 
 function toggleTheme() {
   const willBeDark = document.documentElement.getAttribute('data-theme') !== 'dark';
-  runThemeWave(document.querySelector('.theme-toggle'), () => {
+  runThemeFade(() => {
     setTheme(willBeDark);
     try { localStorage.setItem(THEME_KEY, willBeDark ? 'dark' : 'light'); } catch (e) {}
   });
