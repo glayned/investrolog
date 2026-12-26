@@ -1216,8 +1216,8 @@
             position: fixed;
             right: 40px;
             bottom: 32px;
-            width: 48px;
-            height: 48px;
+            width: 56px;
+            height: 56px;
             border-radius: 50%;
             border: 1px solid var(--border);
             background: var(--card-bg);
@@ -1232,6 +1232,7 @@
             transform: translateY(8px);
             transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
         }
+        .to-top svg { width: 22px; height: 22px; }
         .to-top.visible { visibility: visible; }
         /* hover-инверсия только на устройствах с курсором — на тачах :hover «залипает» после нажатия */
         @media (hover: hover) {
@@ -1242,7 +1243,8 @@
             }
         }
         @media (max-width: 768px) {
-            .to-top { right: 20px; bottom: 20px; width: 44px; height: 44px; }
+            .to-top { right: 20px; bottom: 20px; width: 50px; height: 50px; }
+            .to-top svg { width: 20px; height: 20px; }
         }
 
         .tag-dev,
