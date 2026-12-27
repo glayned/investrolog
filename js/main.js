@@ -1013,6 +1013,10 @@ window.addEventListener('DOMContentLoaded', () => {
                 const top = a.dataset.blockS === 'end'
                     ? rect.bottom - window.innerHeight + parseFloat(cs.scrollMarginBottom)
                     : rect.top - parseFloat(cs.scrollMarginTop);
+                // Language links carry the current fragment to the translated homepage.
+                if (part.id === 'matrix-table' && location.hash !== '#matrix-table') {
+                    history.replaceState(history.state, '', '#matrix-table');
+                }
                 window.scrollTo({ top: window.scrollY + top - shift, behavior });
             } else {
                 t.scrollIntoView({ behavior, block: 'start' });
