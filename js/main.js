@@ -880,28 +880,6 @@ document.addEventListener('themechange', syncDialAccent);
 syncDialAccent();
 
 /* ════════════════════════════════════════
-   MUSIC
-════════════════════════════════════════ */
-function toggleMusic() {
-    const music = document.getElementById('backgroundMusic');
-    const playIcon = document.querySelector('.play-icon');
-    const pauseIcon = document.querySelector('.pause-icon');
-    const btn = document.querySelector('.music-toggle');
-    const setPlayingUI = (playing) => {
-        playIcon.style.display = playing ? 'none' : 'block';
-        pauseIcon.style.display = playing ? 'block' : 'none';
-        if (btn) btn.setAttribute('aria-pressed', String(playing));
-    };
-    music.volume = 0.3;
-    if (music.paused) {
-        music.play().then(() => setPlayingUI(true)).catch(() => setPlayingUI(false));
-    } else {
-        music.pause();
-        setPlayingUI(false);
-    }
-}
-
-/* ════════════════════════════════════════
    INIT
 ════════════════════════════════════════ */
 window.addEventListener('DOMContentLoaded', () => {

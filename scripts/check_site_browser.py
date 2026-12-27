@@ -43,6 +43,25 @@ def escape(page, trigger, menu):
     expect(button).to_be_focused()
 
 
+def header_geometry(page):
+    page.evaluate("document.fonts.ready")
+    return page.locator(".sb-brand, .sb-nav, .sb-cta, .sb-lang, [data-sb-theme], .sb-music-btn").evaluate_all(
+        "items => items.map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })"
+    )
+
+
+def music_controls(page):
+    button = page.locator(".sb-music-btn")
+    expect(button).to_have_attribute("aria-pressed", "false")
+    page.evaluate("document.querySelector('#backgroundMusic').muted = true")
+    button.click()
+    expect(button).to_have_attribute("aria-pressed", "true")
+    page.wait_for_function("document.querySelector('#backgroundMusic').currentTime > 0")
+    button.click()
+    expect(button).to_have_attribute("aria-pressed", "false")
+    assert page.locator("#backgroundMusic").evaluate("audio => audio.paused")
+
+
 def jump(page, home):
     page.locator('.sb-bnav a[href$="#matrix-table"]').click()
     expect(page).to_have_url(home + "#matrix-table")
@@ -90,6 +109,8 @@ def check(browser, origin, output, lang):
     page = context.new_page()
     page.set_default_timeout(6000)
     errors = []
+    music_requests = []
+    page.on("request", lambda req: music_requests.append(req.url) if req.url.endswith("/song.mp3") else None)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("https://**", lambda route: route.abort())
     page.add_init_script(f"localStorage.setItem('ms-lang', '{lang}')")
@@ -108,13 +129,24 @@ def check(browser, origin, output, lang):
         page.set_viewport_size({"width": width, "height": 860})
         page.goto(home, wait_until="domcontentloaded")
         header(page, output, lang, width)
+        geometry = header_geometry(page)
         if width == 1280:
             escape(page, "[data-sb-markets-btn]", "[data-sb-markets-menu]")
+            for path in ("track/", "markets/ng/", "about/"):
+                page.goto(home + path)
+                assert header_geometry(page) == geometry, (width, lang, path)
         if width == 390:
             for sheet in ("markets", "more"):
                 escape(page, f'[data-sb-bnav="{sheet}"]', f'[data-sb-sheet="{sheet}"]')
             page.goto(home + "methodology/")
+            assert header_geometry(page) == geometry, (width, lang, "methodology")
             jump(page, home)
+        page.goto(home + "terminal/")
+        assert header_geometry(page) == geometry, (width, lang, "terminal")
+        page.locator(".site-bar").screenshot(path=output / f"{lang}-{width}-terminal.png")
+    assert not music_requests, music_requests
+    music_controls(page)
+    assert music_requests
     availability(page, home, output, lang)
 
     page.evaluate("localStorage.setItem('ms-accent-light', 'amber')")

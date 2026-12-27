@@ -61,7 +61,6 @@ def header_params_for(rel_posix: str) -> dict:
             "en_href": "/en/",
             "current_path": norm,
             "home_intro": False,
-            "show_music": False,
         }
     if rel_posix == "ng-moex/index.html":
         return {
@@ -71,7 +70,6 @@ def header_params_for(rel_posix: str) -> dict:
             "en_href": "/en/",
             "current_path": "/ng-moex/",
             "home_intro": False,
-            "show_music": False,
         }
     if rel_posix in ("index.html", "en/index.html"):
         return {
@@ -81,7 +79,6 @@ def header_params_for(rel_posix: str) -> dict:
             "en_href": "/en/",
             "current_path": norm,
             "home_intro": True,
-            "show_music": True,
         }
     if rel_posix in ("about/index.html", "en/about/index.html"):
         return {
@@ -91,7 +88,6 @@ def header_params_for(rel_posix: str) -> dict:
             "en_href": "/en/about/",
             "current_path": norm,
             "home_intro": False,
-            "show_music": False,
         }
 
     if ru_path.startswith("/markets/"):
@@ -112,7 +108,6 @@ def header_params_for(rel_posix: str) -> dict:
         "en_href": en_path,
         "current_path": norm,
         "home_intro": False,
-        "show_music": False,
     }
 
 

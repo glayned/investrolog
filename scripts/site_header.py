@@ -9,10 +9,10 @@ ASSET_VERSIONS = {
     "/css/styles.css": 36,
     "/css/terminal-options.css": 15,
     "/css/terminal-showcase.css": 16,
-    "/js/main.js": 34,
+    "/js/main.js": 35,
     "/js/matrix.js": 10,
     "/js/mcp-demo.js": 3,
-    "/js/nav.js": 5,
+    "/js/nav.js": 6,
     "/js/ng-moex-card.js": 5,
     "/js/ng-moex.js": 26,
     "/js/terminal-options.js": 21,
@@ -122,7 +122,6 @@ def render_header(
     en_href="/en/",
     current_path="",
     home_intro=False,
-    show_music=False,
 ):
     """Render the unified fixed top bar HTML."""
     t = LABELS[lang]
@@ -177,19 +176,12 @@ def render_header(
         ru_link = f'<a class="language-link" data-language-link href="{ru_href}" hreflang="ru" lang="ru">RU</a>'
         en_link = f'<a aria-current="page" class="language-link active" data-language-link href="{en_href}" hreflang="en" lang="en">EN</a>'
 
-    theme_class = " theme-toggle" if active in ("home", "about") else ""
-    theme_btn = f'<button aria-label="{t["theme_label"]}" class="sb-icon-btn{theme_class}" data-sb-theme title="{t["theme_label"]}" type="button">{SUN_SVG}{MOON_SVG}</button>'
-
-    music_btn = ""
-    if show_music:
-        music_btn = (
-            f'\n<button aria-label="{t["music_label"]}" aria-pressed="false" '
-            f'class="sb-icon-btn sb-music-btn music-toggle" onclick="toggleMusic()" '
-            f'title="{t["music_label"]}" type="button">{MUSIC_PLAY_SVG}{MUSIC_PAUSE_SVG}</button>'
-            '\n<audio id="backgroundMusic" loop="" preload="none">'
-            '\n<source src="/song.mp3" type="audio/mpeg"/>'
-            '\n</audio>'
-        )
+    theme_btn = f'<button aria-label="{t["theme_label"]}" class="sb-icon-btn theme-toggle" data-sb-theme title="{t["theme_label"]}" type="button">{SUN_SVG}{MOON_SVG}</button>'
+    music_btn = (
+        f'<button aria-label="{t["music_label"]}" aria-pressed="false" '
+        f'class="sb-icon-btn sb-music-btn music-toggle" '
+        f'title="{t["music_label"]}" type="button">{MUSIC_PLAY_SVG}{MUSIC_PAUSE_SVG}</button>'
+    )
 
     return "\n".join((
         f'<header class="site-bar" data-active="{active}">',
@@ -212,7 +204,9 @@ def render_header(
         ru_link,
         en_link,
         '</nav>',
-        theme_btn + music_btn,
+        theme_btn,
+        music_btn,
+        '<audio id="backgroundMusic" loop preload="none" data-src="/song.mp3"></audio>',
         "</div>",
         "</div>",
         "</header>",

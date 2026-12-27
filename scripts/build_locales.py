@@ -97,7 +97,6 @@ def render_english(source, locale, own):
             en_href="/en/",
             current_path="/en/",
             home_intro=True,
-            show_music=True,
         ),
         html,
     )

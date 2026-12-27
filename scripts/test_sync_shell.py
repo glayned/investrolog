@@ -13,7 +13,6 @@ class SyncShellTests(unittest.TestCase):
         self.assertEqual(home_ru["lang"], "ru")
         self.assertEqual(home_ru["active"], "home")
         self.assertTrue(home_ru["home_intro"])
-        self.assertTrue(home_ru["show_music"])
         self.assertIn("data-sb-theme", site_header.render_header(**home_ru))
 
         home_en = sync_shell.header_params_for("en/index.html")
@@ -36,6 +35,16 @@ class SyncShellTests(unittest.TestCase):
         offer_ru = sync_shell.header_params_for("offer/index.html")
         self.assertEqual(offer_ru["active"], "")
         self.assertEqual(offer_ru["en_href"], "/en/offer/")
+
+    def test_music_is_shared_and_lazy(self):
+        for page in ("index.html", "en/index.html", "terminal/index.html", "en/markets/ng/index.html", "404.html"):
+            with self.subTest(page=page):
+                header = site_header.render_header(**sync_shell.header_params_for(page))
+                self.assertEqual(header.count("sb-music-btn"), 1)
+                self.assertEqual(header.count('id="backgroundMusic"'), 1)
+                self.assertIn('preload="none" data-src="/song.mp3"', header)
+                self.assertNotIn(' src="/song.mp3"', header)
+                self.assertIn('class="sb-icon-btn theme-toggle"', header)
 
     def test_sync_and_check_in_temp_tree(self):
         versions = {"/css/styles.css": 99, "/js/nav.js": 2}

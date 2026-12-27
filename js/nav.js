@@ -5,6 +5,33 @@
   var bar = document.querySelector('.site-bar');
   if (!bar) return;
 
+  initMusic(bar.querySelector('.sb-music-btn'), bar.querySelector('#backgroundMusic'));
+
+  function initMusic(button, music) {
+    if (!button || !music) return;
+    var play = button.querySelector('.play-icon');
+    var pause = button.querySelector('.pause-icon');
+    function syncMusic() {
+      var playing = !music.paused && !music.error;
+      play.style.display = playing ? 'none' : 'block';
+      pause.style.display = playing ? 'block' : 'none';
+      button.setAttribute('aria-pressed', String(playing));
+    }
+    button.addEventListener('click', function () {
+      if (music.paused || music.error) {
+        if (!music.src || music.error) music.src = music.dataset.src;
+        music.volume = 0.3;
+        music.play().catch(syncMusic);
+      } else {
+        music.pause();
+      }
+    });
+    music.addEventListener('play', syncMusic);
+    music.addEventListener('pause', syncMusic);
+    music.addEventListener('error', syncMusic);
+    window.addEventListener('pageshow', syncMusic);
+  }
+
   var base = isEn ? '/en' : '';
   var active = bar.getAttribute('data-active');
   var matrixHref = (active === 'home' ? '' : base + '/') + '#matrix-table';
