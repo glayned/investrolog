@@ -53,7 +53,7 @@ TEXT = {
             "Каждый эпизод согласия слоёв матрицы и изменение рынка после него через 1 и 5 торговых дней. "
             "Доля попаданий публикуется с 30 эпизодов, с доверительным диапазоном."
         ),
-        "kicker": "Журнал · проверка согласия",
+        "kicker": "Проверка согласия",
         "h1": "Журнал согласия",
         "since": lambda date: f"ведётся с {date}",
         "lead": (
@@ -111,7 +111,7 @@ TEXT = {
             "Every consensus episode of the matrix layers and the market change after it over 1 and 5 trading days. "
             "The hit rate is published from 30 episodes, with its confidence range."
         ),
-        "kicker": "Journal · consensus check",
+        "kicker": "Consensus check",
         "h1": "Consensus journal",
         "since": lambda date: f"kept since {date}",
         "lead": (

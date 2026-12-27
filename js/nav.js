@@ -4,8 +4,8 @@
 
   var isEn = document.documentElement.lang === 'en';
   var base = isEn ? '/en' : '';
-  var homeHref = isEn ? '/en/' : '/';
-  var active = bar.getAttribute('data-active') || 'home';
+  var active = bar.getAttribute('data-active');
+  var matrixHref = (active === 'home' ? '' : base + '/') + '#matrix-table';
 
   var mBtn = bar.querySelector('[data-sb-markets-btn]');
   var mMenu = bar.querySelector('[data-sb-markets-menu]');
@@ -32,11 +32,11 @@
         journal: 'Journal',
         more: 'More',
         method: 'Methodology',
-        methodDesc: 'How the 5 consensus layers are scored',
+        methodDesc: 'How consensus layers are scored',
         about: 'About',
         aboutDesc: 'InvestroLog × DataMatrix',
         terminal: 'Terminal',
-        terminalDesc: 'Levels, stops and alerts'
+        terminalDesc: 'See the whole market'
       }
     : {
         navLabel: 'Мобильная навигация',
@@ -45,18 +45,18 @@
         journal: 'Журнал',
         more: 'Ещё',
         method: 'Методика',
-        methodDesc: 'Как считаются 5 слоёв согласия',
+        methodDesc: 'Как считаются слои согласия',
         about: 'О проекте',
         aboutDesc: 'InvestroLog × DataMatrix',
         terminal: 'Терминал',
-        terminalDesc: 'Уровни, стопы и алерты'
+        terminalDesc: 'Видишь рынок целиком'
       };
 
   var marketsHtml = mMenu ? mMenu.innerHTML : '';
   var mobileHtml =
     '<div class="sb-sheet-backdrop" data-sb-backdrop></div>' +
     '<nav class="sb-bnav" aria-label="' + T.navLabel + '">' +
-      '<a class="sb-bnav-item' + (active === 'home' ? ' is-active' : '') + '" href="' + homeHref + '">' +
+      '<a class="sb-bnav-item' + (active === 'home' ? ' is-active' : '') + '" href="' + matrixHref + '" data-target-s="#matrix-table">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>' +
         '<span>' + T.matrix + '</span>' +
       '</a>' +
@@ -119,6 +119,9 @@
   });
 
   if (backdrop) backdrop.addEventListener('click', closeSheets);
+  document.querySelectorAll('.sb-bnav a').forEach(function (link) {
+    link.addEventListener('click', closeSheets);
+  });
 
   document.addEventListener('click', function (e) {
     if (mMenu && mBtn && !mMenu.contains(e.target) && !mBtn.contains(e.target)) {
