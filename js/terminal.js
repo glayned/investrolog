@@ -10,6 +10,8 @@
     var KEY = 'ms-terminal-session';
     var root = document.getElementById('terminal');
     if (!root) return;
+    var suspended = false;
+    window.addEventListener('musicviewhide', function () { suspended = true; }, { once: true });
 
     // The sign-in form differs by state (guest, expired, replaced): go to the visible one.
     function focusSignin() {
@@ -229,6 +231,7 @@
     });
 
     function settle(answer, missing) {
+        if (suspended) return;
         if (answer.result !== 'ok') {
             stored('');
             // Newer sign-ins of the same subscriber closed this one: the page says so.
@@ -500,7 +503,9 @@
     }
 
     function pollCheckout(attempt) {
+        if (suspended) return;
         ask('checkout-status', { order: checkoutOrder }).then(function (answer) {
+            if (suspended) return;
             checkoutMessage(answer.result);
             // A signed-in buyer sees the renewed access and its new date without reloading.
             if (answer.result === 'paid' && stored()) resume();
@@ -572,8 +577,10 @@
             button.disabled = true;
             ask('checkout-start', { session: checkoutSession, email: checkoutSession ? '' : email,
                 tariff: tariff, nonce: checkoutNonce, lang: document.documentElement.lang }).then(function (answer) {
+                if (suspended) return;
                 if (answer.result === 'redirect' && /^https:\/\//.test(answer.url)) {
-                    location.assign(answer.url);
+                    var checkoutWindow = window.frameElement && window.frameElement.musicHost ? window.parent : window;
+                    checkoutWindow.location.assign(answer.url);
                     return;
                 }
                 if (answer.result === 'closed') checkoutSelection = null;

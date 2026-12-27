@@ -92,7 +92,7 @@ function triggerCodeAnimation(fromClick) {
 ════════════════════════════════════════ */
 const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const mobileAnimationQuery = window.matchMedia('(max-width: 768px), (pointer: coarse)');
-function motionAllowed() { return !document.hidden; }
+function motionAllowed() { return !document.hidden && !document.documentElement.classList.contains('music-host'); }
 function getMotionScale() { return reducedMotionQuery.matches ? 0.45 : 1; }
 function usesMobileAnimations() { return mobileAnimationQuery.matches; }
 function onMediaQueryChange(query, callback) {
@@ -918,6 +918,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 // Language links carry the current fragment to the translated homepage.
                 if (part.id === 'matrix-table' && location.hash !== '#matrix-table') {
                     history.replaceState(history.state, '', '#matrix-table');
+                    window.dispatchEvent(new Event('addresschange'));
                 }
                 window.scrollTo({ top: window.scrollY + top - shift, behavior });
             } else {
@@ -1473,7 +1474,8 @@ function initSessionsClock() {
 
     // Initial render + 1Hz tick (no 60Hz rAF polling)
     render();
-    setInterval(render, 1000);
+    const clockTimer = setInterval(render, 1000);
+    window.addEventListener('musicviewhide', () => clearInterval(clockTimer), { once: true });
 }
 
 /* Alerts / Clouds — volume tape with rare flare-ups and alert chips */

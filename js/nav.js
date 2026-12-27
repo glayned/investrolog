@@ -2,10 +2,29 @@
   var isEn = document.documentElement.lang === 'en';
   initToTop();
 
-  var bar = document.querySelector('.site-bar');
-  if (!bar) return;
+  var host = window.frameElement && window.frameElement.musicHost;
+  if (host) {
+    host.ready(window.frameElement);
+    window.addEventListener('click', followLink);
+    document.addEventListener('themechange', host.sync);
+    window.addEventListener('hashchange', host.sync);
+    window.addEventListener('addresschange', host.sync);
+  }
 
-  initMusic(bar.querySelector('.sb-music-btn'), bar.querySelector('#backgroundMusic'));
+  var bar = document.querySelector('.site-bar');
+  if (!bar) {
+    var optionsNav = document.querySelector('#options .policy-nav');
+    if (host && optionsNav) {
+      var control = host.audio.parentElement.querySelector('.sb-music-btn').cloneNode(true);
+      control.title = isEn ? 'Toggle music' : 'Включить или выключить музыку';
+      control.setAttribute('aria-label', control.title);
+      optionsNav.appendChild(control);
+      initMusic(control, host.audio);
+    }
+    return;
+  }
+
+  initMusic(bar.querySelector('.sb-music-btn'), host ? host.audio : bar.querySelector('#backgroundMusic'));
 
   function initMusic(button, music) {
     if (!button || !music) return;
@@ -19,6 +38,7 @@
     }
     button.addEventListener('click', function () {
       if (music.paused || music.error) {
+        if (!host && window === window.top) window.addEventListener('click', followLink);
         if (!music.src || music.error) music.src = music.dataset.src;
         music.volume = 0.3;
         music.play().catch(syncMusic);
@@ -26,10 +46,134 @@
         music.pause();
       }
     });
-    music.addEventListener('play', syncMusic);
-    music.addEventListener('pause', syncMusic);
-    music.addEventListener('error', syncMusic);
-    window.addEventListener('pageshow', syncMusic);
+    function connect() {
+      music.addEventListener('play', syncMusic);
+      music.addEventListener('pause', syncMusic);
+      music.addEventListener('error', syncMusic);
+      syncMusic();
+    }
+    function disconnect() {
+      music.removeEventListener('play', syncMusic);
+      music.removeEventListener('pause', syncMusic);
+      music.removeEventListener('error', syncMusic);
+    }
+    connect();
+    window.addEventListener('pageshow', connect);
+    window.addEventListener('pagehide', disconnect);
+    window.addEventListener('musicviewhide', disconnect);
+  }
+
+  // Only ordinary site links belong to the player. Keep one-time links and downloads native.
+  function sitePage(url) {
+    return url.origin === location.origin && !url.username && !url.password &&
+      /^\/(?:en\/)?(?:(?:about|methodology|privacy|offer|ng-moex|terminal(?:\/options)?|track(?:\/\d{4}-\d{2}-\d{2})?|markets\/[a-z]+)\/)?$/.test(url.pathname) &&
+      (!url.search || (url.pathname.endsWith('/terminal/options/') && /^\?m=[A-Z]{2}$/.test(url.search))) &&
+      (!url.hash || /^#[\w-]+$/.test(url.hash));
+  }
+
+  function followLink(event) {
+    if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    var link = event.target.closest('a[href]');
+    if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    var url = new URL(link.href, location.href);
+    if (!sitePage(url)) {
+      if (host && /^https?:$/.test(url.protocol)) {
+        event.preventDefault();
+        window.top.location.href = url.href;
+      }
+      return;
+    }
+    if (!host) {
+      var music = bar.querySelector('#backgroundMusic');
+      if (music.error || !music.src || (url.pathname === location.pathname && url.search === location.search)) return;
+      host = createMusicHost(music);
+    }
+    event.preventDefault();
+    host.visit(url);
+  }
+
+  // The top document owns history and audio. Each page still runs its own scripts once.
+  function createMusicHost(audio) {
+    var current, pending, timer;
+    var player = { audio: audio, ready: ready, visit: visit, sync: sync };
+    history.scrollRestoration = 'manual';
+    window.addEventListener('popstate', function () {
+      var url = new URL(location.href);
+      if (!sitePage(url)) return location.reload();
+      visit(url, true);
+    });
+
+    function visit(url, back) {
+      clearTimeout(timer);
+      var replacing = !!pending;
+      if (pending) pending.remove();
+      pending = null;
+      if (!back) {
+        var view = current ? current.contentWindow : window;
+        if (replacing) history.replaceState(null, '', url.href);
+        else if (url.href !== location.href) {
+          history.replaceState({ scroll: view.scrollY }, '', location.href);
+          history.pushState(null, '', url.href);
+        }
+      }
+      if (current) {
+        var page = current.contentWindow;
+        if (url.pathname === page.location.pathname && url.search === page.location.search) {
+          if (url.hash !== page.location.hash) page.location.replace(url.href);
+          else if (url.hash) {
+            var target = page.document.getElementById(url.hash.slice(1));
+            if (target) target.scrollIntoView();
+          }
+          if (!url.hash) page.scrollTo(0, (back && history.state && history.state.scroll) || 0);
+          return;
+        }
+      }
+      var frame = pending = document.createElement('iframe');
+      frame.className = 'music-view';
+      frame.title = 'InvestroLog';
+      frame.musicHost = player;
+      frame.allowFullscreen = true;
+      frame.src = url.href;
+      function fallback() {
+        if (pending === frame) location.reload();
+      }
+      frame.addEventListener('load', fallback);
+      timer = setTimeout(fallback, 15000);
+      document.body.appendChild(frame);
+    }
+
+    function ready(frame) {
+      if (frame !== (pending || current)) return;
+      clearTimeout(timer);
+      pending = null;
+      if (!current) {
+        document.documentElement.classList.add('music-host');
+        document.querySelectorAll('video').forEach(function (video) { video.pause(); });
+        window.dispatchEvent(new Event('musicviewhide'));
+      } else if (current !== frame) {
+        current.contentWindow.dispatchEvent(new Event('musicviewhide'));
+        current.remove();
+      }
+      current = frame;
+      frame.classList.add('is-current');
+      sync();
+      frame.focus({ preventScroll: true });
+      var y = history.state && history.state.scroll;
+      if (y) frame.contentWindow.scrollTo(0, y);
+    }
+
+    function sync() {
+      if (pending || !current) return;
+      var doc = current.contentDocument;
+      var url = new URL(doc.URL);
+      if (sitePage(url) && location.href !== url.href) history.replaceState(history.state, '', url.href);
+      document.title = current.title = doc.title;
+      document.documentElement.lang = doc.documentElement.lang;
+      var color = doc.querySelector('meta[name="theme-color"]');
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta && color) meta.content = color.content;
+    }
+    return player;
   }
 
   var base = isEn ? '/en' : '';

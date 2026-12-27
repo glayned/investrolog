@@ -894,13 +894,18 @@
 
     const frame = grid.parentElement;
     let eventsTimer;
+    let suspended = false;
+    window.addEventListener('musicviewhide', () => {
+        suspended = true;
+        clearInterval(eventsTimer);
+    }, { once: true });
     function resetStrips() {
         clearInterval(eventsTimer);
         frame.querySelectorAll('.cmx-regime, .cmx-delta').forEach(node => node.remove());
     }
 
     async function refresh() {
-        if (retry.disabled) return;
+        if (suspended || retry.disabled) return;
         retry.disabled = true;
         const todayRetry = document.querySelector('#todayGrid .cmx-retry');
         if (todayRetry) {
@@ -916,6 +921,7 @@
             // Only the initial paint can run ahead of the matrix. Refresh both together.
             const firstPaint = !snapshot;
             const data = await loadSnapshot(firstPaint ? renderToday : null);
+            if (suspended) return;
             const focused = document.activeElement;
             const focusedCell = grid.contains(focused) ? cellKey(focused) : null;
             resetStrips();
@@ -939,11 +945,12 @@
             if (data.events.length || data.eventsDay) eventsTimer = setInterval(renderEvents, 60000);
             keepAnchor();
             previous.then(archive => {
-                if (snapshot !== data) return;
+                if (suspended || snapshot !== data) return;
                 showPrevious(archive);
                 keepAnchor();
             });
         } catch (error) {
+            if (suspended) return;
             console.warn('Consensus matrix:', error);
             snapshot = null;
             resetStrips();

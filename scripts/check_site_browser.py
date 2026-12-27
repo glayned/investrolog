@@ -62,6 +62,139 @@ def music_controls(page):
     assert page.locator("#backgroundMusic").evaluate("audio => audio.paused")
 
 
+def fresh(route):
+    # Use the checked-in layer schema but don't depend on today's publication dates.
+    path = ROOT / urlsplit(route.request.url).path.lstrip("/")
+    if not path.is_file():
+        return route.continue_()
+    data = json.loads(path.read_text())
+    data["valid_until"] = "2099-01-01"
+    route.fulfill(json=data)
+
+
+def continuous_music(browser, origin, width):
+    context = browser.new_context(locale="ru", viewport={"width": width, "height": 860})
+    page = context.new_page()
+    page.set_default_timeout(6000)
+    requests, errors, actions = [], [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda req: requests.append(req.url) if req.url.endswith("/song.mp3") else None)
+    page.route("https://**", lambda route: route.abort())
+    page.route("**/next/layers/*.json", fresh)
+    payment = "https://payment.example.test/checkout"
+
+    def terminal(route):
+        action = urlsplit(route.request.url).query.split("=")[-1]
+        actions.append(action)
+        if action == "checkout-config":
+            route.fulfill(json={"enabled": True, "telegram": True})
+        elif action in ("signin", "logout", "agent"):
+            route.fulfill(json={"result": "ok"})
+        elif action == "session":
+            route.fulfill(json={"result": "ok", "access": {"active": True, "expires_at": "2099-01-01"}})
+        elif action == "options":
+            route.fulfill(json={"result": "limit"})
+        elif action == "checkout-start":
+            assert route.request.post_data_json["tariff"] == "s3"
+            route.fulfill(json={"result": "redirect", "url": payment})
+        else:
+            route.abort()
+
+    page.route("https://functions.yandexcloud.net/**", terminal)
+    page.route(payment, lambda route: route.fulfill(content_type="text/html", body="Test checkout"))
+    page.goto(origin + "/")
+    assert not requests
+    expect(page.locator(".music-view")).to_have_count(0)
+    page.evaluate("""() => {
+        window.player = document.querySelector('#backgroundMusic');
+        player.muted = true;
+        window.interruptions = [];
+        player.addEventListener('playing', () => {
+            for (const type of ['pause', 'waiting', 'emptied', 'error', 'loadstart']) {
+                player.addEventListener(type, () => interruptions.push(type));
+            }
+        }, {once:true});
+    }""")
+    page.locator(".sb-music-btn").click()
+    page.wait_for_function("player.currentTime > 0")
+    frame = page.frame_locator(".music-view.is-current")
+    button = frame.locator(".sb-music-btn")
+
+    def playing(path):
+        expect(page).to_have_url(origin + path)
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(frame.locator("html")).to_have_attribute("lang", "en" if path.startswith("/en/") else "ru")
+        page.wait_for_function("""() => {
+            const doc = document.querySelector('.music-view.is-current').contentDocument;
+            return doc.URL === location.href && doc.title === document.title;
+        }""")
+        time = page.evaluate("player.currentTime")
+        page.wait_for_function("t => player.currentTime > t + 0.1", arg=time)
+        assert not page.evaluate("interruptions"), path
+        assert len(requests) == 1, requests
+
+    journal = '.sb-nav a[href="/track/"]' if width > 768 else '.sb-bnav a[href="/track/"]'
+    page.locator(journal).click()
+    playing("/track/")
+    frame.locator("[data-sb-theme]").click()
+    expect(page.locator('meta[name="theme-color"]')).to_have_attribute("content", "#f2f0eb")
+    page.evaluate("localStorage.setItem('ms-terminal-session', 'test.123.session')")
+    frame.locator(".sb-cta").click()
+    playing("/terminal/")
+    expect(frame.locator("#terminal")).to_have_attribute("data-state", "ok")
+    frame.locator('a[href="/terminal/options/"]').click()
+    playing("/terminal/options/")
+    expect(frame.locator("#options")).to_have_attribute("data-state", "limit")
+    frame.locator('.od-markets a[href="?m=NG"]').click()
+    playing("/terminal/options/?m=NG")
+    frame.locator('.policy-nav a[href="/terminal/"]').click()
+    playing("/terminal/")
+    frame.locator("[data-logout]:visible").click()
+    expect(frame.locator("#terminal")).to_have_attribute("data-state", "guest")
+    assert not page.evaluate("localStorage.getItem('ms-terminal-session')")
+    page.evaluate("history.go(-3)")
+    playing("/terminal/")
+    expect(frame.locator("#terminal")).to_have_attribute("data-state", "guest")
+    for direction, path in (("back", "/track/"), ("back", "/"), ("forward", "/track/"), ("forward", "/terminal/")):
+        page.evaluate(f"history.{direction}()")
+        playing(path)
+    frame.locator('.sb-lang [hreflang="en"]').click()
+    playing("/en/terminal/")
+    frame.locator(".sb-brand").click()
+    playing("/en/")
+    expect(frame.locator(".cmx-row[data-r]")).to_have_count(6)
+    if width <= 768:
+        frame.locator('.sb-bnav a[href="#matrix-table"]').click()
+        playing("/en/#matrix-table")
+    button.click()
+    expect(button).to_have_attribute("aria-pressed", "false")
+    paused = page.evaluate("player.currentTime")
+    frame.locator(".sb-cta").click()
+    expect(frame.locator("#terminal")).to_have_attribute("data-state", "guest")
+    expect(button).to_have_attribute("aria-pressed", "false")
+    assert abs(page.evaluate("player.currentTime") - paused) < 0.05
+    assert page.evaluate("interruptions.splice(0)") == ["pause"]
+    button.click()
+    playing("/en/terminal/")
+
+    signin = frame.locator("[data-signin]:visible")
+    signin.locator("input").fill("reader@example.test")
+    signin.locator("button").click()
+    expect(signin.locator("[data-mail-status]")).not_to_be_empty()
+    assert "signin" in actions
+    frame.locator('[data-period="3"]').click()
+    frame.locator('[data-plan="site"] [data-plan-cta]').click()
+    playing("/en/terminal/#web-checkout")
+    form = frame.locator("[data-checkout-form]")
+    expect(form.locator("[name=period]")).to_have_value("3")
+    form.locator("input").fill("reader@example.test")
+    form.locator("button").click()
+    expect(page).to_have_url(payment)
+    expect(page.locator("body")).to_have_text("Test checkout")
+    assert not errors, errors
+    context.close()
+
+
 def jump(page, home):
     page.locator('.sb-bnav a[href$="#matrix-table"]').click()
     expect(page).to_have_url(home + "#matrix-table")
@@ -114,15 +247,6 @@ def check(browser, origin, output, lang):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("https://**", lambda route: route.abort())
     page.add_init_script(f"localStorage.setItem('ms-lang', '{lang}')")
-
-    # Use the checked-in layer schema but don't depend on today's publication dates.
-    def fresh(route):
-        path = ROOT / urlsplit(route.request.url).path.lstrip("/")
-        if not path.is_file():
-            return route.continue_()
-        data = json.loads(path.read_text())
-        data["valid_until"] = "2099-01-01"
-        route.fulfill(json=data)
 
     page.route("**/next/layers/*.json", fresh)
     for width in (1280, 390, 320):
@@ -186,5 +310,8 @@ if __name__ == "__main__":
         for language in ("ru", "en"):
             check(browser, origin, output, language)
             print(f"{language}: browser checks passed")
+        for width in (1280, 390):
+            continuous_music(browser, origin, width)
+            print(f"{width}: continuous music and simulated checkout passed")
         if not cdp:
             browser.close()
