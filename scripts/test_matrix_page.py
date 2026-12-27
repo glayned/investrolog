@@ -40,6 +40,14 @@ class MatrixAvailabilityTest(unittest.TestCase):
                 const partial = await loadSnapshot();
                 assert.deepEqual(partial.missing, ['b']);
                 assert.equal(scoreText(partial.instruments[0].consensus), '0/1');
+                applyPrevious(partial, { markets: { NG: {
+                    cells: { a: { signal: 1 }, b: { signal: 1 } },
+                    consensus: { aligned: true, dir: 'bull' }
+                } } });
+                const gas = partial.instruments[0];
+                assert.equal(gas.cells.a.was.state, 'bull');
+                assert.equal(gas.cells.b.was, undefined);
+                assert.equal(gas.alignedBefore, undefined);
                 files[layers[1].source] = { ...layer, layer: 'b' };
                 const data = await loadSnapshot();
                 assert.equal(data.partial, false);

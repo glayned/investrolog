@@ -10,7 +10,7 @@ ASSET_VERSIONS = {
     "/css/terminal-options.css": 15,
     "/css/terminal-showcase.css": 15,
     "/js/main.js": 33,
-    "/js/matrix.js": 8,
+    "/js/matrix.js": 9,
     "/js/mcp-demo.js": 3,
     "/js/nav.js": 4,
     "/js/ng-moex-card.js": 5,

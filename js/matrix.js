@@ -66,6 +66,7 @@
             deltaTitle: date => `Изменения с ${date}`,
             deltaCells: n => `${n} ${['клетка', 'клетки', 'клеток'][n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : 2]}`,
             deltaNone: 'Сигналы без изменений',
+            deltaPartial: 'Сопоставимые сигналы без изменений',
             deltaMetrics: ids => `Новые значения: ${ids}`,
             deltaUnavailable: 'Нет данных для сравнения',
             deltaAligned: (id, dir) => `${id}: слои сошлись ${dir}`,
@@ -133,6 +134,7 @@
             deltaTitle: date => `Changes since ${date}`,
             deltaCells: n => `${n} ${n === 1 ? 'cell' : 'cells'}`,
             deltaNone: 'Signals unchanged',
+            deltaPartial: 'Comparable signals unchanged',
             deltaMetrics: ids => `Updated values: ${ids}`,
             deltaUnavailable: 'No data for comparison',
             deltaAligned: (id, dir) => `${id}: layers aligned ${dir}`,
@@ -667,7 +669,7 @@
         const strip = el('p', { class: 'cmx-delta' },
             el('span', { class: 'cmx-delta-title', text: T.deltaTitle(reportFormat.format(p.date)) }));
         if (signals) strip.append(el('span', null, el('i', { class: 'cmx-delta-mark', 'aria-hidden': 'true' }), T.deltaCells(signals)));
-        else if (!gained.length && !lost.length) strip.append(el('span', { text: T.deltaNone }));
+        else if (!gained.length && !lost.length) strip.append(el('span', { text: snapshot.missing.length ? T.deltaPartial : T.deltaNone }));
         if (updated.length) strip.append(el('span', { text: T.deltaMetrics(updated.map(i => i.id).join(', ')) }));
         strip.append(...gained, ...lost);
         grid.before(strip);
@@ -809,9 +811,11 @@
             const market = previous.markets[instrument.id];
             if (!market || !market.cells || typeof market.cells !== 'object') continue;
             let comparable = false;
+            let sameVoters = true;
             for (const layer of data.layers) {
                 const cell = instrument.cells[layer.id];
                 const was = normalizeCell(market.cells[layer.id], layer);
+                if (layer.votes && (cell.state === 'na') !== (was.state === 'na')) sameVoters = false;
                 if (cell.state === 'na' || was.state === 'na') continue;
                 comparable = true;
                 if (cell.state !== was.state || cell.level !== was.level) cell.was = was;
@@ -820,7 +824,7 @@
             if (!comparable) continue;
             data.previous = previous;
             const c = market.consensus;
-            if (c && typeof c.aligned === 'boolean') instrument.alignedBefore = c.aligned ? c.dir : null;
+            if (sameVoters && c && typeof c.aligned === 'boolean') instrument.alignedBefore = c.aligned ? c.dir : null;
         }
     }
 
@@ -926,7 +930,7 @@
             if (data.events.length || data.eventsDay) eventsTimer = setInterval(renderEvents, 60000);
             keepAnchor();
             previous.then(archive => {
-                if (snapshot !== data || data.missing.length) return;
+                if (snapshot !== data) return;
                 showPrevious(archive);
                 keepAnchor();
             });
