@@ -67,7 +67,6 @@ def render_english(source, locale):
             ru_href="/about/",
             en_href="/en/about/",
             current_path="/en/about/",
-            theme_mode="main",
         ),
         html,
     )

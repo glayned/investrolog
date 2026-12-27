@@ -447,7 +447,6 @@ def document(lang, title, description, path, head_links, body, robots=None, trai
             ru_href=path,
             en_href="/en" + path,
             current_path=own,
-            theme_mode="nav",
         ),
         '<div class="container">',
         '<main class="mh">',

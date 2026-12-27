@@ -16,9 +16,9 @@
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <link href="/css/styles.css?v=36" rel="stylesheet"/>
-<link href="/css/matrix.css?v=18" rel="stylesheet"/>
-<link href="/css/terminal-showcase.css?v=15" rel="stylesheet"/>
-<script defer src="/js/nav.js?v=4"></script>
+<link href="/css/matrix.css?v=19" rel="stylesheet"/>
+<link href="/css/terminal-showcase.css?v=16" rel="stylesheet"/>
+<script defer src="/js/nav.js?v=5"></script>
 </head>
 <body>
 <header class="site-bar" data-active="terminal">
@@ -129,19 +129,19 @@
 <div>
 <span class="tms-kicker">DiTrade Terminal</span>
 <h1 class="tms-title">Терминал и опционный модуль</h1>
-<p class="tms-lead">Открытая матрица показывает сигналы по шести рынкам с задержкой. По подписке доступны:</p>
+<p class="tms-lead">Оперативный терминал с детальным разбором и рабочей средой для трейдеров в закрытой Telegram-группе, плюс закрытый раздел сайта с интерактивным опционным модулем по шести рынкам и доступом для ИИ-агента по MCP.</p>
 <ul class="tms-facts">
-<li><strong>Telegram</strong> — алерты в момент события, торговые сценарии и чат трейдеров.</li>
-<li><strong>Сайт</strong> — опционные уровни, история по страйкам и MCP-ключ для ИИ-агента.</li>
-<li><strong>Сайт + Telegram</strong> — оба формата в одной подписке.</li>
+<li>6 рынков матрицы · NG, CL, GC, SI, CC, KC</li>
+<li>Опционные уровни и история по страйкам · CME, ICE</li>
+<li>Личный MCP-ключ для ИИ-программ · до 200 запросов в сутки</li>
 </ul>
 <div class="tms-actions">
-<a class="btn tms-btn-primary" href="#plans">Сравнить тарифы</a>
-<a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Войти</a>
+<a class="btn tms-btn-primary" href="#plans">Выбрать доступ</a>
+<a class="btn" href="https://t.me/DiTradeApp" rel="noopener noreferrer" target="_blank">Уже есть подписка · Войти</a>
 </div>
-<p class="tms-login-hint">«Войти» откроет бота @DiTradeApp. Выберите «Мой доступ» → «Открыть сайт».</p>
+<p class="tms-login-hint">Вход на сайт по одноразовой ссылке из бота @DiTradeApp: «Мой доступ» → «Открыть сайт», либо по ссылке из письма.</p>
 <form aria-label="Вход по e-mail" class="tm-mail" data-signin novalidate>
-<p class="tm-mail-lead">Или получите ссылку для входа на почту, привязанную к подписке.</p>
+<p class="tm-mail-lead">Нет доступа к Telegram? Войдите по e-mail, который привязали в кабинете.</p>
 <div class="subscribe-row">
 <input aria-label="E-mail" autocomplete="email" class="order-input subscribe-input" inputmode="email" maxlength="254" placeholder="you@example.com" type="email"/>
 <button class="btn" type="submit">Получить ссылку</button>
@@ -181,8 +181,8 @@
 <h3>Закрытый раздел сайта (Опционы + MCP)</h3>
 <p>Аналитический раздел в браузере и программный доступ к данным матрицы для вашего ИИ-агента.</p>
 <ul class="tms-list">
-<li>Опционы CME и ICE по шести рынкам: NG, CL, GC, SI, CC, KC. История и сравнение дней по страйкам</li>
-<li>Личный MCP-сервер для Claude, ChatGPT, Cursor, Codex, Hermes и ещё 11 программ · до 200 запросов в сутки</li>
+<li>Интерактивные опционы по рынкам: история показателей и сравнение дней по страйкам</li>
+<li>Личный MCP-сервер для Claude, ChatGPT, Cursor, Codex, Hermes и ещё 11 программ</li>
 <li>Запасной канал для планирования в браузере, до 2 устройств одновременно</li>
 </ul>
 </article>
@@ -246,7 +246,7 @@
 <li>Опционы по 6 рынкам (детально по страйкам)</li>
 <li>MCP-доступ для 16 ИИ-программ</li>
 <li>До 2 устройств одновременно</li>
-<li class="tms-list-muted">Без алертов и чата в Telegram</li>
+<li class="tms-list-muted">Без закрытой Telegram-среды</li>
 </ul>
 <a class="btn" data-plan-cta href="https://t.me/DiTradeApp?start=buy_s1" rel="noopener noreferrer" target="_blank">Подключить Сайт</a>
 <a class="tms-plan-alt" data-plan-alt hidden href="https://t.me/DiTradeApp?start=buy_s1" rel="noopener noreferrer" target="_blank">или оплатить в Telegram</a>
@@ -257,7 +257,7 @@
 <h3>Сайт + Telegram</h3>
 <span class="tms-badge">Выгодно</span>
 </div>
-<p class="tms-plan-desc">Алерты в момент события и чат в Telegram, опционные уровни на сайте и MCP.</p>
+<p class="tms-plan-desc">Полный доступ: оперативная среда в Telegram, сообщество, опционы на сайте и MCP.</p>
 <div class="tms-price-row">
 <span class="tms-price" data-plan-price>2 500 ₽</span>
 <span class="tms-price-period" data-plan-period>/ 30 дней</span>
@@ -277,7 +277,7 @@
 <div class="tms-plan-head">
 <h3>Telegram</h3>
 </div>
-<p class="tms-plan-desc">Алерты в момент события, разбор торговых сценариев и закрытый чат трейдеров.</p>
+<p class="tms-plan-desc">Основной оперативный продукт: DiTrade <span class="tms-diamond" aria-hidden="true">◆</span> Terminal – рабочая среда трейдеров.</p>
 <div class="tms-price-row">
 <span class="tms-price" data-plan-price>2 000 ₽</span>
 <span class="tms-price-period" data-plan-period>/ 30 дней</span>
@@ -410,7 +410,7 @@
 </div>
 </footer>
 </div>
-<script src="/js/terminal.js?v=27"></script>
+<script src="/js/terminal.js?v=28"></script>
 <script defer src="/js/mcp-demo.js?v=3"></script>
 </body>
 </html>

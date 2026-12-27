@@ -271,26 +271,42 @@
 .cmx-notice:not([hidden]) {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 16px;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--card-bg);
-    font-size: 14px;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    line-height: 1.4;
 }
-.cmx-notice button, .cmx-retry {
+.cmx-notice::before {
+    content: '';
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--signal-accent);
+}
+.cmx-notice button {
+    flex: none;
+    min-height: 36px;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--signal-accent);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.cmx-retry {
     border: 1px solid var(--signal-accent);
     border-radius: 8px;
     background: transparent;
     color: var(--text-primary);
     padding: 9px 14px;
-    font: inherit;
+    font: 14px var(--font-sans);
+    grid-column: 1 / -1;
+    justify-self: start;
     cursor: pointer;
 }
-.cmx-retry { grid-column: 1 / -1; justify-self: start; font-size: 14px; }
 .cmx-notice button:disabled, .cmx-retry:disabled { opacity: 0.6; cursor: wait; }
 .cmx-wrap.is-unavailable :is(.cmx-toolbar, .cmx-legend) { display: none; }
 

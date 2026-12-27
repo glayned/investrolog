@@ -347,14 +347,12 @@
             start();
         } else if (event.target.closest('[data-period]')) {
             setPeriod(event.target.closest('[data-period]').getAttribute('data-period'));
-        } else if (event.target.closest('[data-theme-toggle]')) {
-            toggleTheme();
         } else if (event.target.closest('[data-video-toggle]')) {
             toggleVideo();
         }
     });
 
-    /* Guest showcase: tariff period switcher & theme toggle. */
+    /* Guest showcase: tariff period switcher. */
     var PLANS = {
         site:   { 1: ['s1', 1000],  3: ['s3', 2500],  6: ['s6', 4500],   12: ['s12', 7900] },
         bundle: { 1: ['b1', 2500],  3: ['b3', 6200],  6: ['b6', 11200],  12: ['b12', 18900] },
@@ -582,64 +580,6 @@
                 checkoutMessage(answer.result);
             }).catch(function () { checkoutMessage('down'); }).then(function () { button.disabled = false; });
         });
-    }
-
-    function runThemeFade(apply) {
-        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (typeof document.startViewTransition !== 'function' || reduceMotion) {
-            apply();
-            return;
-        }
-        var root = document.documentElement;
-        root.classList.add('is-theme-switching');
-        var transition;
-        try {
-            transition = document.startViewTransition(apply);
-        } catch (error) {
-            root.classList.remove('is-theme-switching');
-            apply();
-            return;
-        }
-        var skip = function () {
-            try {
-                if (typeof transition.skipTransition === 'function') transition.skipTransition();
-            } catch (error) {}
-        };
-        transition.ready.catch(skip);
-        transition.finished
-            .finally(function () { root.classList.remove('is-theme-switching'); })
-            .catch(skip);
-    }
-
-    function toggleTheme() {
-        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-        runThemeFade(function () {
-            var meta = document.querySelector('meta[name="theme-color"]');
-            if (dark) {
-                document.documentElement.removeAttribute('data-theme');
-                if (meta) meta.setAttribute('content', '#f2f0eb');
-                try { localStorage.setItem('ms-theme', 'light'); } catch (e) {}
-            } else {
-                document.documentElement.setAttribute('data-theme', 'dark');
-                if (meta) meta.setAttribute('content', '#080808');
-                try { localStorage.setItem('ms-theme', 'dark'); } catch (e) {}
-            }
-            applyAccent();
-        });
-    }
-
-    function applyAccent() {
-        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-        var saved = null;
-        try {
-            saved = localStorage.getItem(dark ? 'ms-accent-dark' : 'ms-accent-light');
-            if (dark && !saved) saved = localStorage.getItem('ms-accent');
-        } catch (e) {}
-        if (saved === 'cyan' || saved === 'amber') {
-            document.documentElement.setAttribute('data-accent', saved);
-        } else {
-            document.documentElement.removeAttribute('data-accent');
-        }
     }
 
     var demoVideo = root.querySelector('.tms-video-frame video');

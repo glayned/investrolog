@@ -53,16 +53,15 @@ def header_params_for(rel_posix: str) -> dict:
         ru_path = "/"
     en_path = norm if is_en else ("/en" + norm)
 
-    if rel_posix == "404.html":
+    if ru_path == "/404.html":
         return {
-            "lang": "ru",
+            "lang": lang,
             "active": "",
             "ru_href": "/",
             "en_href": "/en/",
-            "current_path": "/404.html",
+            "current_path": norm,
             "home_intro": False,
             "show_music": False,
-            "theme_mode": "nav",
         }
     if rel_posix == "ng-moex/index.html":
         return {
@@ -73,7 +72,6 @@ def header_params_for(rel_posix: str) -> dict:
             "current_path": "/ng-moex/",
             "home_intro": False,
             "show_music": False,
-            "theme_mode": "nav",
         }
     if rel_posix in ("index.html", "en/index.html"):
         return {
@@ -84,7 +82,6 @@ def header_params_for(rel_posix: str) -> dict:
             "current_path": norm,
             "home_intro": True,
             "show_music": True,
-            "theme_mode": "main",
         }
     if rel_posix in ("about/index.html", "en/about/index.html"):
         return {
@@ -95,7 +92,6 @@ def header_params_for(rel_posix: str) -> dict:
             "current_path": norm,
             "home_intro": False,
             "show_music": False,
-            "theme_mode": "main",
         }
 
     if ru_path.startswith("/markets/"):
@@ -117,7 +113,6 @@ def header_params_for(rel_posix: str) -> dict:
         "current_path": norm,
         "home_intro": False,
         "show_music": False,
-        "theme_mode": "nav",
     }
 
 
@@ -135,20 +130,21 @@ def sync_page_text(
 
     updated = ASSET_VER_RE.sub(replace_asset, text)
 
-    missing_header = False
-    missing_footer = False
+    missing_header = missing_footer = False
     if rel_posix not in NO_SHELL_PAGES:
-        params = header_params_for(rel_posix)
-        if HEADER_RE.search(updated):
-            expected_header = render_header(**params)
-            updated = HEADER_RE.sub(lambda _: expected_header, updated, count=1)
-        else:
-            missing_header = True
-        if FOOTER_RE.search(updated):
-            expected_footer = render_footer(params["lang"])
-            updated = FOOTER_RE.sub(lambda _: expected_footer, updated, count=1)
-        else:
-            missing_footer = True
+        sections = [updated]
+        marker = '<template id="not-found-en">'
+        if rel_posix == "404.html":
+            sections = updated.split(marker, 1)
+            if len(sections) != 2:
+                return updated, sorted(set(unknown)), True, True
+        for i, section in enumerate(sections):
+            params = header_params_for(("en/" if i else "") + rel_posix)
+            section, headers = HEADER_RE.subn(lambda _: render_header(**params), section, count=1)
+            sections[i], footers = FOOTER_RE.subn(lambda _: render_footer(params["lang"]), section, count=1)
+            missing_header |= not headers
+            missing_footer |= not footers
+        updated = marker.join(sections)
 
     return updated, sorted(set(unknown)), missing_header, missing_footer
 

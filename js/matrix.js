@@ -60,6 +60,7 @@
             unavailable: 'Данные не загрузились.',
             partial: 'Данные неполные',
             missing: labels => `Нет актуальных данных: ${labels}.`,
+            missingBrief: labels => `Нет данных: ${labels}`,
             retry: 'Повторить',
             loading: 'Загружаем данные…',
             regimeTitle: 'Режим волатильности',
@@ -128,6 +129,7 @@
             unavailable: 'Market data could not be loaded.',
             partial: 'Partial data',
             missing: labels => `Current data unavailable: ${labels}.`,
+            missingBrief: labels => `No data: ${labels}`,
             retry: 'Retry',
             loading: 'Loading data…',
             regimeTitle: 'Volatility regime',
@@ -912,7 +914,7 @@
             resetStrips();
             snapshot = data;
             frame.classList.remove('is-unavailable');
-            showNotice(data.missing.length ? T.missing(data.missing.join(', ')) : '');
+            showNotice(data.missing.length ? T.missingBrief(data.missing.join(', ')) : '');
             renderMeta();
             renderRegime();
             renderMatrix();

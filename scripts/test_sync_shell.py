@@ -14,7 +14,7 @@ class SyncShellTests(unittest.TestCase):
         self.assertEqual(home_ru["active"], "home")
         self.assertTrue(home_ru["home_intro"])
         self.assertTrue(home_ru["show_music"])
-        self.assertEqual(home_ru["theme_mode"], "main")
+        self.assertIn("data-sb-theme", site_header.render_header(**home_ru))
 
         home_en = sync_shell.header_params_for("en/index.html")
         self.assertEqual(home_en["lang"], "en")

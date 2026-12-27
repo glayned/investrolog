@@ -806,7 +806,6 @@ function animateNG(canvas) {
 /* ════════════════════════════════════════
    THEME
 ════════════════════════════════════════ */
-const THEME_KEY = 'ms-theme';
 const PAGE_LANGUAGE = document.documentElement.lang === 'en' ? 'en' : 'ru';
 const ORDER_TEXT = {
     ru: {
@@ -825,53 +824,6 @@ const ORDER_TEXT = {
     }
 };
 
-function setTheme(isDark) {
-  const html = document.documentElement;
-  const sunIcon = document.querySelector('.sun-icon');
-  const moonIcon = document.querySelector('.moon-icon');
-  const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (isDark) {
-    html.setAttribute('data-theme', 'dark');
-    if (themeColor) themeColor.setAttribute('content', '#080808');
-    if (sunIcon) sunIcon.style.display = 'block';
-    if (moonIcon) moonIcon.style.display = 'none';
-  } else {
-    html.removeAttribute('data-theme');
-    if (themeColor) themeColor.setAttribute('content', '#f2f0eb');
-    if (sunIcon) sunIcon.style.display = 'none';
-    if (moonIcon) moonIcon.style.display = 'block';
-  }
-  signalAccentRgb = null;
-  applyAccent();
-}
-
-function runThemeFade(apply) {
-  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (typeof document.startViewTransition !== 'function' || reduceMotion) {
-    apply();
-    return;
-  }
-  const root = document.documentElement;
-  root.classList.add('is-theme-switching');
-  let transition;
-  try {
-    transition = document.startViewTransition(apply);
-  } catch (error) {
-    root.classList.remove('is-theme-switching');
-    apply();
-    return;
-  }
-  const skip = () => {
-    try {
-      if (typeof transition.skipTransition === 'function') transition.skipTransition();
-    } catch (error) {}
-  };
-  transition.ready.catch(skip);
-  transition.finished
-    .finally(() => root.classList.remove('is-theme-switching'))
-    .catch(skip);
-}
-
 function nudgeElement(element) {
   if (!element || reducedMotionQuery.matches) return;
   element.classList.remove('is-nudge');
@@ -885,56 +837,29 @@ function nudgeElement(element) {
   element.addEventListener('animationend', finish);
 }
 
-function applyTheme() {
-  let saved = null;
-  try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
-  if (saved === 'dark' || saved === 'light') {
-    setTheme(saved === 'dark');
-    return;
-  }
-  setTheme(true);
-}
-
-function toggleTheme() {
-  const willBeDark = document.documentElement.getAttribute('data-theme') !== 'dark';
-  runThemeFade(() => {
-    setTheme(willBeDark);
-    try { localStorage.setItem(THEME_KEY, willBeDark ? 'dark' : 'light'); } catch (e) {}
-  });
-}
-
 const dialEl = document.querySelector('.ms-dial');
 let dialTrigger = null;
 function accentTheme() {
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
   return {
     key: isDark ? 'ms-accent-dark' : 'ms-accent-light',
-    defaultAccent: isDark ? 'amber' : 'cyan',
-    isDark
+    defaultAccent: isDark ? 'amber' : 'cyan'
   };
 }
-function setAccent(accent) {
+function syncDialAccent() {
   const theme = accentTheme();
-  document.documentElement.setAttribute('data-accent', accent);
+  const accent = document.documentElement.getAttribute('data-accent') || theme.defaultAccent;
   signalAccentRgb = null;
   if (dialTrigger) {
     dialTrigger.setAttribute('aria-pressed', String(accent !== theme.defaultAccent));
   }
 }
-function applyAccent() {
-  let saved = null;
-  const theme = accentTheme();
-  try {
-    saved = localStorage.getItem(theme.key);
-    if (theme.isDark && !saved) saved = localStorage.getItem('ms-accent');
-  } catch (e) {}
-  setAccent(saved === 'cyan' || saved === 'amber' ? saved : theme.defaultAccent);
-}
 function toggleAccent() {
   const theme = accentTheme();
   const current = document.documentElement.getAttribute('data-accent') || theme.defaultAccent;
   const next = current === 'cyan' ? 'amber' : 'cyan';
-  setAccent(next);
+  document.documentElement.setAttribute('data-accent', next);
+  syncDialAccent();
   try { localStorage.setItem(theme.key, next); } catch (e) {}
   if (dialTrigger) {
     dialTrigger.classList.remove('is-pulsing');
@@ -951,7 +876,8 @@ if (dialEl) {
   dialTrigger.addEventListener('animationend', () => dialTrigger.classList.remove('is-pulsing'));
   dialEl.appendChild(dialTrigger);
 }
-applyAccent();
+document.addEventListener('themechange', syncDialAccent);
+syncDialAccent();
 
 /* ════════════════════════════════════════
    MUSIC
@@ -979,8 +905,6 @@ function toggleMusic() {
    INIT
 ════════════════════════════════════════ */
 window.addEventListener('DOMContentLoaded', () => {
-    applyTheme();
-
     document.querySelectorAll('[data-language-link]').forEach(link => {
         link.addEventListener('click', () => {
             if (window.location.hash) link.hash = window.location.hash;

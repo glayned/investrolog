@@ -4,19 +4,19 @@
 ASSET_VERSIONS = {
     "/css/fonts.css": 1,
     "/css/home.css": 11,
-    "/css/matrix.css": 18,
+    "/css/matrix.css": 19,
     "/css/ng-moex.css": 20,
     "/css/styles.css": 36,
     "/css/terminal-options.css": 15,
-    "/css/terminal-showcase.css": 15,
-    "/js/main.js": 33,
-    "/js/matrix.js": 9,
+    "/css/terminal-showcase.css": 16,
+    "/js/main.js": 34,
+    "/js/matrix.js": 10,
     "/js/mcp-demo.js": 3,
-    "/js/nav.js": 4,
+    "/js/nav.js": 5,
     "/js/ng-moex-card.js": 5,
     "/js/ng-moex.js": 26,
     "/js/terminal-options.js": 21,
-    "/js/terminal.js": 27,
+    "/js/terminal.js": 28,
 }
 
 NAV_SCRIPT_TAG = f'<script defer src="/js/nav.js?v={ASSET_VERSIONS["/js/nav.js"]}"></script>'
@@ -110,7 +110,7 @@ LABELS = {
             ("CC", "Cocoa", "ICE · signal history", "/en/markets/cc/"),
             ("KC", "Coffee", "ICE · signal history", "/en/markets/kc/"),
         ),
-        "moex": ("MOEX", "NG ↔ MOEX Calculator", "CME vs MOEX basis spread", "/ng-moex/"),
+        "moex": ("MOEX", "NG ↔ MOEX Calculator (RU)", "CME vs MOEX basis spread", "/ng-moex/"),
     },
 }
 
@@ -123,14 +123,8 @@ def render_header(
     current_path="",
     home_intro=False,
     show_music=False,
-    theme_mode="nav",
 ):
-    """Render the unified fixed top bar HTML.
-
-    theme_mode:
-      - 'main': uses onclick="toggleTheme()" (main.js)
-      - 'nav': uses data-sb-theme (nav.js standalone crossfade)
-    """
+    """Render the unified fixed top bar HTML."""
     t = LABELS[lang]
     base = t["base"]
 
@@ -177,15 +171,14 @@ def render_header(
 
     if lang == "ru":
         ru_link = f'<a aria-current="page" class="language-link active" data-language-link href="{ru_href}" hreflang="ru" lang="ru">RU</a>'
-        en_link = f'<a class="language-link" data-language-link href="{en_href}" hreflang="en" lang="en">EN</a>'
+        hint = ' aria-label="English home page" title="English home page"' if current_path == "/ng-moex/" else ""
+        en_link = f'<a class="language-link" data-language-link href="{en_href}" hreflang="en" lang="en"{hint}>EN</a>'
     else:
         ru_link = f'<a class="language-link" data-language-link href="{ru_href}" hreflang="ru" lang="ru">RU</a>'
         en_link = f'<a aria-current="page" class="language-link active" data-language-link href="{en_href}" hreflang="en" lang="en">EN</a>'
 
-    if theme_mode == "main":
-        theme_btn = f'<button aria-label="{t["theme_label"]}" class="sb-icon-btn theme-toggle" onclick="toggleTheme()" title="{t["theme_label"]}" type="button">{SUN_SVG}{MOON_SVG}</button>'
-    else:
-        theme_btn = f'<button aria-label="{t["theme_label"]}" class="sb-icon-btn" data-sb-theme title="{t["theme_label"]}" type="button">{SUN_SVG}{MOON_SVG}</button>'
+    theme_class = " theme-toggle" if active in ("home", "about") else ""
+    theme_btn = f'<button aria-label="{t["theme_label"]}" class="sb-icon-btn{theme_class}" data-sb-theme title="{t["theme_label"]}" type="button">{SUN_SVG}{MOON_SVG}</button>'
 
     music_btn = ""
     if show_music:
@@ -250,7 +243,7 @@ FOOTER_LABELS = {
             ("Matrix", "/en/"),
             ("Journal", "/en/track/"),
             ("Methodology", "/en/methodology/"),
-            ("NG ↔ MOEX", "/ng-moex/"),
+            ("NG ↔ MOEX (RU)", "/ng-moex/"),
             ("Terminal", "/en/terminal/"),
             ("About", "/en/about/"),
         ),

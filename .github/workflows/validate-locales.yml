@@ -10,6 +10,25 @@ permissions:
   contents: read
 
 jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check responsive navigation and matrix recovery in Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/python" -m pip install 'playwright==1.66.1'
+          "$RUNNER_TEMP/browser/bin/python" scripts/check_site_browser.py "$RUNNER_TEMP/site-shots"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: site-screenshots
+          path: ${{ runner.temp }}/site-shots
+          retention-days: 7
+
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 5

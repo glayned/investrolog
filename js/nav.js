@@ -177,19 +177,19 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      var trigger = document.querySelector('[data-sb-bnav][aria-expanded="true"]') ||
+        (mBtn && mBtn.getAttribute('aria-expanded') === 'true' && mBtn);
+      if (!trigger) return;
       setDropdown(false);
       closeSheets();
+      trigger.focus({ preventScroll: true });
     }
   });
 
-  // Theme toggle on pages without main.js / terminal.js
+  // Shared by every page with a site bar. The inline head script sets the initial theme.
   var themeBtn = bar.querySelector('[data-sb-theme]');
-  if (themeBtn && !themeBtn.hasAttribute('data-theme-toggle') && !themeBtn.hasAttribute('onclick')) {
+  if (themeBtn) {
     themeBtn.addEventListener('click', function () {
-      if (typeof window.toggleTheme === 'function') {
-        window.toggleTheme();
-        return;
-      }
       var root = document.documentElement;
       var willBeDark = root.getAttribute('data-theme') !== 'dark';
       var apply = function () {
@@ -208,8 +208,9 @@
           saved = localStorage.getItem(willBeDark ? 'ms-accent-dark' : 'ms-accent-light');
           if (willBeDark && !saved) saved = localStorage.getItem('ms-accent');
         } catch (e) {}
-        if (saved === 'cyan' || saved === 'amber') root.setAttribute('data-accent', saved);
-        else root.removeAttribute('data-accent');
+        var defaultAccent = willBeDark ? 'amber' : 'cyan';
+        root.setAttribute('data-accent', saved === 'cyan' || saved === 'amber' ? saved : defaultAccent);
+        document.dispatchEvent(new Event('themechange'));
       };
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (typeof document.startViewTransition !== 'function' || reduce) {
