@@ -1,8 +1,10 @@
 (function () {
+  var isEn = document.documentElement.lang === 'en';
+  initToTop();
+
   var bar = document.querySelector('.site-bar');
   if (!bar) return;
 
-  var isEn = document.documentElement.lang === 'en';
   var base = isEn ? '/en' : '';
   var active = bar.getAttribute('data-active');
   var matrixHref = (active === 'home' ? '' : base + '/') + '#matrix-table';
@@ -88,6 +90,50 @@
 
   bar.insertAdjacentHTML('afterend', mobileHtml);
 
+  function initToTop() {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'toTop';
+    btn.className = 'to-top';
+    btn.setAttribute('aria-label', isEn ? 'Back to top' : 'Наверх');
+    btn.innerHTML = '<svg aria-hidden="true" fill="none" viewBox="0 0 24 24">' +
+      '<path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>';
+    document.body.appendChild(btn);
+
+    var from = document.getElementById('access');
+    var to = document.getElementById('projects');
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var start, end;
+      if (from && to) {
+        // On the homepage, fade in between the access and projects sections.
+        start = from.getBoundingClientRect().top + window.scrollY - window.innerHeight;
+        end = to.getBoundingClientRect().top + window.scrollY;
+      } else {
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        start = Math.min(max * 0.5, window.innerHeight);
+        end = Math.min(max * 0.9, window.innerHeight * 1.4);
+      }
+      var p = end > start ? Math.min(1, Math.max(0, (window.scrollY - start) / (end - start))) : 0;
+      btn.style.opacity = p;
+      btn.style.transform = 'translateY(' + (1 - p) * 8 + 'px)';
+      btn.classList.toggle('visible', p > 0);
+    }
+    function requestUpdate() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    }
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+    if ('ResizeObserver' in window) new ResizeObserver(requestUpdate).observe(document.body);
+    btn.addEventListener('click', function () {
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    });
+    update();
+  }
   var backdrop = document.querySelector('[data-sb-backdrop]');
   var sheets = document.querySelectorAll('[data-sb-sheet]');
   var bnavBtns = document.querySelectorAll('[data-sb-bnav]');
