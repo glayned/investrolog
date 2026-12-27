@@ -128,10 +128,12 @@ def check(browser, origin, output, lang):
 
     # GitHub Pages returns the same 404 body at any unknown URL, without a redirect.
     missing = home + "missing/nested/"
+    page.add_init_script("delete Element.prototype.replaceChildren")
     page.route(missing, lambda route: route.fulfill(status=404, path=ROOT / "404.html"))
     assert page.goto(missing).status == 404
     expect(page.locator("html")).to_have_attribute("lang", lang)
     expect(page.locator("h1")).to_have_text("Page not found" if lang == "en" else "Страница не найдена")
+    expect(page.locator(".nf-actions a").first).to_be_visible()
     expect(page.locator(".sb-brand")).to_have_attribute("href", prefix)
     expect(page.locator(".sb-bnav a").first).to_have_attribute("href", prefix + "#matrix-table")
     if lang == "en":

@@ -178,7 +178,9 @@ html[lang="en"] body:not([lang="en"]) { visibility: hidden; }
 </template>
 <script>
 if (document.documentElement.lang === 'en') {
-    document.body.replaceChildren(document.getElementById('not-found-en').content);
+    var englishPage = document.getElementById('not-found-en').content;
+    document.body.textContent = '';
+    document.body.appendChild(englishPage);
     document.body.lang = 'en';
 }
 </script>
