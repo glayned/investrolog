@@ -57,11 +57,17 @@
             subscriptionUnsubscribed: 'Вы отписаны.',
             subscriptionExpired: 'Ссылка устарела. Оставьте адрес ещё раз.',
             subscribeInvalid: 'Проверьте адрес почты.',
-            unavailable: 'Снимок рынка временно недоступен. Свежие данные — в Терминале.',
+            unavailable: 'Данные не загрузились.',
+            partial: 'Данные неполные',
+            missing: labels => `Нет актуальных данных: ${labels}.`,
+            retry: 'Повторить',
+            loading: 'Загружаем данные…',
             regimeTitle: 'Режим волатильности',
             deltaTitle: date => `Изменения с ${date}`,
             deltaCells: n => `${n} ${['клетка', 'клетки', 'клеток'][n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : 2]}`,
-            deltaNone: 'без изменений',
+            deltaNone: 'Сигналы без изменений',
+            deltaMetrics: ids => `Новые значения: ${ids}`,
+            deltaUnavailable: 'Нет данных для сравнения',
             deltaAligned: (id, dir) => `${id}: слои сошлись ${dir}`,
             deltaLost: id => `${id}: согласия больше нет`,
             was: (date, label) => `Было ${date}: ${label}`,
@@ -118,11 +124,17 @@
             subscriptionUnsubscribed: 'You are unsubscribed.',
             subscriptionExpired: 'The link has expired. Enter your address again.',
             subscribeInvalid: 'Check the email address.',
-            unavailable: 'The market snapshot is temporarily unavailable. Fresh data is in the Terminal.',
+            unavailable: 'Market data could not be loaded.',
+            partial: 'Partial data',
+            missing: labels => `Current data unavailable: ${labels}.`,
+            retry: 'Retry',
+            loading: 'Loading data…',
             regimeTitle: 'Volatility regime',
             deltaTitle: date => `Changes since ${date}`,
             deltaCells: n => `${n} ${n === 1 ? 'cell' : 'cells'}`,
-            deltaNone: 'no changes',
+            deltaNone: 'Signals unchanged',
+            deltaMetrics: ids => `Updated values: ${ids}`,
+            deltaUnavailable: 'No data for comparison',
             deltaAligned: (id, dir) => `${id}: layers aligned ${dir}`,
             deltaLost: id => `${id}: consensus is gone`,
             was: (date, label) => `On ${date}: ${label}`,
@@ -152,6 +164,17 @@
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let snapshot = null;
     let filter = 'all';
+    let selection;
+    const notice = el('div', { class: 'cmx-notice', hidden: true });
+    const message = el('span', { role: 'status' });
+    const retry = el('button', { type: 'button', text: T.retry });
+    notice.append(message, retry);
+    grid.before(notice);
+
+    function showNotice(text) {
+        notice.hidden = !text;
+        message.textContent = text;
+    }
 
     function el(tag, props, ...children) {
         const node = document.createElement(tag);
@@ -292,7 +315,9 @@
         for (const instrument of data.instruments) {
             instrument.cells[layer.id] = normalizeCell(valid ? raw.cells[instrument.id] : null, layer);
         }
-        if (valid) layer.live = { source: text(raw.source, 24), reportDate };
+        if (valid && data.instruments.some(i => i.cells[layer.id].state !== 'na')) {
+            layer.live = { source: text(raw.source, 24), reportDate };
+        }
     }
 
     function liveLabel(layer, compact) {
@@ -328,7 +353,7 @@
         return cell.state === 'ctx' ? (cell.scale || VOL_LABELS)[cell.level] : STATE_LABELS[cell.state];
     }
 
-    function scoreText(c) { return `${c.lead}/${c.total}`; }
+    function scoreText(c) { return c.total ? `${c.lead}/${c.total}` : '—'; }
 
     /* ── Matrix ── */
     function renderMatrix() {
@@ -353,7 +378,7 @@
 
         const rows = instruments.map((instrument, index) => {
             const c = instrument.consensus;
-            const row = el('div', { class: `cmx-row${c.aligned ? ' is-aligned' : ''}`, 'data-r': String(index) });
+            const row = el('div', { class: `cmx-row${c.aligned ? ' is-aligned' : ''}`, 'data-r': String(index), 'data-market': instrument.id });
             row.append(el('button', {
                 class: 'cmx-btn cmx-name', type: 'button', 'data-kind': 'row',
                 'aria-label': `${instrument.name}: ${T.wholeMarket}`
@@ -390,9 +415,17 @@
         const tiles = document.getElementById('todayGrid');
         const count = document.getElementById('todayCount');
         if (!strip || !tiles || !count) return;
+        strip.hidden = false;
+        if (!snapshot) {
+            count.textContent = T.unavailable;
+            const button = el('button', { type: 'button', class: 'cmx-retry', text: T.retry });
+            button.addEventListener('click', refresh);
+            tiles.replaceChildren(button);
+            return;
+        }
         const { instruments } = snapshot;
         const aligned = instruments.filter(i => i.consensus.aligned).length;
-        count.textContent = aligned ? T.todayAligned(aligned, instruments.length) : T.todayNone;
+        count.textContent = snapshot.partial ? T.partial : aligned ? T.todayAligned(aligned, instruments.length) : T.todayNone;
         tiles.replaceChildren(...instruments.map(instrument => {
             const c = instrument.consensus;
             const bar = el('span', { class: 'cmx-bar', 'aria-hidden': 'true' });
@@ -408,7 +441,6 @@
             bar,
             el('span', { class: 'today-score', text: score }));
         }));
-        strip.hidden = false;
     }
 
     function dataRows() { return [...grid.querySelectorAll('.cmx-row[data-r]')]; }
@@ -420,7 +452,7 @@
             if (!row.hidden) visible++;
         }
         statusEl.hidden = visible > 0;
-        if (!visible) statusEl.textContent = T.noneAligned;
+        if (!visible) statusEl.textContent = snapshot.partial ? T.partial : T.noneAligned;
         document.querySelectorAll('.cmx-filter-btn').forEach(btn => {
             btn.setAttribute('aria-pressed', String(btn.dataset.filter === filter));
         });
@@ -468,7 +500,7 @@
         }
         const chip = c.aligned
             ? el('span', { class: 'cmx-state is-aligned', 'data-s': c.dir }, glyph(), el('span', { text: T.aligned }))
-            : el('span', { class: 'cmx-state', text: T.notAligned });
+            : el('span', { class: 'cmx-state', text: c.total ? T.notAligned : STATE_LABELS.na });
         const historyLink = /^[A-Z0-9]+$/.test(instrument.id) && el('a', {
             class: 'cmx-history', text: T.history,
             href: `/${LANG === 'en' ? 'en/' : ''}markets/${instrument.id.toLowerCase()}/`
@@ -490,14 +522,17 @@
     }
 
     function wasLine(cell) {
-        return cell.was && el('p', { class: 'cmx-detail-was', text: T.was(reportFormat.format(snapshot.previous.date), stateLabel(cell.was)) });
+        const before = cell.was || cell.previousMetric;
+        if (!before) return null;
+        const label = [stateLabel(before), before.metric].filter(Boolean).join(' · ');
+        return el('p', { class: 'cmx-detail-was', text: T.was(reportFormat.format(snapshot.previous.date), label) });
     }
 
     function renderCellDetail(instrument, layer) {
         const cell = instrument.cells[layer.id];
         const chip = el('span', { class: 'cmx-state', 'data-s': cell.state }, mark(cell),
             el('span', { text: [stateLabel(cell), cell.metric].filter(Boolean).join(' · ') }));
-        const note = cell.state === 'na' ? T.notCovered : cell.note;
+        const note = cell.state === 'na' ? (layer.source && !layer.live ? T.missing(layer.label) : T.notCovered) : cell.note;
         const origin = layer.live ? liveLabel(layer) : snapshot.demo ? T.demo : '';
         const closed = layer.closed ? layer.closed.charAt(0).toUpperCase() + layer.closed.slice(1) + '.' : '';
         const ngCellLink = LANG !== 'en' && instrument.id === 'NG' && (layer.id === 'options' || layer.id === 'moex') && el('a', {
@@ -529,16 +564,30 @@
         element.addEventListener('animationend', finish);
     }
 
-    function select(button) {
+    function cellKey(button) {
+        if (!button) return null;
+        return { market: button.parentElement.dataset.market, layer: button.dataset.layer, sum: button.classList.contains('cmx-sum') };
+    }
+
+    function findCell(key) {
+        if (!key) return null;
+        const row = dataRows().find(r => r.dataset.market === key.market);
+        if (!row || row.hidden) return null;
+        if (!key.layer) return row.querySelector(key.sum ? '.cmx-sum' : '.cmx-name');
+        return [...row.querySelectorAll('.cmx-cell')].find(b => b.dataset.layer === key.layer);
+    }
+
+    function select(button, animate = true) {
         const row = button.parentElement;
         const instrument = snapshot.instruments[Number(row.dataset.r)];
         if (!instrument) return;
+        selection = cellKey(button);
         grid.querySelectorAll('.cmx-btn.is-active').forEach(b => b.classList.remove('is-active'));
         button.classList.add('is-active');
         const layer = button.dataset.kind === 'cell' && snapshot.layers.find(l => l.id === button.dataset.layer);
         detailEl.replaceChildren(...(layer ? renderCellDetail(instrument, layer) : renderRowDetail(instrument)));
         detailEl.hidden = false;
-        nudgeElement(detailEl);
+        if (animate) nudgeElement(detailEl);
     }
 
     /* ── Stamp + events ── */
@@ -601,20 +650,26 @@
     /* What moved since the last finished day of the archive: new and lost consensus first, then the number of cells */
     function renderDelta() {
         const p = snapshot.previous;
-        if (!p) return;
+        if (!p) {
+            grid.before(el('p', { class: 'cmx-delta', text: T.deltaUnavailable }));
+            return;
+        }
         const gained = [], lost = [];
         for (const instrument of snapshot.instruments) {
             const c = instrument.consensus, before = instrument.alignedBefore;
+            if (before === undefined) continue;
             if (c.aligned && before !== c.dir) gained.push(el('b', { text: T.deltaAligned(instrument.id, DIRECTION_WORDS[c.dir]) }));
             else if (!c.aligned && before) lost.push(el('span', { text: T.deltaLost(instrument.id) }));
         }
-        const cells = snapshot.instruments.reduce((n, i) => n + Object.values(i.cells).filter(cell => cell.was).length, 0);
-        const count = cells
-            ? el('span', null, el('i', { class: 'cmx-delta-mark', 'aria-hidden': 'true' }), T.deltaCells(cells))
-            : el('span', { text: T.deltaNone });
+        const cells = snapshot.instruments.flatMap(i => Object.values(i.cells));
+        const signals = cells.filter(cell => cell.was).length;
+        const updated = snapshot.instruments.filter(i => Object.values(i.cells).some(cell => cell.previousMetric));
         const strip = el('p', { class: 'cmx-delta' },
             el('span', { class: 'cmx-delta-title', text: T.deltaTitle(reportFormat.format(p.date)) }));
-        strip.append(count, ...gained, ...lost);
+        if (signals) strip.append(el('span', null, el('i', { class: 'cmx-delta-mark', 'aria-hidden': 'true' }), T.deltaCells(signals)));
+        else if (!gained.length && !lost.length) strip.append(el('span', { text: T.deltaNone }));
+        if (updated.length) strip.append(el('span', { text: T.deltaMetrics(updated.map(i => i.id).join(', ')) }));
+        strip.append(...gained, ...lost);
         grid.before(strip);
     }
 
@@ -750,18 +805,22 @@
     /* A cell counts as changed only when both days have data: a layer that went silent is not a market move */
     function applyPrevious(data, previous) {
         if (!previous) return;
-        data.previous = previous;
         for (const instrument of data.instruments) {
             const market = previous.markets[instrument.id];
             if (!market || !market.cells || typeof market.cells !== 'object') continue;
+            let comparable = false;
             for (const layer of data.layers) {
                 const cell = instrument.cells[layer.id];
                 const was = normalizeCell(market.cells[layer.id], layer);
                 if (cell.state === 'na' || was.state === 'na') continue;
+                comparable = true;
                 if (cell.state !== was.state || cell.level !== was.level) cell.was = was;
+                else if (cell.metric && was.metric && cell.metric !== was.metric) cell.previousMetric = was;
             }
+            if (!comparable) continue;
+            data.previous = previous;
             const c = market.consensus;
-            instrument.alignedBefore = c && c.aligned === true && (c.dir === 'bull' || c.dir === 'bear') ? c.dir : null;
+            if (c && typeof c.aligned === 'boolean') instrument.alignedBefore = c.aligned ? c.dir : null;
         }
     }
 
@@ -782,6 +841,11 @@
             })
         ]);
         for (const instrument of data.instruments) instrument.consensus = consensus(instrument, data.voting);
+        if (!data.instruments.some(i => i.consensus.total)) throw new Error('No voting data available');
+        const missing = data.layers.filter(layer => layer.source && !layer.live);
+        const empty = data.instruments.filter(i => !i.consensus.total);
+        data.partial = missing.some(layer => layer.votes) || empty.length > 0;
+        data.missing = [...missing.map(layer => layer.label), ...empty.map(i => i.id)];
         data.events = normalizeEvents(events);
         /* The day the calendar was last written: only a file of today may say "nothing today" */
         data.eventsDay = data.events.valid && typeof events.report_date === 'string' ? events.report_date : null;
@@ -791,9 +855,9 @@
 
     /* The archive never holds back the matrix: the marks arrive on top of a page that already works */
     function showPrevious(previous) {
-        if (!previous || !snapshot) return;
         applyPrevious(snapshot, previous);
         renderDelta();
+        if (!snapshot.previous) return;
         for (const button of grid.querySelectorAll('.cmx-cell')) {
             const instrument = snapshot.instruments[Number(button.parentElement.dataset.r)];
             if (!instrument.cells[button.dataset.layer].was) continue;
@@ -817,27 +881,77 @@
         if (target) target.scrollIntoView({ behavior: 'auto' });
     }
 
-    const previous = loadPrevious().catch(error => {
-        console.warn('Consensus matrix: archive:', error);
-        return null;
-    });
+    const frame = grid.parentElement;
+    let eventsTimer;
+    function resetStrips() {
+        clearInterval(eventsTimer);
+        frame.querySelectorAll('.cmx-regime, .cmx-delta').forEach(node => node.remove());
+    }
 
-    loadSnapshot().then(data => {
-        snapshot = data;
-        renderMeta();
-        renderRegime();
-        renderMatrix();
-        renderToday();
-        const aligned = dataRows().find(row => row.classList.contains('is-aligned'));
-        select((aligned || dataRows()[0]).querySelector('.cmx-name'));
-        applyFilter();
-        renderEvents();
-        if (snapshot.events.length || snapshot.eventsDay) setInterval(renderEvents, 60000);
-        keepAnchor();
-        previous.then(showPrevious).then(keepAnchor);
-    }).catch(error => {
-        console.warn('Consensus matrix:', error);
-        statusEl.hidden = false;
-        statusEl.textContent = T.unavailable;
+    async function refresh() {
+        if (retry.disabled) return;
+        retry.disabled = true;
+        const todayRetry = document.querySelector('#todayGrid .cmx-retry');
+        if (todayRetry) {
+            todayRetry.disabled = true;
+            todayRetry.textContent = T.loading;
+        }
+        if (!notice.hidden) message.textContent = T.loading;
+        const previous = loadPrevious().catch(error => {
+            console.warn('Consensus matrix: archive:', error);
+            return null;
+        });
+        try {
+            const data = await loadSnapshot();
+            const focused = document.activeElement;
+            const focusedCell = grid.contains(focused) ? cellKey(focused) : null;
+            resetStrips();
+            snapshot = data;
+            frame.classList.remove('is-unavailable');
+            showNotice(data.missing.length ? T.missing(data.missing.join(', ')) : '');
+            renderMeta();
+            renderRegime();
+            renderMatrix();
+            renderToday();
+            const preferred = findCell(selection);
+            const aligned = grid.querySelector('.cmx-row.is-aligned .cmx-name');
+            select(preferred || aligned || grid.querySelector('.cmx-name'), false);
+            applyFilter();
+            if (focusedCell) findCell(focusedCell)?.focus({ preventScroll: true });
+            if (focused?.href && !focused.isConnected) {
+                const links = document.querySelectorAll('#cmxDetail a, #todayGrid a');
+                [...links].find(link => link.href === focused.href)?.focus({ preventScroll: true });
+            }
+            renderEvents();
+            if (data.events.length || data.eventsDay) eventsTimer = setInterval(renderEvents, 60000);
+            keepAnchor();
+            previous.then(archive => {
+                if (snapshot !== data || data.missing.length) return;
+                showPrevious(archive);
+                keepAnchor();
+            });
+        } catch (error) {
+            console.warn('Consensus matrix:', error);
+            snapshot = null;
+            resetStrips();
+            frame.classList.add('is-unavailable');
+            grid.replaceChildren();
+            statusEl.hidden = detailEl.hidden = true;
+            renderToday();
+            const events = document.getElementById('cmxEvents');
+            if (events) events.hidden = true;
+            showNotice(T.unavailable);
+            keepAnchor();
+        } finally {
+            retry.disabled = false;
+        }
+    }
+    retry.addEventListener('click', refresh);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') refresh();
     });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) refresh();
+    });
+    refresh();
 })();

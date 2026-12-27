@@ -11,6 +11,55 @@ MATRIX_JS = (ROOT / "js" / "matrix.js").read_text(encoding="utf-8")
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
+class MatrixAvailabilityTest(unittest.TestCase):
+    def test_failed_layers_and_comparable_signals(self):
+        functions = ("text", "scale", "layerPath", "httpsUrl", "normalizeCell", "normalizeSnapshot",
+                     "normalizeEvents", "normalizeRegime", "expired", "applyLayer", "consensus",
+                     "scoreText", "applyPrevious", "loadSnapshot")
+        source = "\n".join(re.search(
+            rf"    (?:async )?function {name}\([^\n]*\) \{{(?:[^\n]+|.*?\n    \}})", MATRIX_JS, re.S
+        ).group(0) for name in functions)
+        script = r"""
+            const assert = require('node:assert/strict');
+            const LANG = 'en', MIN_ALIGNED = 4, HORIZONS = { days: 'Days' }, SNAPSHOT_URL = 'snapshot';
+            const layers = ['a', 'b'].map(id => ({
+                id, label: id, source: `/next/layers/${id}.json`, horizon: 'days', votes: true
+            }));
+            const files = { snapshot: { schema: 1, layers, instruments: [{ id: 'NG', name: 'Gas' }] } };
+            async function fetchJson(url) {
+                if (!files[url]) throw Error('offline');
+                return files[url];
+            }
+        """ + source + r"""
+            (async () => {
+                await assert.rejects(loadSnapshot(), /No voting data/);
+                const layer = { schema: 1, layer: 'a', report_date: '2026-01-01',
+                    cells: { NG: { signal: 0, metric: 'bears 58%' } } };
+                files[layers[0].source] = layer;
+                files[layers[1].source] = { ...layer, layer: 'b', valid_until: '2001-01-01' };
+                const partial = await loadSnapshot();
+                assert.deepEqual(partial.missing, ['b']);
+                assert.equal(scoreText(partial.instruments[0].consensus), '0/1');
+                files[layers[1].source] = { ...layer, layer: 'b' };
+                const data = await loadSnapshot();
+                assert.equal(data.partial, false);
+                assert.equal(scoreText(data.instruments[0].consensus), '0/2');
+                applyPrevious(data, { markets: { NG: { cells: {} } } });
+                assert.equal(data.previous, undefined);
+                applyPrevious(data, { markets: { NG: { cells: {
+                    a: { signal: 0, metric: 'bulls 67%' }, b: { signal: -1 }
+                } } } });
+                const { a, b } = data.instruments[0].cells;
+                assert.equal(a.was, undefined);
+                assert.equal(a.previousMetric.metric, 'bulls 67%');
+                assert.equal(b.was.state, 'bear');
+            })().catch(err => { console.error(err); process.exitCode = 1; });
+        """
+        done = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
 class EmptyCalendarDayTest(unittest.TestCase):
     def test_only_a_calendar_written_today_says_the_day_is_empty(self):
         source = "".join(re.search(pattern, MATRIX_JS, re.S).group(0) for pattern in (

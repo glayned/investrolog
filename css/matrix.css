@@ -268,6 +268,31 @@
     color: var(--text-secondary);
 }
 .cmx-status[hidden] { display: none; }
+.cmx-notice:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card-bg);
+    font-size: 14px;
+}
+.cmx-notice button, .cmx-retry {
+    border: 1px solid var(--signal-accent);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-primary);
+    padding: 9px 14px;
+    font: inherit;
+    cursor: pointer;
+}
+.cmx-retry { grid-column: 1 / -1; justify-self: start; font-size: 14px; }
+.cmx-notice button:disabled, .cmx-retry:disabled { opacity: 0.6; cursor: wait; }
+.cmx-wrap.is-unavailable :is(.cmx-toolbar, .cmx-legend) { display: none; }
 
 .cmx-legend {
     display: flex;
