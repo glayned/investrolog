@@ -3,14 +3,14 @@
 
 ASSET_VERSIONS = {
     "/css/fonts.css": 1,
-    "/css/home.css": 11,
+    "/css/home.css": 12,
     "/css/matrix.css": 19,
     "/css/ng-moex.css": 20,
-    "/css/styles.css": 36,
+    "/css/styles.css": 37,
     "/css/terminal-options.css": 15,
     "/css/terminal-showcase.css": 16,
-    "/js/main.js": 35,
-    "/js/matrix.js": 10,
+    "/js/main.js": 36,
+    "/js/matrix.js": 11,
     "/js/mcp-demo.js": 3,
     "/js/nav.js": 6,
     "/js/ng-moex-card.js": 5,
@@ -220,14 +220,12 @@ FOOTER_LABELS = {
             ("Матрица", "/"),
             ("Журнал", "/track/"),
             ("Методика", "/methodology/"),
-            ("NG ↔ MOEX", "/ng-moex/"),
             ("Терминал", "/terminal/"),
-            ("О проекте", "/about/"),
         ),
         "legal": (
-            ("Telegram", "https://t.me/investrolog", True),
-            ("Оферта", "/offer/", False),
-            ("Приватность", "/privacy/", False),
+            ("О проекте", "/about/"),
+            ("Оферта", "/offer/"),
+            ("Приватность", "/privacy/"),
         ),
         "tagline": "Трейдинг, словно симфония чисел.",
     },
@@ -237,14 +235,12 @@ FOOTER_LABELS = {
             ("Matrix", "/en/"),
             ("Journal", "/en/track/"),
             ("Methodology", "/en/methodology/"),
-            ("NG ↔ MOEX (RU)", "/ng-moex/"),
             ("Terminal", "/en/terminal/"),
-            ("About", "/en/about/"),
         ),
         "legal": (
-            ("Telegram", "https://t.me/investrolog", True),
-            ("Terms", "/en/offer/", False),
-            ("Privacy", "/en/privacy/", False),
+            ("About", "/en/about/"),
+            ("Terms", "/en/offer/"),
+            ("Privacy", "/en/privacy/"),
         ),
         "tagline": "Trading, like a symphony of numbers.",
     },
@@ -254,18 +250,15 @@ FOOTER_LABELS = {
 def render_footer(lang="ru"):
     """Render the unified site footer HTML."""
     f = FOOTER_LABELS[lang]
-    nav_links = "".join(f'<a href="{href}">{label}</a>' for label, href in f["links"])
-    legal_links = "".join(
-        f'<a href="{href}" rel="noopener" target="_blank">{label} ↗</a>'
-        if ext
-        else f'<a href="{href}">{label}</a>'
-        for label, href, ext in f["legal"]
-    )
+
+    def links(group):
+        return "".join(f'<a href="{href}">{label}</a>' for label, href in f[group])
+
     return "\n".join((
         "<footer>",
         f'<nav aria-label="{f["nav_label"]}" class="ft-top">',
-        f'<div class="ft-links">{nav_links}</div>',
-        f'<div class="ft-legal">{legal_links}</div>',
+        f'<div class="ft-links">{links("links")}</div>',
+        f'<div class="ft-legal">{links("legal")}</div>',
         "</nav>",
         '<div class="ft-meta">',
         "<span>© 2026 InvestroLog × DataMatrix</span>",

@@ -67,6 +67,13 @@
 /* ── "Today" strip ── */
 .today { grid-area: today; position: relative; z-index: 5; min-height: 116px; }
 .today[hidden] { display: block; visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+    .today:not([hidden]) { animation: today-in 380ms cubic-bezier(.22, 1, .36, 1); }
+    @keyframes today-in {
+        from { opacity: 0; transform: translateY(5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+}
 .today-head {
     display: flex;
     justify-content: space-between;
@@ -143,6 +150,10 @@
     .today-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .today-tile { padding: 9px; gap: 6px; }
     .today-name { display: none; }
+}
+
+@media (max-width: 365px) {
+    .today:lang(ru) { min-height: 212px; }
 }
 
 /* Matrix legend: the two links stay on one line where the legend is wide enough for them */

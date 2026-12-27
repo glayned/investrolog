@@ -61,6 +61,20 @@ class MatrixAvailabilityTest(unittest.TestCase):
                 assert.equal(a.was, undefined);
                 assert.equal(a.previousMetric.metric, 'bulls 67%');
                 assert.equal(b.was.state, 'bear');
+
+                const context = { ...layers[0], id: 'context', label: 'Context', votes: false, source: '/next/layers/context.json' };
+                layers.push(context);
+                let release;
+                files[context.source] = new Promise(resolve => { release = resolve; });
+                let early;
+                const pending = loadSnapshot(snapshot => {
+                    early = scoreText(snapshot.instruments[0].consensus);
+                    assert.equal(snapshot.partial, false);
+                });
+                await new Promise(resolve => setImmediate(resolve));
+                assert.equal(early, '0/2');
+                release(null);
+                assert.deepEqual((await pending).missing, ['Context']);
             })().catch(err => { console.error(err); process.exitCode = 1; });
         """
         done = subprocess.run(["node", "-e", script], capture_output=True, text=True)

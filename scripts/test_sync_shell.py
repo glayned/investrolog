@@ -2,6 +2,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from xml.etree import ElementTree
 
 import site_header
 import sync_shell
@@ -35,6 +36,14 @@ class SyncShellTests(unittest.TestCase):
         offer_ru = sync_shell.header_params_for("offer/index.html")
         self.assertEqual(offer_ru["active"], "")
         self.assertEqual(offer_ru["en_href"], "/en/offer/")
+
+    def test_footer_link_groups(self):
+        for lang, prefix in (("ru", "/"), ("en", "/en/")):
+            footer = ElementTree.fromstring(site_header.render_footer(lang))
+            for group, paths in (("ft-links", ("", "track/", "methodology/", "terminal/")),
+                                 ("ft-legal", ("about/", "offer/", "privacy/"))):
+                links = footer.findall(f'nav/div[@class="{group}"]/a')
+                self.assertEqual([link.get("href") for link in links], [prefix + path for path in paths])
 
     def test_music_is_shared_and_lazy(self):
         for page in ("index.html", "en/index.html", "terminal/index.html", "en/markets/ng/index.html", "404.html"):

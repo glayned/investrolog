@@ -1670,8 +1670,8 @@ function closeOrderModal() {
    has the project card of that post, the card is shown in a window instead.
 ════════════════════════════════════════ */
 const MODULE_TEXT = {
-    ru: { kicker: layer => `Модуль Терминала · слой ${layer}`, terminal: 'Открыть Терминал', post: 'Публикация в Telegram ↗', close: 'Закрыть' },
-    en: { kicker: layer => `Terminal module · ${layer} layer`, terminal: 'Open the Terminal', post: 'Telegram post ↗', close: 'Close' }
+    ru: { kicker: layer => `Модуль Терминала · слой ${layer}`, terminal: 'Открыть Терминал', post: 'Публикация в Telegram', close: 'Закрыть' },
+    en: { kicker: layer => `Terminal module · ${layer} layer`, terminal: 'Open the Terminal', post: 'Telegram post', close: 'Close' }
 };
 const MODULE_TERMINAL_URL = PAGE_LANGUAGE === 'en' ? '/en/terminal/' : '/terminal/';
 let moduleLastFocus = null;
@@ -1726,7 +1726,7 @@ function openModuleModal(card, layerLabel, trigger) {
     title.id = 'moduleTitle';
     const links = document.createElement('div');
     links.className = 'module-links';
-    [[MODULE_TERMINAL_URL, copy.terminal, 'btn btn-primary'], [card.href, copy.post, 'btn']].forEach(([href, label, cls]) => {
+    [[MODULE_TERMINAL_URL, copy.terminal, 'btn btn-primary'], [card.href, copy.post, 'btn external-link']].forEach(([href, label, cls]) => {
         const a = document.createElement('a');
         a.className = cls;
         a.href = href;

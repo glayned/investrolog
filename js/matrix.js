@@ -28,7 +28,7 @@
             noneAligned: 'Сегодня слои нигде не сошлись — это тоже информация.',
             inTerminal: 'В Терминале',
             openTerminal: 'Открыть Терминал',
-            bot: 'Telegram-бот ↗',
+            bot: 'Telegram-бот',
             aboutModule: 'О модуле',
             history: 'История рынка по дням',
             rowClosed: 'Уровни, стопы и план «если – то» по этому рынку, алерты в момент события.',
@@ -97,7 +97,7 @@
             noneAligned: 'No market has its layers aligned today — that is information too.',
             inTerminal: 'In the Terminal',
             openTerminal: 'Open the Terminal',
-            bot: 'Telegram bot ↗',
+            bot: 'Telegram bot',
             aboutModule: 'About the module',
             history: 'Market history by day',
             rowClosed: 'Levels, stops and an if–then plan for this market, alerts at the moment of the event.',
@@ -414,22 +414,22 @@
     }
 
     /* ── First-screen strip: one tile per market, linking to its page ── */
-    function renderToday() {
+    function renderToday(data) {
         const strip = document.getElementById('today');
         const tiles = document.getElementById('todayGrid');
         const count = document.getElementById('todayCount');
         if (!strip || !tiles || !count) return;
         strip.hidden = false;
-        if (!snapshot) {
+        if (!data) {
             count.textContent = T.unavailable;
             const button = el('button', { type: 'button', class: 'cmx-retry', text: T.retry });
             button.addEventListener('click', refresh);
             tiles.replaceChildren(button);
             return;
         }
-        const { instruments } = snapshot;
+        const { instruments } = data;
         const aligned = instruments.filter(i => i.consensus.aligned).length;
-        count.textContent = snapshot.partial ? T.partial : aligned ? T.todayAligned(aligned, instruments.length) : T.todayNone;
+        count.textContent = data.partial ? T.partial : aligned ? T.todayAligned(aligned, instruments.length) : T.todayNone;
         tiles.replaceChildren(...instruments.map(instrument => {
             const c = instrument.consensus;
             const bar = el('span', { class: 'cmx-bar', 'aria-hidden': 'true' });
@@ -476,7 +476,7 @@
             // main.js opens the module window for a[data-module] when the page has the module's card
             moduleUrl
                 ? el('a', { class: 'btn', href: moduleUrl, target: '_blank', rel: 'noopener noreferrer', 'data-module': moduleLabel, text: T.aboutModule })
-                : el('a', { class: 'btn', href: BOT_URL, target: '_blank', rel: 'noopener noreferrer', text: T.bot }));
+                : el('a', { class: 'btn external-link', href: BOT_URL, target: '_blank', rel: 'noopener noreferrer', text: T.bot }));
         return el('div', { class: 'cmx-closed' },
             el('span', { class: 'cmx-detail-kicker', text: T.inTerminal }),
             el('p', { text: body }), links);
@@ -830,27 +830,32 @@
         }
     }
 
-    async function loadSnapshot() {
+    async function loadSnapshot(onConsensus) {
         const data = normalizeSnapshot(await fetchJson(SNAPSHOT_URL));
-        /* Optional strips load alongside the layers, so they add no time to the first paint */
         const optional = (source, name) => source
             ? fetchJson(source).catch(error => {
                 console.warn(`Consensus matrix: ${name}:`, error);
                 return null;
             })
             : null;
-        const [events, regime] = await Promise.all([
+        const loadLayer = async layer => {
+            if (layer.source) applyLayer(data, layer, await optional(layer.source, `layer ${layer.id}`));
+        };
+        const votes = Promise.all(data.voting.map(loadLayer));
+        const context = Promise.all([
             optional(data.eventsSource, 'calendar'),
             optional(data.regimeSource, 'VIX regime'),
-            ...data.layers.filter(layer => layer.source).map(async layer => {
-                applyLayer(data, layer, await optional(layer.source, `layer ${layer.id}`));
-            })
+            ...data.layers.filter(layer => !layer.votes).map(loadLayer)
         ]);
+        await votes;
         for (const instrument of data.instruments) instrument.consensus = consensus(instrument, data.voting);
         if (!data.instruments.some(i => i.consensus.total)) throw new Error('No voting data available');
-        const missing = data.layers.filter(layer => layer.source && !layer.live);
         const empty = data.instruments.filter(i => !i.consensus.total);
-        data.partial = missing.some(layer => layer.votes) || empty.length > 0;
+        data.partial = data.voting.some(layer => layer.source && !layer.live) || empty.length > 0;
+        if (onConsensus) onConsensus(data);
+
+        const [events, regime] = await context;
+        const missing = data.layers.filter(layer => layer.source && !layer.live);
         data.missing = [...missing.map(layer => layer.label), ...empty.map(i => i.id)];
         data.events = normalizeEvents(events);
         /* The day the calendar was last written: only a file of today may say "nothing today" */
@@ -908,7 +913,9 @@
             return null;
         });
         try {
-            const data = await loadSnapshot();
+            // Only the initial paint can run ahead of the matrix. Refresh both together.
+            const firstPaint = !snapshot;
+            const data = await loadSnapshot(firstPaint ? renderToday : null);
             const focused = document.activeElement;
             const focusedCell = grid.contains(focused) ? cellKey(focused) : null;
             resetStrips();
@@ -918,7 +925,7 @@
             renderMeta();
             renderRegime();
             renderMatrix();
-            renderToday();
+            if (!firstPaint) renderToday(data);
             const preferred = findCell(selection);
             const aligned = grid.querySelector('.cmx-row.is-aligned .cmx-name');
             select(preferred || aligned || grid.querySelector('.cmx-name'), false);
@@ -943,7 +950,7 @@
             frame.classList.add('is-unavailable');
             grid.replaceChildren();
             statusEl.hidden = detailEl.hidden = true;
-            renderToday();
+            renderToday(null);
             const events = document.getElementById('cmxEvents');
             if (events) events.hidden = true;
             showNotice(T.unavailable);
