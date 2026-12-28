@@ -67,7 +67,10 @@
   function sitePage(url) {
     return url.origin === location.origin && !url.username && !url.password &&
       /^\/(?:en\/)?(?:(?:about|methodology|privacy|offer|ng-moex|terminal(?:\/options)?|track(?:\/\d{4}-\d{2}-\d{2})?|markets\/[a-z]+)\/)?$/.test(url.pathname) &&
-      (!url.search || (url.pathname.endsWith('/terminal/options/') && /^\?m=[A-Z]{2}$/.test(url.search))) &&
+      (!url.search || (url.pathname.endsWith('/terminal/options/') && /^\?m=[A-Z]{2}$/.test(url.search)) ||
+        Array.from(url.searchParams.keys()).every(function (name) {
+          return /^utm_(source|medium|campaign|content|term)$/.test(name);
+        })) &&
       (!url.hash || /^#[\w-]+$/.test(url.hash));
   }
 

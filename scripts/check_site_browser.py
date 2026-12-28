@@ -102,7 +102,8 @@ def continuous_music(browser, origin, width):
 
     page.route("https://functions.yandexcloud.net/**", terminal)
     page.route(payment, lambda route: route.fulfill(content_type="text/html", body="Test checkout"))
-    page.goto(origin + "/")
+    home = "/?utm_source=journal&utm_medium=link" if width == 1280 else "/"
+    page.goto(origin + home)
     assert not requests
     expect(page.locator(".music-view")).to_have_count(0)
     page.evaluate("""() => {
@@ -155,7 +156,7 @@ def continuous_music(browser, origin, width):
     page.evaluate("history.go(-3)")
     playing("/terminal/")
     expect(frame.locator("#terminal")).to_have_attribute("data-state", "guest")
-    for direction, path in (("back", "/track/"), ("back", "/"), ("forward", "/track/"), ("forward", "/terminal/")):
+    for direction, path in (("back", "/track/"), ("back", home), ("forward", "/track/"), ("forward", "/terminal/")):
         page.evaluate(f"history.{direction}()")
         playing(path)
     frame.locator('.sb-lang [hreflang="en"]').click()
