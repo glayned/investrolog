@@ -188,6 +188,15 @@ def continuous_music(browser, origin, width):
     form = frame.locator("[data-checkout-form]")
     expect(form.locator("[name=period]")).to_have_value("3")
     form.locator("input").fill("reader@example.test")
+    for path in ("/en/offer/", "/en/privacy/"):
+        with context.expect_page() as opened:
+            form.locator(f'a[href="{path}"]').click()
+        expect(opened.value).to_have_url(origin + path)
+        opened.value.close()
+        expect(form.locator("input")).to_have_value("reader@example.test")
+        expect(form.locator("[name=period]")).to_have_value("3")
+        expect(form.locator("[name=product]")).to_have_value("s")
+        playing("/en/terminal/#web-checkout")
     form.locator("button").click()
     expect(page).to_have_url(payment)
     expect(page.locator("body")).to_have_text("Test checkout")
