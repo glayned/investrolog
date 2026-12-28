@@ -122,12 +122,17 @@
       if (current) {
         var page = current.contentWindow;
         if (url.pathname === page.location.pathname && url.search === page.location.search) {
+          if (back && history.state && typeof history.state.scroll === 'number') {
+            page.history.replaceState(page.history.state, '', url.href);
+            page.scrollTo(0, history.state.scroll);
+            return;
+          }
           if (url.hash !== page.location.hash) page.location.replace(url.href);
           else if (url.hash) {
             var target = page.document.getElementById(url.hash.slice(1));
             if (target) target.scrollIntoView();
           }
-          if (!url.hash) page.scrollTo(0, (back && history.state && history.state.scroll) || 0);
+          if (!url.hash) page.scrollTo(0, 0);
           return;
         }
       }

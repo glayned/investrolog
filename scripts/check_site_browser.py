@@ -137,6 +137,19 @@ def continuous_music(browser, origin, width):
     journal = '.sb-nav a[href="/track/"]' if width > 768 else '.sb-bnav a[href="/track/"]'
     page.locator(journal).click()
     playing("/track/")
+    frame.locator('.ft-links a[href="/methodology/"]').click()
+    playing("/methodology/")
+    frame.locator('.doc-toc a[href="#layers"]').evaluate("a => a.click()")
+    playing("/methodology/#layers")
+    position = frame.locator("body").evaluate("() => { scrollBy(0, 150); return scrollY; }")
+    assert position > 150
+    frame.locator('.doc-toc a[href="#cell"]').evaluate("a => a.click()")
+    playing("/methodology/#cell")
+    page.evaluate("history.back()")
+    playing("/methodology/#layers")
+    assert frame.locator("body").evaluate("() => scrollY") == position
+    page.evaluate("history.go(-2)")
+    playing("/track/")
     frame.locator("[data-sb-theme]").click()
     expect(page.locator('meta[name="theme-color"]')).to_have_attribute("content", "#f2f0eb")
     page.evaluate("localStorage.setItem('ms-terminal-session', 'test.123.session')")
@@ -184,14 +197,18 @@ def continuous_music(browser, origin, width):
     expect(signin.locator("[data-mail-status]")).not_to_be_empty()
     assert "signin" in actions
     frame.locator('[data-period="3"]').click()
-    frame.locator('[data-plan="site"] [data-plan-cta]').click()
+    plan = frame.locator('[data-plan="site"] [data-plan-cta]')
+    plan.evaluate("a => a.scrollIntoView({block:'center', behavior:'instant'})")
+    plan.click()
     playing("/en/terminal/#web-checkout")
     form = frame.locator("[data-checkout-form]")
     expect(form.locator("[name=period]")).to_have_value("3")
     form.locator("input").fill("reader@example.test")
     for path in ("/en/offer/", "/en/privacy/"):
+        terms = form.locator(f'a[href="{path}"]')
+        terms.evaluate("a => a.scrollIntoView({block:'center', behavior:'instant'})")
         with context.expect_page() as opened:
-            form.locator(f'a[href="{path}"]').click()
+            terms.click()
         expect(opened.value).to_have_url(origin + path)
         opened.value.close()
         expect(form.locator("input")).to_have_value("reader@example.test")
