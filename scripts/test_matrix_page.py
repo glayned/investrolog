@@ -140,7 +140,7 @@ class McpDemoTest(unittest.TestCase):
                 addEventListener(_, handler) { this.click = handler; },
                 text() { return [this.textContent, ...this.children.map(c => c.text())].filter(Boolean).join(' '); }
             });
-            async function render(snapshot, lang = 'en') {
+            async function render(snapshot, lang = 'en', calendar = null) {
                 const body = node(), bar = node(), link = node(), button = node(), other = node();
                 button.dataset.mcpQ = 'natty';
                 other.dataset.mcpQ = 'calendar';
@@ -151,7 +151,8 @@ class McpDemoTest(unittest.TestCase):
                 };
                 vm.runInNewContext(source, {
                     document: { getElementById: () => root, createElement: node, documentElement: { lang } },
-                    window: {}, fetch: async () => ({ ok: true, json: async () => snapshot }),
+                    window: {}, fetch: async path => ({ ok: true,
+                        json: async () => path.endsWith('/calendar.json') ? calendar : snapshot }),
                     Date: class extends Date { static now() { return Date.parse('2026-12-21T19:00:00Z'); } }
                 });
                 button.click();
@@ -163,9 +164,19 @@ class McpDemoTest(unittest.TestCase):
                 const result = body.text();
                 other.click();
                 assert.equal(link.hidden, true);
+                if (calendar) {
+                    await new Promise(setImmediate);
+                    return body.text();
+                }
                 return result;
             }
             (async () => {
+                const events = ['API', 'EIA', 'COT', 'CPI', 'NFP', 'PCE', 'FOMC'].map((title, i) => ({
+                    title, asset: { ru: 'Золото, серебро, USD', en: 'Gold, silver, USD' },
+                    at: '2026-12-22T1' + i + ':00:00Z'
+                }));
+                const calendar = await render(snapshot, 'ru', { events: events.reverse() });
+                assert.match(calendar, /API.*NFP.*PCE.*FOMC · Золото, серебро, USD/);
                 const en = await render(snapshot);
                 assert.match(en, /NGF27 ↔ NGZ6/);
                 assert.match(en, /−0\.059 pts/);

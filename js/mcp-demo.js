@@ -81,7 +81,7 @@
         stateNone: 'Сейчас ни на одном рынке нет 4+ согласованных слоёв — главные перекосы дня:',
         stateAligned: (n) => `Рынков с согласием (4+ слоёв): ${n}`,
         stateClosed: 'С личным MCP-ключом агент дополнительно видит динамику за неделю, страйки опционов и историю движений.',
-        calTitle: 'Ближайшие события по сырью',
+        calTitle: 'Ближайшие события на рынках',
         calEmpty: 'В текущем окне календаря предстоящих событий нет.',
         calClosed: 'Агент может сопоставлять календарь релизов с позиционированием и опционными стенами до выхода данных.',
         up: 'вверх',
@@ -435,8 +435,7 @@
         const upcoming = cal.events
             .map(ev => ({ ev, ts: Date.parse(ev.at) }))
             .filter(x => Number.isFinite(x.ts) && x.ts >= now)
-            .sort((a, b) => a.ts - b.ts)
-            .slice(0, 5);
+            .sort((a, b) => a.ts - b.ts);
 
         if (!upcoming.length) {
             outEl.replaceChildren(el('p', { class: 'mcpd-loading', text: T.calEmpty }));
