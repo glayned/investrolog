@@ -187,6 +187,28 @@ class ReactionTest(unittest.TestCase):
             reactions.refresh(feed, archive, self.release + 95 * reactions.MINUTE)
             self.assertEqual(login.call_count, 3)
 
+    def test_partial_context_survives_a_retry_for_the_pair(self):
+        at = self.release.isoformat()
+        feed = {"cpi": {"values": [at]}}
+        archive = {"cpi": {at: None}}
+        bar = {key: {"value": 10} for key in ("high", "low", "close", "volume")}
+        bars = {self.release + i * reactions.MINUTE: bar for i in range(-30, 30, 5)}
+        prices = dict.fromkeys(bars, 10)
+        with patch.object(reactions, "candles", side_effect=[bars, {}, bars, bars]) as candles, \
+                patch.object(reactions, "prices", side_effect=[{}, {}, prices, {}, {}, {}, prices, prices]):
+            reactions.refresh(feed, archive, self.release + 35 * reactions.MINUTE, "test")
+            point = archive["cpi"][at]
+            self.assertNotIn("gc", point)
+            self.assertEqual(point["context"]["dx"], 0)
+            self.assertIsNotNone(point["context"]["gc"])
+            self.assertIsNone(point["context"]["si"])
+            reactions.refresh(feed, archive, self.release + 60 * reactions.MINUTE, "test")
+            recovered = archive["cpi"][at]
+            self.assertEqual(recovered["step"], 5)
+            self.assertEqual(recovered["context"]["dx"], 0)
+            self.assertIsNotNone(recovered["context"]["si"])
+            self.assertEqual(candles.call_count, 4)
+
     def test_calendar_rollover_and_closed_market(self):
         sunday = dt.datetime(2026, 5, 31, 1, 30, tzinfo=dt.timezone.utc)
         prior = {"values": [sunday.isoformat()]}

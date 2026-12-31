@@ -137,7 +137,8 @@ def refresh(calendar, archive, now, token=None):
             if release.weekday() >= 5:
                 history[at] = {"closed": True}
                 continue
-            if history.get(at):
+            point = history.get(at) or {}
+            if point.get("gc"):
                 continue
             if at in history and now - release > dt.timedelta(days=2):
                 continue
@@ -147,10 +148,12 @@ def refresh(calendar, archive, now, token=None):
                 for step in (1, 5):
                     gold = prices(token, "GC", release, step)
                     silver = prices(token, "SI", release, step)
-                    history[at] = reaction(release, gold, silver, step)
-                    if history[at]:
+                    pair = reaction(release, gold, silver, step)
+                    if pair:
+                        point.update(pair)
                         break
-                if history[at] is None and now - release <= dt.timedelta(days=2):
+                history[at] = point or None
+                if not pair and now - release <= dt.timedelta(days=2):
                     failures += 1
                     print(f"{code} {at}: incomplete minute bars", file=sys.stderr)
             except Exception as exc:
@@ -160,11 +163,14 @@ def refresh(calendar, archive, now, token=None):
                 if failures >= 5:
                     return failures
         if due:
-            archive[code] = {at: history[at] for at in due[-13:] if at in history}
-            latest = history.get(due[-1])
-            if latest and latest.get("gc"):
-                release = dt.datetime.fromisoformat(due[-1]).astimezone(dt.timezone.utc)
+            # Individual instruments can have complete windows even when the pair has gaps.
+            at = due[-1]
+            latest = history.get(at) or {}
+            if not latest.get("closed"):
+                release = dt.datetime.fromisoformat(at).astimezone(dt.timezone.utc)
                 failures += update_context(latest, release, now, token)
+                history[at] = latest
+            archive[code] = {at: history[at] for at in due[-13:] if at in history}
     return failures
 
 
