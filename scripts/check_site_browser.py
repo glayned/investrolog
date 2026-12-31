@@ -401,8 +401,13 @@ def radar(browser, origin, output):
         expect(page.locator("#gasTrend polyline")).to_be_attached()
         expect(page.locator("#metalTrend polyline")).to_be_attached()
         assert page.locator("#openCal").evaluate(button_style) == standard_button
-        expect(page.locator("#gasTrend polyline")).to_have_css("stroke", dark_accent)
-        expect(page.locator("#metalTrend polyline")).to_have_css("stroke", dark_accent)
+        data_amber = "rgb(227, 169, 75)"
+        expect(page.locator(".brief").first).to_have_css("background-color", "rgb(17, 18, 19)")
+        expect(page.locator("#gasSpan")).to_have_css("color", "rgb(162, 165, 167)")
+        expect(page.locator("#gasPct")).to_have_css("color", data_amber)
+        expect(page.locator("#gasTrend polyline")).to_have_css("stroke", data_amber)
+        expect(page.locator("#metalTrend polyline")).to_have_css("stroke", data_amber)
+        expect(page.locator(".promo .btn-primary")).to_have_css("background-color", dark_accent)
         page.locator("#openCal").click()
         with page.expect_download() as event:
             page.locator("#saveCal").click()
@@ -417,6 +422,7 @@ def radar(browser, origin, output):
             assert content == ['""', 'none', 'none'], content
             tabs.nth(1).press("Enter")
         expect(page.locator("#graph circle").first).to_be_attached()
+        expect(page.locator("#graph path[stroke-linejoin]")).to_have_css("stroke", data_amber)
         expect(page.locator("#draw")).to_have_css("accent-color", dark_accent)
         page.locator("#plot").press("ArrowLeft")
         expect(page.locator("#tip")).to_be_visible()

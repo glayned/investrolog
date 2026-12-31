@@ -6,6 +6,21 @@
   --up: #68c8a0;
   --down: #ef9081;
 }
+/* Amber is the default when the dark theme has no saved accent. */
+[data-theme="dark"]:not([data-accent="cyan"]) [data-radar] .panel {
+  --card-bg: #111213;
+}
+[data-theme="dark"]:not([data-accent="cyan"]) [data-radar] :is(
+  .muted, .result .hint, .legend, .feed-note, .sources, .panel p, .panel small, .panel th, .panel svg
+) {
+  --text-secondary: #a2a5a7;
+}
+/* Keep navigation and controls on the shared site accent. */
+[data-theme="dark"]:not([data-accent="cyan"]) [data-radar] :is(
+  .kicker, .radar-accent, #graph, .legend, .control output, #yieldPlot, .fed .quote, .fed .meter
+) {
+  --signal-accent: #e3a94b;
+}
 [hidden] {
   display: none !important;
 }
