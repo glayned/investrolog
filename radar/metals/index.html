@@ -28,14 +28,14 @@
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
 <link href="/css/styles.css?v=39" rel="stylesheet"/>
 <link href="/css/btn-primary.css?v=1" rel="stylesheet"/>
-<link href="/css/radar.css?v=6" rel="stylesheet"/>
+<link href="/css/radar.css?v=7" rel="stylesheet"/>
 <link href="/favicon.ico" rel="icon" sizes="48x48"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <script defer src="/js/umami-investrolog.js"></script>
 <script defer src="/js/nav.js?v=10"></script>
-<script defer src="/js/radar.js?v=4"></script>
+<script defer src="/js/radar.js?v=5"></script>
 </head>
 <body>
 <header class="site-bar" data-active="radar">
@@ -110,6 +110,12 @@
   <section id="report" class="panel" aria-live="polite"></section>
   <section id="reaction" class="panel"></section>
  </div>
+ <section class="panel context" id="windows" hidden>
+  <h2>До и после публикации</h2>
+  <p id="windowTime" class="muted"></p>
+  <div class="radar-grid"></div>
+  <p class="feed-note">Поток оцениваем по объёму и положению закрытия свечей. Плюс означает, что преобладали закрытия у максимумов, минус — у минимумов.</p>
+ </section>
  <section class="panel" id="comparison" hidden></section>
 </section>
 <section class="panel context">
@@ -143,7 +149,10 @@
  <summary>Как читать данные и где их проверять</summary>
  <p>Реакция металлов рассчитана по фьючерсам GC и SI на COMEX через Финам. За ноль берём закрытие свечи непосредственно перед публикацией. При пропусках минутных данных используем полные пятиминутные ряды обоих металлов. График появляется после завершения получасового окна и обновления сайта.</p>
  <p>Золото / серебро — отношение цен фьючерсов за тройскую унцию на один момент времени. Рост означает, что золото опережает серебро. Для медианы берём абсолютные изменения за 30 минут. Пропуски и публикации при закрытом рынке исключаем.</p>
- <p>В таблице показаны последние доступные месяцы с учётом пересмотров. Дата следующего выхода указана отдельно. Время московское. Данные обновляются несколько раз в сутки и могут приходить с задержкой. Прочерк означает, что значения для сравнения нет.</p>
+ <p>Для индекса доллара показываем изменение фьючерса ICE (INDUSDX) за 30 минут после выхода. Для металлов берём по шесть пятиминутных свечей до и после выхода. В каждом интервале сравниваем последнюю цену с VWAP этого интервала. Для VWAP взвешиваем среднее максимума, минимума и закрытия каждой свечи по её объёму.</p>
+ <p>Оценка потока — индикатор Чайкина в шкале от −100 до +100. Закрытие на максимуме даёт +100, на минимуме −100, в середине диапазона или при нулевом диапазоне 0. Берём среднее с весом по объёму. Это косвенная оценка по свечам, без данных о стороне каждой сделки.</p>
+ <p>Консенсус и значения на дату выхода берём из календаря TradingView. Сохраняем последний доступный прогноз перед выходом и первый полученный факт. Для прошедших выпусков используем архив календаря. Отклонение — факт минус прогноз по первой строке. Предыдущее значение может учитывать пересмотры.</p>
+ <p>При отсутствии данных календаря показываем два последних месяца официального ряда. Прочерк означает, что значения пока нет. Время московское. Данные обновляются несколько раз в сутки и могут приходить с задержкой.</p>
  <p>Ряды США получаем через FRED. Изменения м/м рассчитаны к предыдущему месяцу, г/г — к тому же месяцу год назад. Для годового CPI используем индексы без сезонной корректировки. Базовые индексы исключают продукты и энергоносители. NFP — изменение числа рабочих мест вне сельского хозяйства в тысячах.</p>
  <p>Промпроизводство США и официальный производственный PMI Китая помогают оценить условия для промышленного спроса на серебро. PMI выше 50 указывает на расширение активности, ниже 50 — на сокращение.</p>
  <p>Доходности приведены на закрытие дня. EFFR — эффективная ставка по федеральным фондам. Для плановых заседаний используем стандартное время решения и пресс-конференции ФРС. Сверяйте расписание перед публикацией.</p>
@@ -154,7 +163,8 @@
   <a href="https://www.federalreserve.gov/releases/g17/">Промпроизводство · ФРС</a>
   <a href="https://www.stats.gov.cn/english/PressRelease/">PMI Китая · NBS</a>
   <a href="https://fred.stlouisfed.org/">FRED</a>
-  <a href="https://api.finam.ru/">Финам · GC и SI</a>
+  <a href="https://ru.tradingview.com/economic-calendar/">Консенсус · TradingView</a>
+  <a href="https://api.finam.ru/">Финам · GC, SI и индекс доллара</a>
   <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates">Минфин США</a>
   <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">ФРС</a>
   <a href="https://www.newyorkfed.org/markets/reference-rates/effr">ФРБ Нью-Йорка</a>

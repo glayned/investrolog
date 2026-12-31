@@ -1,4 +1,4 @@
-"""Publish only derived GC/SI changes and ratios around official release times."""
+"""Publish derived GC/SI reactions and dollar futures moves around official releases."""
 import datetime as dt
 import json
 import math
@@ -30,22 +30,83 @@ def login():
     return token
 
 
-def prices(token, symbol, release, step):
-    # Timestamps are bar opens. The baseline closes just before publication.
+def candles(token, instrument, release, step, lookback):
+    start = release - lookback * MINUTE
+    end = release + 30 * MINUTE
     params = urlencode({
         "timeframe": f"TIME_FRAME_M{step}",
-        "interval.start_time": (release - step * MINUTE).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "interval.end_time": (release + 30 * MINUTE).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "interval.start_time": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "interval.end_time": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
     })
-    bars = request(f"instruments/{symbol}@XCEC/bars?{params}", token=token)
+    bars = request(f"instruments/{instrument}/bars?{params}", token=token)
     points = {}
     for bar in bars.get("bars", []):
         at = dt.datetime.fromisoformat(bar["timestamp"].replace("Z", "+00:00"))
-        if release - step * MINUTE <= at < release + 30 * MINUTE:
+        if start <= at < end:
             close = float(bar["close"]["value"])
             require(math.isfinite(close) and close > 0 and at not in points, "Invalid bar")
-            points[at] = close
+            points[at] = bar
     return points
+
+
+def prices(token, symbol, release, step):
+    # Timestamps are bar opens. The baseline closes just before publication.
+    bars = candles(token, f"{symbol}@XCEC", release, step, step)
+    return {at: float(bar["close"]["value"]) for at, bar in bars.items()}
+
+
+def window_stats(bars):
+    """Approximate VWAP and Chaikin money flow for one half-hour."""
+    total = weighted = flow = 0.0
+    for bar in bars:
+        high, low, close, volume = (float(bar[k]["value"]) for k in ("high", "low", "close", "volume"))
+        require(all(map(math.isfinite, (high, low, close, volume))) and
+                0 < low <= close <= high and volume >= 0, "Invalid volume bar")
+        total += volume
+        weighted += volume * (high + low + close) / 3
+        if high > low:
+            flow += volume * (2 * close - high - low) / (high - low)
+    require(total > 0, "Empty volume window")
+    return {
+        "vsVwap": round(100 * (close / (weighted / total) - 1), 4),
+        "flow": round(100 * flow / total, 2),
+    }
+
+
+def metal_context(bars, release):
+    times = [release + i * MINUTE for i in range(-30, 30, 5)]
+    if not all(t in bars for t in times):
+        return None
+    rows = [bars[t] for t in times]
+    return {"before": window_stats(rows[:6]), "after": window_stats(rows[6:])}
+
+
+def dollar_move(bars, release):
+    start = bars.get(release - 5 * MINUTE)
+    end = bars.get(release + 25 * MINUTE)
+    if not start or not end:
+        return None
+    return round(100 * (float(end["close"]["value"]) / float(start["close"]["value"]) - 1), 4)
+
+
+def update_context(point, release, now, token):
+    # The report shows context only for the latest release. Retry gaps for two days.
+    context = point.setdefault("context", {})
+    failures = 0
+    for key, instrument in (("gc", "GC@XCEC"), ("si", "SI@XCEC"), ("dx", "INDUSDX@IFUS")):
+        if key in context and (context[key] is not None or now - release > dt.timedelta(days=2)):
+            continue
+        if not token:
+            token = login()
+        try:
+            if key == "dx":
+                context[key] = dollar_move(candles(token, instrument, release, 5, 5), release)
+            else:
+                context[key] = metal_context(candles(token, instrument, release, 5, 30), release)
+        except Exception as exc:
+            print(f"{instrument} context: {type(exc).__name__}", file=sys.stderr)
+            failures += 1
+    return failures
 
 
 def reaction(release, gold, silver, step=1):
@@ -100,6 +161,10 @@ def refresh(calendar, archive, now, token=None):
                     return failures
         if due:
             archive[code] = {at: history[at] for at in due[-13:] if at in history}
+            latest = history.get(due[-1])
+            if latest and latest.get("gc"):
+                release = dt.datetime.fromisoformat(due[-1]).astimezone(dt.timezone.utc)
+                failures += update_context(latest, release, now, token)
     return failures
 
 

@@ -741,16 +741,46 @@
     panel.append(details);
   }
 
+  function volumeWindows(at, context) {
+    const panel = $("windows");
+    panel.hidden = !context?.gc && !context?.si;
+    if (panel.hidden) return;
+    set("windowTime", stamp(at) + " · 30 минут до выхода и 30 минут после");
+    const grid = panel.querySelector(".radar-grid");
+    grid.replaceChildren();
+    for (const [key, name] of Object.entries(metalsLabels)) {
+      const stats = context[key];
+      const table = document.createElement("table");
+      const header = table.createTHead().insertRow();
+      header.append(element("th", name, "metal-" + key), element("th", "До"), element("th", "После"));
+      const body = table.createTBody();
+      for (const [label, field] of [["Цена к VWAP", "vsVwap"], ["Поток · оценка", "flow"]]) {
+        const row = body.insertRow();
+        row.append(element("td", label));
+        for (const period of ["before", "after"]) {
+          const value = stats?.[period]?.[field];
+          const display = field === "vsVwap" ? movement : signed;
+          row.append(element("td", Number.isFinite(value) ? display(value) : "—"));
+        }
+      }
+      grid.append(table);
+    }
+  }
+
+  function releaseDates(schedule, archive) {
+    const dates = new Set([...(schedule?.recent || []), ...(schedule?.values || []), ...Object.keys(archive)]);
+    return [...dates].filter((date) => Date.parse(date) <= Date.now()).sort().reverse();
+  }
+
   function reactionPanel(schedule, archive, before, report, event) {
     const panel = $("reaction");
-    const dates = new Set([...(schedule?.recent || []), ...(schedule?.values || []), ...Object.keys(archive)]);
-    const entries = [...dates].filter((date) => Date.parse(date) <= Date.now()).sort().reverse()
-      .map((at) => [at, archive[at]]);
+    const entries = releaseDates(schedule, archive).map((at) => [at, archive[at]]);
     const [at, data] = entries[0] || [];
+    volumeWindows(at, before ? null : data?.context);
     if (before) {
       panel.replaceChildren(element("div", "Следующий выход · " + report.source, "kicker"),
         element("h2", event ? stamp(event.at) : "Расписание уточняется"));
-      if (event) panel.append(element("p", "Консенсус-прогноз —"), reminderButton(event));
+      if (event) panel.append(reminderButton(event));
       panel.append(element("p", report.tip));
     } else if (data?.gc && [1, 5].includes(data.step)) {
       reactionPlot(panel, at, data);
@@ -764,13 +794,36 @@
     }
     const offset = before ? 0 : 1;
     compareReactions(entries.slice(offset, offset + 12), !before && data?.gc ? data : null);
+    return at;
+  }
+
+  function releaseColumns(series, release, before) {
+    if (!release) return series.values.slice(-2).map(([date, ...values]) =>
+      [format(date, { month: "short", year: "numeric" }), values]);
+    const month = new Date(release.month);
+    month.setUTCMonth(month.getUTCMonth() - 1);
+    const previous = series.values.find(([date]) => date === month.toISOString().slice(0, 10));
+    const observed = series.values.find(([date]) => date === release.month);
+    // The calendar omits the two NBS subindices. Fill only matching official months.
+    const values = (field, row) => row ? row.slice(1).map((v, i) => field[i] ?? v) : field;
+    return [["Пред.", values(release.previous, previous)], ["Прогноз", release.forecast],
+      ["Факт", before ? [] : values(release.actual, observed)]];
+  }
+
+  function surprise(code, forecast, actual) {
+    if (!Number.isFinite(forecast)) return "Консенсус пока недоступен";
+    if (!Number.isFinite(actual)) return "Ожидаем фактическое значение";
+    const delta = Number((actual - forecast).toFixed(2));
+    if (delta === 0) return "По прогнозу";
+    const unit = code === "nfp" ? " тыс." : code === "pmi" ? " п." : " п. п.";
+    return signed(delta) + unit;
   }
 
   function macroReport(feed, code, archive, before) {
     const report = reports[code];
     const series = feed.series[code];
     const event = macroEvents(feed).find((item) => item.code === code);
-    reactionPanel(feed.calendar[code], archive, before, report, event);
+    const at = reactionPanel(feed.calendar[code], archive, before, report, event);
 
     const panel = $("report");
     panel.replaceChildren(element("h2", report.title));
@@ -778,18 +831,32 @@
       panel.append(element("p", "Данные временно недоступны."));
       return;
     }
-    const rows = series.values.slice(-2);
+    const release = feed.consensus?.[code]?.[before ? event?.at : at];
+    if (release) {
+      const period = format(release.month, { month: "long", year: "numeric" });
+      panel.append(element("small", "Отчётный период · " + period));
+    }
+    const columns = releaseColumns(series, release, before);
     const table = document.createElement("table");
+    if (release) table.className = "consensus";
     const header = table.createTHead().insertRow();
     header.append(element("th", "Показатель"));
-    for (const row of rows) header.append(element("th", format(row[0], { month: "short", year: "numeric" })));
+    for (const [label] of columns) header.append(element("th", label));
     const body = table.createTBody();
     report.labels.forEach((label, index) => {
       const tr = body.insertRow();
       tr.append(element("td", label));
-      for (const row of rows) tr.append(element("td", macroValue(code, index, row[index + 1])));
+      for (const [, values] of columns) tr.append(element("td", macroValue(code, index, values[index])));
     });
     panel.append(table);
+    if (release && !before) {
+      const diff = element("div", "", "line surprise");
+      diff.append(element("span", report.short + " к прогнозу"),
+        element("b", surprise(code, release.forecast[0], columns[2][1][0])));
+      panel.append(diff);
+    } else if (before && !Number.isFinite(release?.forecast[0])) {
+      panel.append(element("small", "Консенсус на ближайший выпуск пока недоступен."));
+    }
     if (code === "nfp") {
       for (const [month, jobs] of series.values.slice(-3, -1)) {
         const first = series.revisions?.[month]?.[0].values[0];
@@ -798,56 +865,77 @@
             signed(jobs - first) + " тыс."));
       }
     }
-    const stale = Date.now() - Date.parse(series.checked) > 3 * dayMs ||
-      Date.now() - Date.parse(rows.at(-1)[0]) > 80 * dayMs;
+    const checked = release?.checked || series.checked;
+    const stale = Date.now() - Date.parse(checked) > 3 * dayMs ||
+      Date.now() - Date.parse(series.checked) > 3 * dayMs ||
+      Date.now() - Date.parse(series.values.at(-1)[0]) > 80 * dayMs;
     const source = code === "pmi" ? report.source : report.source + " · FRED";
     panel.append(element("small", (stale ? "Обновление задерживается · " : "") +
-      source + " · проверено " + fullDate(series.checked)));
+      source + (release ? " · TradingView" : "") + " · проверено " + fullDate(checked)));
+    const dx = archive[at]?.context?.dx;
+    if (!before && Number.isFinite(dx)) {
+      const dollar = element("div", "", "line dollar");
+      const label = element("div", "Индекс доллара · фьючерс");
+      label.append(element("small", dateLabel(at) + " · за 30 мин после выхода"));
+      dollar.append(label, element("b", movement(dx), "mono"));
+      panel.append(dollar);
+    }
     if (!before && event) {
-      const release = element("div", "", "line");
-      release.id = "release";
+      const next = element("div", "", "line");
+      next.id = "release";
       const info = element("div");
       info.append(element("div", "Следующий выход", "kicker"), element("b", stamp(event.at)));
-      release.append(info, reminderButton(event));
-      panel.append(release);
+      next.append(info, reminderButton(event));
+      panel.append(next);
     }
   }
 
-  function macroCards(feed, selected) {
+  function macroCards(feed, archive, selected, before) {
     const group = reports[selected].group;
+    const upcoming = macroEvents(feed);
     const container = $("reports");
     container.replaceChildren();
     for (const button of $("topics").children) button.setAttribute("aria-pressed", button.dataset.topic === group);
     for (const [code, report] of Object.entries(reports)) {
       if (report.group !== group) continue;
-      const points = feed.series[code]?.values || [];
-      const last = points.at(-1);
+      const date = before ? upcoming.find((event) => event.code === code)?.at :
+        releaseDates(feed.calendar[code], archive[code] || {})[0];
+      const release = feed.consensus?.[code]?.[date];
+      let points = feed.series[code]?.values || [];
+      const observed = release ? points.find(([month]) => month === release.month) : points.at(-1);
+      const value = before ? release?.forecast[0] : release?.actual[0] ?? observed?.[1];
+      if (release && Number.isFinite(value)) {
+        points = [...points.filter(([month]) => month < release.month).slice(-6), [release.month, value]];
+      }
       const card = element("button", "", "panel");
       card.dataset.event = code;
       card.setAttribute("aria-pressed", code === selected);
       const top = element("span", "", "line");
       top.append(element("b", report.title, "wide"), element("b", report.short, "compact"));
-      if (last) top.append(element("time", monthName(last[0]) + " " + last[0].slice(0, 4)));
+      if (date && (before || release)) top.append(element("time", dateLabel(date)));
+      else if (observed) top.append(element("time", monthName(observed[0]) + " " + observed[0].slice(0, 4)));
       const middle = element("span", "", "line");
-      middle.append(element("strong", macroValue(code, 0, last?.[1]) +
-        (Number.isFinite(last?.[1]) && code === "nfp" ? " тыс." : "")));
+      middle.append(element("strong", macroValue(code, 0, value) +
+        (Number.isFinite(value) && code === "nfp" ? " тыс." : "")));
       if (points.length > 1 && points.every((row) => Number.isFinite(row[1]))) {
         const spark = element("span", "", "minibars");
         const high = Math.max(0, ...points.map((row) => row[1]));
         const low = Math.min(0, ...points.map((row) => row[1]));
         const range = high - low || 1;
-        for (const [month, value] of points) {
+        for (const [month, amount] of points) {
           const bar = element("i");
-          bar.title = monthName(month) + " · " + macroValue(code, 0, value);
-          bar.style.height = Math.abs(value) * 100 / range + "%";
-          bar.style.bottom = (Math.min(0, value) - low) * 100 / range + "%";
+          bar.title = monthName(month) + " · " + macroValue(code, 0, amount);
+          bar.style.height = Math.abs(amount) * 100 / range + "%";
+          bar.style.bottom = (Math.min(0, amount) - low) * 100 / range + "%";
           spark.append(bar);
         }
         middle.append(spark);
       }
       const caption = code === "nfp" ? "Новые рабочие места" : report.labels[0];
       const short = { nfp: "Места", pmi: "Пункты", ip: "Выпуск · м/м" };
-      card.append(top, middle, element("small", caption, "wide"), element("small", short[code] || "За месяц", "compact"));
+      const kind = before ? "Прогноз" : "Факт";
+      card.append(top, middle, element("small", kind + " · " + caption, "wide"),
+        element("small", before ? kind : short[code] || "За месяц", "compact"));
       container.append(card);
     }
   }
@@ -859,7 +947,7 @@
     function select(code) {
       groups[reports[code].group] = code;
       if (reports[current].group !== reports[code].group || !$("reports").children.length)
-        macroCards(feed, code);
+        macroCards(feed, archive, code, before);
       current = code;
       for (const card of $("reports").children) card.setAttribute("aria-pressed", card.dataset.event === code);
       macroReport(feed, code, archive[code] || {}, before);
@@ -874,6 +962,7 @@
       if (!mode) return;
       before = mode === "before";
       for (const button of $("mode").children) button.setAttribute("aria-pressed", button.dataset.mode === mode);
+      macroCards(feed, archive, current, before);
       select(current);
     };
     fromAddress();

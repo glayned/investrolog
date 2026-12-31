@@ -5,6 +5,7 @@ import datetime as dt
 from decimal import Decimal, ROUND_HALF_UP
 import html
 import json
+import math
 import re
 import sys
 from zoneinfo import ZoneInfo
@@ -17,6 +18,16 @@ G17 = "https://www.federalreserve.gov/releases/g17/"
 NBS = "https://www.stats.gov.cn/sj/zxfb/"
 NBS_CALENDAR = "https://www.stats.gov.cn/english/PressRelease/ReleaseCalendar/"
 CHINA = ZoneInfo("Asia/Shanghai")
+EVENTS = "https://economic-calendar.tradingview.com/events"
+
+# Same order as the official rows. No separate consensus for NBS components.
+TICKERS = {
+    "cpi": ("USCIRMM", "USIRMM", "USCIR", "USIRYY"),
+    "nfp": ("USNFP", "USUR", "USAHE"),
+    "pce": ("USCPCEPIMM", "USPCEPIMC", "USCPCEPIAC", "USPCEPIAC"),
+    "ip": ("USIPMM", "USMPRMM", "USCU"),
+    "pmi": ("CNBCOI",),
+}
 
 # FRED series, transformation. CPI month changes use seasonally adjusted
 # indexes, year changes use the unadjusted CPI, consistent with BLS.
@@ -195,6 +206,68 @@ def calendar_snapshot(dates, prior, today):
     return {"checked": today.isoformat(), "values": upcoming[:3], "recent": sorted(recent)[-13:]}
 
 
+def consensus_events(today):
+    start = today - dt.timedelta(days=45)
+    end = today + dt.timedelta(days=45)
+    url = f"{EVENTS}?from={start}T00:00:00.000Z&to={end}T00:00:00.000Z&countries=US,CN"
+    payload = json.loads(fetch(url, headers={"Origin": "https://ru.tradingview.com"}))
+    tickers = {"ECONOMICS:" + t for group in TICKERS.values() for t in group}
+    events = {}
+    for row in payload["result"]:
+        if row.get("ticker") not in tickers:
+            continue
+        ticker = row["ticker"].split(":")[1]
+        if row.get("country") != ticker[:2]:
+            continue
+        unit = {"USNFP": "K", "CNBCOI": ""}.get(ticker, "%")
+        if (row.get("scale") or "") + (row.get("unit") or "") != unit:
+            continue
+        at = dt.datetime.fromisoformat(row["date"].replace("Z", "+00:00"))
+        require(at.tzinfo is not None, "Missing calendar offset")
+        # A delayed release may contain two reporting months at the same time.
+        # Never guess which month a consensus belongs to.
+        key = (at, ticker)
+        events[key] = row if key not in events else None
+    require(events, "No matching economic indicators")
+    return events
+
+
+def consensus_snapshot(code, schedule, events, prior, now):
+    snapshot = {}
+    for stamp in schedule.get("recent", []) + schedule["values"]:
+        at = dt.datetime.fromisoformat(stamp)
+        old = prior.get(stamp, {})
+        if old:
+            snapshot[stamp] = old
+        rows = [events.get((at, ticker)) for ticker in TICKERS[code]]
+        if not rows[0] or not rows[0].get("referenceDate"):
+            continue
+        month = dt.date.fromisoformat(rows[0]["referenceDate"][:10]).replace(day=1)
+        if not (month_before(at.date(), 3) <= month <= at.date()):
+            continue
+        if old and old["month"] != month.isoformat():
+            continue
+        release = {"month": month.isoformat(), "checked": now.date().isoformat()}
+        for field in ("previous", "forecast", "actual"):
+            values = list(old.get(field, [None] * len(rows)))
+            for index, row in enumerate(rows):
+                if not row or row.get("referenceDate") != rows[0]["referenceDate"]:
+                    continue
+                value = row.get(field)
+                if type(value) not in (int, float) or not math.isfinite(value):
+                    continue
+                if field == "actual" and now < at:
+                    continue
+                # Freeze the pre-release forecast and first observed actual.
+                # Historical releases use the calendar's archived forecast.
+                if now >= at and values[index] is not None and field != "previous":
+                    continue
+                values[index] = value
+            release[field] = values
+        snapshot[stamp] = release
+    return snapshot
+
+
 def main():
     path = OUTPUT / "macro.json"
     today = dt.datetime.now(dt.timezone.utc).date()
@@ -233,6 +306,20 @@ def main():
     refresh("calendar", "pce", lambda: ical(fetch(BEA), "Personal Income and Outlays"))
     refresh("calendar", "ip", lambda: industrial_calendar(fetch(G17)))
     refresh("calendar", "pmi", lambda: china_calendar(today))
+    try:
+        events = consensus_events(today)
+    except Exception as exc:
+        print(f"TradingView: keeping previous consensus ({exc})", file=sys.stderr)
+        failures.append("consensus")
+    else:
+        consensus = data.setdefault("consensus", {})
+        now = dt.datetime.now(dt.timezone.utc)
+        for code, schedule in data["calendar"].items():
+            try:
+                consensus[code] = consensus_snapshot(code, schedule, events, consensus.get(code, {}), now)
+            except Exception as exc:
+                print(f"consensus/{code}: keeping previous data ({exc})", file=sys.stderr)
+                failures.append(code)
     OUTPUT.mkdir(exist_ok=True, parents=True)
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(data, allow_nan=False, separators=(",", ":")) + "\n")

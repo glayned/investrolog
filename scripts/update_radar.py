@@ -19,8 +19,8 @@ NY_FED = "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json"
 POLY = "https://gamma-api.polymarket.com/events?series_id=35&active=true&closed=false"
 
 
-def fetch(url):
-    req = Request(url, headers={"User-Agent": "InvestroLog/1.0 (+https://investrolog.pro/)"})
+def fetch(url, *, headers=None):
+    req = Request(url, headers={"User-Agent": "InvestroLog/1.0 (+https://investrolog.pro/)", **(headers or {})})
     with urlopen(req, timeout=25) as response:
         return response.read(8_000_000)
 

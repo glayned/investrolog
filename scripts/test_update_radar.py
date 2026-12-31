@@ -135,6 +135,25 @@ class RadarTest(unittest.TestCase):
 class ReactionTest(unittest.TestCase):
     release = dt.datetime(2026, 12, 10, 13, 30, tzinfo=dt.timezone.utc)
 
+    def test_independent_windows_and_dollar_endpoints(self):
+        def bar(close, volume):
+            return {key: {"value": value} for key, value in
+                    (("high", 12), ("low", 8), ("close", close), ("volume", volume))}
+
+        bars = {self.release + i * reactions.MINUTE: bar(10, 1) for i in range(-30, 30, 5)}
+        bars[self.release - 5 * reactions.MINUTE] = bar(12, 5)
+        bars[self.release + 25 * reactions.MINUTE] = bar(8, 5)
+        result = reactions.metal_context(bars, self.release)
+        self.assertEqual(result["before"], {"vsVwap": 16.129, "flow": 50})
+        self.assertEqual(result["after"], {"vsVwap": -17.2414, "flow": -50})
+        self.assertEqual(reactions.dollar_move(bars, self.release), -33.3333)
+        del bars[self.release]
+        self.assertIsNone(reactions.metal_context(bars, self.release))
+        del bars[self.release + 25 * reactions.MINUTE]
+        self.assertIsNone(reactions.dollar_move(bars, self.release))
+        with self.assertRaises(ValueError):
+            reactions.window_stats([bar(10, 0)])
+
     def test_common_closed_minutes_only(self):
         gold = {self.release + i * reactions.MINUTE: 200 for i in range(-1, 30)}
         silver = dict.fromkeys(gold, 20)
@@ -153,15 +172,20 @@ class ReactionTest(unittest.TestCase):
         feed = {"cpi": {"values": [at]}}
         archive = {}
         bars = {self.release + i * reactions.MINUTE: 20 for i in range(-1, 30)}
-        with patch.object(reactions, "login", return_value="test") as login, \
+        with patch.object(reactions, "candles", return_value={}), \
+                patch.object(reactions, "login", return_value="test") as login, \
                 patch.object(reactions, "prices", side_effect=[bars, {}, {}, {}, bars, bars]):
             reactions.refresh(feed, archive, self.release + 30 * reactions.MINUTE)
             login.assert_not_called()
             self.assertEqual(reactions.refresh(feed, archive, self.release + 35 * reactions.MINUTE), 1)
             self.assertEqual(reactions.refresh(feed, archive, self.release + 60 * reactions.MINUTE), 0)
             self.assertEqual(len(archive["cpi"][at]["ratio"]), 31)
-            reactions.refresh(feed, archive, self.release + 90 * reactions.MINUTE)
-            self.assertEqual(login.call_count, 2)
+            with patch.object(reactions, "candles", return_value={}) as retry:
+                reactions.refresh(feed, archive, self.release + 90 * reactions.MINUTE)
+                self.assertEqual(retry.call_count, 3)
+            archive["cpi"][at]["context"] = {"dx": 0, "gc": {}, "si": {}}
+            reactions.refresh(feed, archive, self.release + 95 * reactions.MINUTE)
+            self.assertEqual(login.call_count, 3)
 
     def test_calendar_rollover_and_closed_market(self):
         sunday = dt.datetime(2026, 5, 31, 1, 30, tzinfo=dt.timezone.utc)
@@ -175,7 +199,8 @@ class ReactionTest(unittest.TestCase):
         monday = dt.datetime(2026, 11, 30, 1, 30, tzinfo=dt.timezone.utc)
         bars = {monday + i * reactions.MINUTE: 20 for i in range(-5, 30, 5)}
         archive = {}
-        with patch.object(reactions, "prices", side_effect=[{}, {}, bars, bars]):
+        with patch.object(reactions, "prices", side_effect=[{}, {}, bars, bars]), \
+                patch.object(reactions, "candles", return_value={}):
             reactions.refresh({"pmi": {"values": [monday.isoformat()]}}, archive,
                               monday + 35 * reactions.MINUTE, "test")
         point = archive["pmi"][monday.isoformat()]
@@ -184,6 +209,37 @@ class ReactionTest(unittest.TestCase):
 
 
 class MacroTest(unittest.TestCase):
+    def test_freeze_forecast_and_first_actual_for_the_exact_release(self):
+        at = dt.datetime(2027, 1, 8, 13, 30, tzinfo=dt.timezone.utc)
+        stamp = at.isoformat()
+        schedule = {"values": [stamp]}
+        jobs = {"referenceDate": "2026-12-31", "forecast": 67, "actual": 95, "previous": -6}
+        events = {(at, "USNFP"): jobs,
+                  (at, "USUR"): {"referenceDate": "2026-11-30", "forecast": 4},
+                  (at + dt.timedelta(hours=1), "USAHE"): {"referenceDate": "2026-12-31", "forecast": 0.3}}
+        before = macro.consensus_snapshot("nfp", schedule, events, {}, at - reactions.MINUTE)
+        self.assertEqual(before[stamp]["forecast"], [67, None, None])
+        self.assertIsNone(before[stamp]["actual"][0])
+        jobs["forecast"] = 0
+        before = macro.consensus_snapshot("nfp", schedule, events, before, at - reactions.MINUTE)
+        jobs["forecast"] = 72
+        after = macro.consensus_snapshot("nfp", schedule, events, before, at)
+        jobs["actual"] = 103
+        revised = macro.consensus_snapshot("nfp", schedule, events, after, at + reactions.MINUTE)
+        self.assertEqual(revised[stamp]["forecast"][0], 0)
+        self.assertEqual(revised[stamp]["actual"][0], 95)
+        self.assertEqual(macro.consensus_snapshot("nfp", schedule, {}, revised, at), revised)
+
+    def test_calendar_units_and_duplicate_periods(self):
+        row = {"country": "US", "date": "2027-01-08T13:30:00Z", "ticker": "ECONOMICS:USNFP",
+               "scale": "K", "referenceDate": "2026-12-31", "forecast": 67}
+        payload = [row, dict(row, referenceDate="2026-11-30"),
+                   dict(row, ticker="ECONOMICS:USUR"), dict(row, ticker="ECONOMICS:USNPP")]
+        with patch.object(macro, "fetch", return_value=json.dumps({"result": payload}).encode()):
+            events = macro.consensus_events(dt.date(2026, 12, 31))
+        self.assertEqual(len(events), 1)
+        self.assertIsNone(next(iter(events.values())))
+
     def test_revision_keeps_first_observation_and_repeated_run_is_stable(self):
         today = dt.date(2027, 1, 10)
         prior = macro.series_snapshot([["2026-11-01", 110]], None, today)

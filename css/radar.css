@@ -1181,9 +1181,39 @@ dialog {
 #report th:first-child {
   width: 44%;
 }
+#report .consensus th:first-child {
+  width: 38%;
+}
+#report .consensus th:nth-child(3) {
+  width: 24%;
+}
+#report .surprise {
+  margin-top: 12px;
+  font-size: 13px;
+}
+#report .surprise b {
+  text-align: right;
+  color: var(--signal-accent);
+}
 #report small {
   display: block;
   margin-top: 12px;
+}
+#report .dollar {
+  margin-top: 14px;
+  font-size: 13px;
+}
+#report .dollar small {
+  margin-top: 3px;
+}
+#windows th:first-child {
+  width: 43%;
+  font: 550 14px var(--font-sans);
+}
+#windows .radar-grid {
+  padding-top: 0;
+  border: 0;
+  gap: 24px;
 }
 #backdrop {
   margin-top: 16px;
@@ -1282,5 +1312,9 @@ dialog {
   }
   #report th:first-child {
     width: 40%;
+  }
+  #report .consensus :is(td, th) {
+    padding-left: 0;
+    font-size: 10.5px;
   }
 }
