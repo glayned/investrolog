@@ -437,6 +437,9 @@
     }
 
     const visitKey = 'investrolog.matrix.visit.v1';
+    // A tab refresh must still compare against the visit before this page load.
+    let previousVisit;
+    try { previousVisit = JSON.parse(localStorage.getItem(visitKey)); } catch (_) {}
     const visitButton = el('button', { class: 'cmx-visit', type: 'button', 'aria-pressed': 'false', hidden: true });
     const changes = el('div', { class: 'cmx-changes', hidden: true });
     grid.before(visitButton, changes);
@@ -457,8 +460,7 @@
 
     function renderVisit() {
         if (snapshot.demo) return;
-        let previous;
-        try { previous = JSON.parse(localStorage.getItem(visitKey)); } catch (_) {}
+        const previous = previousVisit;
         seen.observe(grid);
         if (!Number.isSafeInteger(previous?.at) || previous.at <= 0 || previous.at > Date.now() || !previous.states) return;
         const date = T.eventTime(stampFormat.format(previous.at));
@@ -1103,6 +1105,7 @@
             if (suspended) return;
             const focused = document.activeElement;
             const focusedCell = grid.contains(focused) ? cellKey(focused) : null;
+            const comparingVisits = !changes.hidden;
             resetStrips();
             snapshot = data;
             frame.classList.remove('is-unavailable');
@@ -1110,6 +1113,7 @@
             renderMeta();
             renderRegime();
             renderMatrix();
+            if (comparingVisits && !visitButton.hidden) setVisit(true);
             if (!firstPaint) renderToday(data);
             const preferred = findCell(selection);
             const aligned = grid.querySelector('.cmx-row.is-aligned .cmx-name');

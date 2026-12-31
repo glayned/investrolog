@@ -15,7 +15,7 @@ ASSET_VERSIONS = {
     "/css/terminal-options.css": 15,
     "/css/terminal-showcase.css": 17,
     "/js/main.js": 39,
-    "/js/matrix.js": 14,
+    "/js/matrix.js": 15,
     "/js/mcp-demo.js": 4,
     "/js/nav.js": 11,
     "/js/radar.js": 8,

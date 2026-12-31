@@ -491,6 +491,13 @@ def trader_tools(browser, origin, output, width):
     expect(page.locator(".cmx-changes button")).to_contain_text("NG")
     page.locator("#cmx").scroll_into_view_if_needed()
     page.screenshot(path=output / f"visit-{width}.png")
+    page.wait_for_function("""JSON.parse(localStorage.getItem('investrolog.matrix.visit.v1')).states['NG.flow'] === 'bear'""")
+    page.evaluate("""() => new Promise(resolve => {
+        document.addEventListener('matrixsnapshot', () => resolve(true), { once: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    })""")
+    expect(page.locator(".cmx-changes button")).to_have_count(1)
+    expect(page.locator(".cmx-changes")).to_be_visible()
     page.locator(".cmx-changes button").click()
     expect(page.locator('[data-market="NG"] .cmx-cell[data-layer="flow"]')).to_have_class(re.compile("is-active"))
     page.locator(".cmx-visit").click()
