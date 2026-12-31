@@ -233,12 +233,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ap-img {
+    .about-portrait:not(.is-decoding) .ap-img {
         opacity: 1;
         transform: none;
         transition: none;
     }
-    .ap-canvas {
+    .about-portrait:not(.is-decoding) .ap-canvas {
         opacity: 0;
         transition: none;
     }
