@@ -7,13 +7,15 @@ ASSET_VERSIONS = {
     "/js/home-demo.js": 1,
     "/css/matrix.css": 20,
     "/css/ng-moex.css": 20,
-    "/css/styles.css": 38,
+    "/css/styles.css": 39,
+    "/css/radar.css": 1,
     "/css/terminal-options.css": 15,
     "/css/terminal-showcase.css": 17,
     "/js/main.js": 38,
     "/js/matrix.js": 13,
     "/js/mcp-demo.js": 4,
-    "/js/nav.js": 8,
+    "/js/nav.js": 9,
+    "/js/radar.js": 1,
     "/js/ng-moex-card.js": 5,
     "/js/ng-moex.js": 26,
     "/js/terminal-options.js": 21,
@@ -73,6 +75,9 @@ LABELS = {
         "nav_label": "Разделы",
         "lang_label": "Язык сайта",
         "markets": "Рынки",
+        "radar": "Радар",
+        "matrix": "Общая матрица",
+        "history": "История по инструментам",
         "journal": "Журнал",
         "methodology": "Методика",
         "about": "О проекте",
@@ -95,6 +100,9 @@ LABELS = {
         "nav_label": "Sections",
         "lang_label": "Site language",
         "markets": "Markets",
+        "radar": "Radar (RU)",
+        "matrix": "Consensus matrix",
+        "history": "History by instrument",
         "journal": "Journal",
         "methodology": "Methodology",
         "about": "About",
@@ -142,16 +150,21 @@ def render_header(
             '</a>'
         )
 
-    dd_rows = []
+    dd_rows = [
+        f'<a class="sb-dd-item" href="{base}/#matrix-table" role="menuitem">'
+        f'<span class="sb-dd-title">{t["matrix"]}</span></a>',
+        '<div class="sb-dd-sep" role="separator"></div>',
+        f'<div class="sb-history">{t["history"]}</div>',
+        '<div class="sb-symbols" role="group">',
+    ]
     for sym, title, desc, href in t["items"]:
         cur = " is-cur" if current_path and current_path.rstrip("/") == href.rstrip("/") else ""
         dd_rows.append(
-            f'<a class="sb-dd-item{cur}" href="{href}" role="menuitem">'
-            f'<span class="sb-dd-left">'
+            f'<a class="sb-dd-item{cur}" href="{href}" role="menuitem" title="{desc}">'
             f'<span class="sb-dd-title"><span class="sb-dd-sym">{sym}</span> {title}</span>'
-            f'<span class="sb-dd-desc">{desc}</span>'
-            f'</span></a>'
+            f'</a>'
         )
+    dd_rows.append('</div>')
     msym, mtitle, mdesc, mhref = t["moex"]
     mcur = " is-cur" if current_path and current_path.rstrip("/") == mhref.rstrip("/") else ""
     dd_rows.append('<div class="sb-dd-sep" role="separator"></div>')
@@ -164,6 +177,7 @@ def render_header(
     )
 
     m_act = " is-active" if active == "markets" else ""
+    radar_act = " is-active" if active == "radar" else ""
     tr_act = " is-active" if active == "track" else ""
     me_act = " is-active" if active == "methodology" else ""
     ab_act = " is-active" if active == "about" else ""
@@ -171,7 +185,7 @@ def render_header(
 
     if lang == "ru":
         ru_link = f'<a aria-current="page" class="language-link active" data-language-link href="{ru_href}" hreflang="ru" lang="ru">RU</a>'
-        hint = ' aria-label="English home page" title="English home page"' if current_path == "/ng-moex/" else ""
+        hint = ' aria-label="English home page" title="English home page"' if en_href == "/en/" and ru_href != "/" else ""
         en_link = f'<a class="language-link" data-language-link href="{en_href}" hreflang="en" lang="en"{hint}>EN</a>'
     else:
         ru_link = f'<a class="language-link" data-language-link href="{ru_href}" hreflang="ru" lang="ru">RU</a>'
@@ -195,6 +209,7 @@ def render_header(
         *dd_rows,
         '</div>',
         '</div>',
+        f'<a class="sb-tab{radar_act}" href="/radar/">{t["radar"]}</a>',
         f'<a class="sb-tab{tr_act}" href="{base}/track/">{t["journal"]}</a>',
         f'<a class="sb-tab{me_act}" href="{base}/methodology/">{t["methodology"]}</a>',
         f'<a class="sb-tab{ab_act}" href="{base}/about/">{t["about"]}</a>',

@@ -368,6 +368,67 @@ def member_plan(page, home):
     page.unroute("https://functions.yandexcloud.net/**", terminal)
 
 
+def radar(browser, origin, output):
+    gas = json.loads((ROOT / "next/radar/gas.json").read_text())
+    for width in (1280, 390):
+        mobile = width == 390
+        page = browser.new_page(viewport={"width": width, "height": 850}, has_touch=mobile)
+        page.set_default_timeout(6000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.route("https://**", lambda route: route.abort())
+        # Keep the simulator available even on a checkout older than the next release.
+        page.clock.set_fixed_time(datetime.fromisoformat(gas["releases"][-1]))
+        page.goto(origin + "/ng-moex/")
+        nav = ".sb-bnav" if mobile else ".sb-nav"
+        enter = page.locator(nav + ' a[href="/radar/"]')
+        if mobile:
+            expect(page.locator(".sb-bnav-item")).to_have_count(5)
+            page.locator('[data-sb-bnav="markets"]').tap()
+            expect(page.locator(".sb-sheet .sb-symbols a")).to_have_count(6)
+            page.keyboard.press("Escape")
+            enter.tap()
+        else:
+            expect(page.locator(".sb-nav .sb-tab")).to_have_count(5)
+            enter.click()
+        expect(page.locator("#gasTrend polyline")).to_be_attached()
+        expect(page.locator("#metalTrend polyline")).to_be_attached()
+        page.locator("#openCal").click()
+        with page.expect_download() as event:
+            page.locator("#saveCal").click()
+        assert "BEGIN:VEVENT" in event.value.path().read_text()
+        page.keyboard.press("Escape")
+        tabs = page.locator(".radar-switch a")
+        if mobile:
+            tabs.nth(1).tap()
+        else:
+            tabs.nth(1).hover()
+            content = tabs.evaluate_all("tabs => tabs.map(t => getComputedStyle(t, '::after').content)")
+            assert content == ['""', 'none', 'none'], content
+            tabs.nth(1).press("Enter")
+        expect(page.locator("#graph circle").first).to_be_attached()
+        page.locator("#plot").press("ArrowLeft")
+        expect(page.locator("#tip")).to_be_visible()
+        if gas["nextAverage"] is not None:
+            page.locator("#threshold").click()
+            expect(page.locator("#impact")).to_contain_text("сохранится")
+        page.locator("#dates button").nth(1).click()
+        page.locator("#showReview").click()
+        expect(page.locator("#cells tr")).to_have_count(7)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.locator("[data-sb-theme]").click()
+        tabs.nth(2).click()
+        expect(page.locator("#yieldPlot polyline")).to_be_attached()
+        page.locator('[data-rate="2"]').click()
+        page.locator('[data-months="6"]').click()
+        expect(page.locator("#gc")).not_to_be_empty()
+        expect(page.locator("#si")).not_to_be_empty()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.screenshot(path=output / f"radar-metals-{width}.png")
+        assert not errors, errors
+        page.close()
+
+
 def check(browser, origin, output, lang):
     prefix = "/en/" if lang == "en" else "/"
     home = origin + prefix
@@ -432,6 +493,7 @@ def check(browser, origin, output, lang):
     expect(page.locator(".sb-bnav a").first).to_have_attribute("href", prefix + "#matrix-table")
     if lang == "en":
         expect(page.locator('[data-sb-sheet] a[href="/ng-moex/"]')).to_contain_text("(RU)")
+        expect(page.locator('.sb-bnav a[href="/radar/"]')).to_contain_text("(RU)")
     assert not errors, errors
     context.close()
 
@@ -445,6 +507,8 @@ if __name__ == "__main__":
             browser = pw.chromium.connect_over_cdp(cdp)
         else:
             browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+        radar(browser, origin, output)
+        print("Radar checks passed")
         for language in ("ru", "en"):
             check(browser, origin, output, language)
             print(f"{language}: browser checks passed")

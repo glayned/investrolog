@@ -66,7 +66,7 @@
   // Only ordinary site links belong to the player. Keep one-time links and downloads native.
   function sitePage(url) {
     return url.origin === location.origin && !url.username && !url.password &&
-      /^\/(?:en\/)?(?:(?:about|methodology|privacy|offer|ng-moex|terminal(?:\/options)?|track(?:\/\d{4}-\d{2}-\d{2})?|markets\/[a-z]+)\/)?$/.test(url.pathname) &&
+      /^\/(?:en\/)?(?:(?:about|methodology|privacy|offer|ng-moex|radar(?:\/(?:ng-storage|metals))?|terminal(?:\/options)?|track(?:\/\d{4}-\d{2}-\d{2})?|markets\/[a-z]+)\/)?$/.test(url.pathname) &&
       (!url.search || (url.pathname.endsWith('/terminal/options/') && /^\?m=[A-Z]{2}$/.test(url.search)) ||
         Array.from(url.searchParams.keys()).every(function (name) {
           return /^utm_(source|medium|campaign|content|term)$/.test(name);
@@ -210,6 +210,7 @@
         navLabel: 'Mobile navigation',
         matrix: 'Matrix',
         markets: 'Markets',
+        radar: 'Radar (RU)',
         journal: 'Journal',
         more: 'More',
         method: 'Methodology',
@@ -223,6 +224,7 @@
         navLabel: 'Мобильная навигация',
         matrix: 'Матрица',
         markets: 'Рынки',
+        radar: 'Радар',
         journal: 'Журнал',
         more: 'Ещё',
         method: 'Методика',
@@ -245,6 +247,10 @@
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>' +
         '<span>' + T.markets + '</span>' +
       '</button>' +
+      '<a class="sb-bnav-item' + (active === 'radar' ? ' is-active' : '') + '" href="/radar/">' +
+        '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M18 12a6 6 0 11-6-6m0 6 7-7"/><circle cx="12" cy="12" r="1.5"/></svg>' +
+        '<span>' + T.radar + '</span>' +
+      '</a>' +
       '<a class="sb-bnav-item' + (active === 'track' ? ' is-active' : '') + '" href="' + base + '/track/">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg>' +
         '<span>' + T.journal + '</span>' +
@@ -335,12 +341,12 @@
   });
 
   if (backdrop) backdrop.addEventListener('click', closeSheets);
-  document.querySelectorAll('.sb-bnav a').forEach(function (link) {
+  document.querySelectorAll('.sb-bnav a, .sb-sheet a').forEach(function (link) {
     link.addEventListener('click', closeSheets);
   });
 
   document.addEventListener('click', function (e) {
-    if (mMenu && mBtn && !mMenu.contains(e.target) && !mBtn.contains(e.target)) {
+    if (mMenu && mBtn && !mBtn.contains(e.target) && (!mMenu.contains(e.target) || e.target.closest('a'))) {
       setDropdown(false);
     }
   });

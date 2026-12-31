@@ -11,7 +11,7 @@ MARKETS = ("ng", "cl", "gc", "si", "cc", "kc")
 # Russian address of every page that search engines should index; the English one is /en + it.
 INDEXED = ("/", "/about/", "/methodology/", "/track/", *(f"/markets/{m}/" for m in MARKETS))
 # Russian-only indexed utility pages (no /en mirror).
-INDEXED_RU_ONLY = ("/ng-moex/",)
+INDEXED_RU_ONLY = ("/ng-moex/", "/radar/", "/radar/ng-storage/", "/radar/metals/")
 MOVED = ("/", "/methodology/", "/privacy/", *(f"/markets/{m}/" for m in MARKETS))
 
 

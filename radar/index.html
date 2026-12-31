@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+
+<html data-theme="dark" lang="ru" translate="no">
+<head>
+<meta charset="utf-8"/>
+<meta content="notranslate" name="google"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="dark light" name="color-scheme"/>
+<meta content="#080808" name="theme-color"/>
+<title>Радар событий — InvestroLog</title>
+<meta content="Календарь событий, запасы газа EIA и доходности США. Сравните ожидания рынка с данными матрицы по газу, золоту и серебру." name="description"/>
+<link href="https://investrolog.pro/radar/" rel="canonical"/>
+<meta content="Радар событий — InvestroLog" property="og:title"/>
+<meta content="Календарь событий, запасы газа EIA и доходности США. Сравните ожидания рынка с данными матрицы по газу, золоту и серебру." property="og:description"/>
+<meta content="website" property="og:type"/>
+<meta content="https://investrolog.pro/radar/" property="og:url"/>
+<meta content="ru_RU" property="og:locale"/>
+<meta content="InvestroLog × DataMatrix" property="og:site_name"/>
+<meta content="https://investrolog.pro/og.jpg" property="og:image"/>
+<meta content="1200" property="og:image:width"/>
+<meta content="630" property="og:image:height"/>
+<meta content="InvestroLog × DataMatrix — Дмитрий Мальцев" property="og:image:alt"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="Радар событий — InvestroLog" name="twitter:title"/>
+<meta content="Календарь событий, запасы газа EIA и доходности США. Сравните ожидания рынка с данными матрицы по газу, золоту и серебру." name="twitter:description"/>
+<meta content="https://investrolog.pro/og.jpg" name="twitter:image"/>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "InvestroLog × DataMatrix", "item": "https://investrolog.pro/"}, {"@type": "ListItem", "position": 2, "name": "Радар событий", "item": "https://investrolog.pro/radar/"}]}</script>
+<link href="/css/fonts.css?v=1" rel="stylesheet"/>
+<link href="/css/styles.css?v=39" rel="stylesheet"/>
+<link href="/css/radar.css?v=1" rel="stylesheet"/>
+<link href="/favicon.ico" rel="icon" sizes="48x48"/>
+<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
+<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
+<script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
+<script defer src="/js/umami-investrolog.js"></script>
+<script defer src="/js/nav.js?v=9"></script>
+<script defer src="/js/radar.js?v=1"></script>
+</head>
+<body>
+<header class="site-bar" data-active="radar">
+<div class="sb-inner">
+<a class="sb-brand" href="/"><span class="sb-brand-mark"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 32 32"><rect height="10" rx="1" width="4" x="4" y="14"></rect><line stroke-linecap="round" x1="6" x2="6" y1="10" y2="14"></line><line stroke-linecap="round" x1="6" x2="6" y1="24" y2="27"></line><rect height="12" rx="1" width="4" x="14" y="8"></rect><line stroke-linecap="round" x1="16" x2="16" y1="4" y2="8"></line><line stroke-linecap="round" x1="16" x2="16" y1="20" y2="24"></line><rect height="9" rx="1" width="4" x="24" y="11"></rect><line stroke-linecap="round" x1="26" x2="26" y1="7" y2="11"></line><line stroke-linecap="round" x1="26" x2="26" y1="20" y2="23"></line></svg><span>InvestroLog</span></span></a>
+<nav aria-label="Разделы" class="sb-nav">
+<div class="sb-dd-wrap">
+<button aria-expanded="false" aria-haspopup="menu" class="sb-tab" data-sb-markets-btn type="button">Рынки <svg aria-hidden="true" class="sb-chev" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"></path></svg></button>
+<div class="sb-dd" data-sb-markets-menu role="menu">
+<a class="sb-dd-item" href="/#matrix-table" role="menuitem"><span class="sb-dd-title">Общая матрица</span></a>
+<div class="sb-dd-sep" role="separator"></div>
+<div class="sb-history">История по инструментам</div>
+<div class="sb-symbols" role="group">
+<a class="sb-dd-item" href="/markets/ng/" role="menuitem" title="NYMEX · COT, опционы, уровни"><span class="sb-dd-title"><span class="sb-dd-sym">NG</span> Натуральный газ</span></a>
+<a class="sb-dd-item" href="/markets/cl/" role="menuitem" title="NYMEX · позиционирование и сентимент"><span class="sb-dd-title"><span class="sb-dd-sym">CL</span> Нефть WTI</span></a>
+<a class="sb-dd-item" href="/markets/gc/" role="menuitem" title="COMEX · слои согласия"><span class="sb-dd-title"><span class="sb-dd-sym">GC</span> Золото</span></a>
+<a class="sb-dd-item" href="/markets/si/" role="menuitem" title="COMEX · волатильность и поток"><span class="sb-dd-title"><span class="sb-dd-sym">SI</span> Серебро</span></a>
+<a class="sb-dd-item" href="/markets/cc/" role="menuitem" title="ICE · история сигналов"><span class="sb-dd-title"><span class="sb-dd-sym">CC</span> Какао</span></a>
+<a class="sb-dd-item" href="/markets/kc/" role="menuitem" title="ICE · история сигналов"><span class="sb-dd-title"><span class="sb-dd-sym">KC</span> Кофе</span></a>
+</div>
+<div class="sb-dd-sep" role="separator"></div>
+<a class="sb-dd-item" href="/ng-moex/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">MOEX</span> Калькулятор NG ↔ MOEX</span><span class="sb-dd-desc">Спред базиса CME и Мосбиржи</span></span></a>
+</div>
+</div>
+<a class="sb-tab is-active" href="/radar/">Радар</a>
+<a class="sb-tab" href="/track/">Журнал</a>
+<a class="sb-tab" href="/methodology/">Методика</a>
+<a class="sb-tab" href="/about/">О проекте</a>
+</nav>
+<div class="sb-actions">
+<a class="sb-cta" href="/terminal/">Терминал</a>
+<nav aria-label="Язык сайта" class="sb-lang">
+<a aria-current="page" class="language-link active" data-language-link href="/radar/" hreflang="ru" lang="ru">RU</a>
+<a class="language-link" data-language-link href="/en/" hreflang="en" lang="en" aria-label="English home page" title="English home page">EN</a>
+</nav>
+<button aria-label="Переключить тему" class="sb-icon-btn theme-toggle" data-sb-theme title="Переключить тему" type="button"><svg aria-hidden="true" class="sb-icon-sun" fill="none" height="16" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="16"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg aria-hidden="true" class="sb-icon-moon" fill="none" height="15" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="15"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+<button aria-label="Включить или выключить музыку" aria-pressed="false" class="sb-icon-btn sb-music-btn music-toggle" title="Включить или выключить музыку" type="button"><svg aria-hidden="true" class="play-icon" fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="15"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg><svg aria-hidden="true" class="pause-icon" fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="display:none;" viewBox="0 0 24 24" width="15"><line x1="8" x2="8" y1="5" y2="19"></line><line x1="16" x2="16" y1="5" y2="19"></line></svg></button>
+<audio id="backgroundMusic" loop preload="none" data-src="/song.mp3"></audio>
+</div>
+</div>
+</header>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h3m3 0h2"/></symbol>
+<symbol id="out" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M10 3H4a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-6M9 11l9-9m-5 0h5v5"/></symbol>
+</defs></svg>
+<main class="wrap" data-radar="overview">
+<div class="head"><div>
+<div class="kicker"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M18 12a6 6 0 11-6-6m0 6 7-7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg> <span id="today">Рынки</span></div>
+<h1>Радар событий</h1></div>
+<button class="radar-btn" id="openCal"><svg width="16" height="16"><use href="#cal"/></svg>Календарь</button>
+</div>
+<nav class="radar-switch" aria-label="Разделы радара">
+<a href="/radar/" aria-current="page">Обзор</a>
+<a href="/radar/ng-storage/">Газ</a>
+<a href="/radar/metals/">Металлы</a>
+</nav>
+<div class="muted" id="radarStatus" role="status"></div>
+
+<div class="radar-grid">
+<section class="panel brief">
+ <div class="line"><span class="kicker">NG · Газ</span><small class="mono" id="gasTime"></small></div>
+ <h2>Запасы газа в США</h2>
+ <div class="line"><strong class="amber" id="gasPct">—</strong><small>к пятилетней норме</small></div>
+ <div><svg class="trend amber" id="gasTrend" aria-hidden="true"></svg><small id="gasSpan"></small></div>
+ <p id="gasNote">Сравните объём газа в хранилищах США с сезонной нормой и рассчитайте, как изменится разница после нового отчёта EIA.</p>
+ <a class="radar-btn tint" href="/radar/ng-storage/">Запасы и сценарии EIA →</a>
+</section>
+<section class="panel brief">
+ <div class="line"><span class="kicker teal">GC · SI · Металлы</span><small class="mono" id="metalTime"></small></div>
+ <h2>Реальная доходность США</h2>
+ <div class="line"><strong class="teal" id="metalYield">—</strong><small id="metalDelta"></small></div>
+ <div><svg class="trend teal" id="metalTrend" aria-hidden="true"></svg><small>Доходность 10-летних TIPS за 3 месяца</small></div>
+ <p id="metalNote">Как меняются доходности облигаций США и чего ждут от ФРС? Сверьте эти данные с потоком сделок и уровнями золота и серебра.</p>
+ <a class="radar-btn" href="/radar/metals/">Сравнить золото и серебро →</a>
+</section>
+</div><section class="panel promo line"><div><h2>DiTrade <span class="amber">◆</span> Terminal</h2><p>Как связать позиции, опционы и поток сделок в одном разборе? Посмотрите пример на природном газе.</p></div><a class="radar-btn primary" href="/#demo">Демо Терминала</a></section>
+<p class="feed-note">Время московское · Bcf — миллиард кубических футов · 1 б. п. = 0,01 п. п.</p>
+</main>
+<dialog id="calendar" aria-labelledby="calTitle"><div class="line"><h2 id="calTitle">Календарь событий</h2><button class="icon" id="closeCal" aria-label="Закрыть">✕</button></div>
+
+<p class="muted">Ближайшие события · МСК</p>
+<div id="slots"></div>
+<button class="radar-btn tint" id="saveCal" hidden><svg width="17" height="17"><use href="#cal"/></svg>Сохранить отчёт по газу в календарь</button>
+<div class="links"><a href="https://ir.eia.gov/ngs/schedule.html">Расписание EIA</a></div>
+</dialog>
+<div class="container">
+<footer>
+<nav aria-label="Навигация в подвале" class="ft-top">
+<div class="ft-links"><a href="/">Матрица</a><a href="/track/">Журнал</a><a href="/methodology/">Методика</a><a href="/terminal/">Терминал</a></div>
+<div class="ft-legal"><a href="/about/">О проекте</a><a href="/offer/">Оферта</a><a href="/privacy/">Приватность</a></div>
+</nav>
+<div class="ft-meta">
+<span>© 2026 InvestroLog × DataMatrix</span>
+<span class="footer-tagline">Трейдинг, словно симфония чисел.</span>
+</div>
+</footer>
+</div>
+</body></html>

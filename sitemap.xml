@@ -166,6 +166,18 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://investrolog.pro/radar/</loc>
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/radar/ng-storage/</loc>
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/radar/metals/</loc>
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
     <loc>https://investrolog.pro/ng-moex/</loc>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>

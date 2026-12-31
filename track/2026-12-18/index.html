@@ -31,14 +31,14 @@
 <meta content="https://investrolog.pro/og.jpg" name="twitter:image"/>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "InvestroLog × DataMatrix", "item": "https://investrolog.pro/"}, {"@type": "ListItem", "position": 2, "name": "Журнал согласия", "item": "https://investrolog.pro/track/"}, {"@type": "ListItem", "position": 3, "name": "18 декабря 2026", "item": "https://investrolog.pro/track/2026-12-18/"}]}</script>
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
-<link href="/css/styles.css?v=38" rel="stylesheet"/>
+<link href="/css/styles.css?v=39" rel="stylesheet"/>
 <link href="/favicon.ico" rel="icon" sizes="48x48"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <link href="/css/matrix.css?v=20" rel="stylesheet"/>
 <script defer src="/js/umami-investrolog.js"></script>
-<script defer src="/js/nav.js?v=8"></script>
+<script defer src="/js/nav.js?v=9"></script>
 </head>
 <body>
 <header class="site-bar" data-active="track">
@@ -48,16 +48,22 @@
 <div class="sb-dd-wrap">
 <button aria-expanded="false" aria-haspopup="menu" class="sb-tab" data-sb-markets-btn type="button">Рынки <svg aria-hidden="true" class="sb-chev" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"></path></svg></button>
 <div class="sb-dd" data-sb-markets-menu role="menu">
-<a class="sb-dd-item" href="/markets/ng/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">NG</span> Натуральный газ</span><span class="sb-dd-desc">NYMEX · COT, опционы, уровни</span></span></a>
-<a class="sb-dd-item" href="/markets/cl/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">CL</span> Нефть WTI</span><span class="sb-dd-desc">NYMEX · позиционирование и сентимент</span></span></a>
-<a class="sb-dd-item" href="/markets/gc/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">GC</span> Золото</span><span class="sb-dd-desc">COMEX · слои согласия</span></span></a>
-<a class="sb-dd-item" href="/markets/si/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">SI</span> Серебро</span><span class="sb-dd-desc">COMEX · волатильность и поток</span></span></a>
-<a class="sb-dd-item" href="/markets/cc/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">CC</span> Какао</span><span class="sb-dd-desc">ICE · история сигналов</span></span></a>
-<a class="sb-dd-item" href="/markets/kc/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">KC</span> Кофе</span><span class="sb-dd-desc">ICE · история сигналов</span></span></a>
+<a class="sb-dd-item" href="/#matrix-table" role="menuitem"><span class="sb-dd-title">Общая матрица</span></a>
+<div class="sb-dd-sep" role="separator"></div>
+<div class="sb-history">История по инструментам</div>
+<div class="sb-symbols" role="group">
+<a class="sb-dd-item" href="/markets/ng/" role="menuitem" title="NYMEX · COT, опционы, уровни"><span class="sb-dd-title"><span class="sb-dd-sym">NG</span> Натуральный газ</span></a>
+<a class="sb-dd-item" href="/markets/cl/" role="menuitem" title="NYMEX · позиционирование и сентимент"><span class="sb-dd-title"><span class="sb-dd-sym">CL</span> Нефть WTI</span></a>
+<a class="sb-dd-item" href="/markets/gc/" role="menuitem" title="COMEX · слои согласия"><span class="sb-dd-title"><span class="sb-dd-sym">GC</span> Золото</span></a>
+<a class="sb-dd-item" href="/markets/si/" role="menuitem" title="COMEX · волатильность и поток"><span class="sb-dd-title"><span class="sb-dd-sym">SI</span> Серебро</span></a>
+<a class="sb-dd-item" href="/markets/cc/" role="menuitem" title="ICE · история сигналов"><span class="sb-dd-title"><span class="sb-dd-sym">CC</span> Какао</span></a>
+<a class="sb-dd-item" href="/markets/kc/" role="menuitem" title="ICE · история сигналов"><span class="sb-dd-title"><span class="sb-dd-sym">KC</span> Кофе</span></a>
+</div>
 <div class="sb-dd-sep" role="separator"></div>
 <a class="sb-dd-item" href="/ng-moex/" role="menuitem"><span class="sb-dd-left"><span class="sb-dd-title"><span class="sb-dd-sym">MOEX</span> Калькулятор NG ↔ MOEX</span><span class="sb-dd-desc">Спред базиса CME и Мосбиржи</span></span></a>
 </div>
 </div>
+<a class="sb-tab" href="/radar/">Радар</a>
 <a class="sb-tab is-active" href="/track/">Журнал</a>
 <a class="sb-tab" href="/methodology/">Методика</a>
 <a class="sb-tab" href="/about/">О проекте</a>

@@ -23,6 +23,10 @@
     tracker.dataset.websiteId = "a61aba4e-ed19-4eac-9522-5bb62b825abc";
     tracker.dataset.beforeSend = "cleanInvestrologEvent";
     tracker.dataset.excludeHash = "true";
+    const radar = document.querySelector("[data-radar]");
+    if (radar) {
+        tracker.onload = () => window.umami?.track("radar_open", { ...tags, page: radar.dataset.radar });
+    }
     document.head.appendChild(tracker);
 
     const cme = document.getElementById("ngbConvCme");

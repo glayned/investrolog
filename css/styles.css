@@ -345,14 +345,14 @@
             position: absolute;
             top: calc(100% + 4px);
             left: -12px;
-            width: 300px;
+            width: 366px;
             max-height: calc(100vh - 76px);
             max-height: calc(100dvh - 76px);
             overflow-y: auto;
             overscroll-behavior: contain;
             padding: 6px;
             border-radius: 14px;
-            background: rgba(18, 18, 18, 0.94);
+            background: #18191a;
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
             border: 1px solid rgba(255, 255, 255, 0.11);
@@ -384,6 +384,8 @@
         }
 
         .sb-dd-item {
+            min-height: 44px;
+            flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -431,6 +433,23 @@
         .sb-dd-desc {
             font-size: 11px;
             color: var(--text-secondary);
+        }
+
+        .sb-symbols {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 2px;
+        }
+
+        .sb-history {
+            font-size: 11px;
+            padding: 4px 11px;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 405px) {
+            .sb-symbols .sb-dd-item { padding-inline: 5px; }
+            .sb-symbols .sb-dd-title { font-size: 12px; gap: 6px; }
         }
 
         .sb-dd-sep {
@@ -529,6 +548,16 @@
         .sb-sheet-backdrop,
         .sb-sheet {
             display: none;
+        }
+
+        @media (min-width: 769px) and (max-width: 940px) {
+            .sb-nav .sb-tab { padding-inline: 7px; font-size: 11px; }
+            .site-bar .sb-inner { gap: 6px; }
+        }
+
+        @media (min-width: 769px) and (max-width: 810px) {
+            .sb-nav .sb-tab { padding-inline: 5px; letter-spacing: .01em; }
+            .sb-actions { gap: 5px; }
         }
 
         @media (max-width: 860px) {
