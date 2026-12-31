@@ -712,6 +712,10 @@ body:has(dialog[open]) { overflow: hidden; }
 #access { padding-top: 0; }
 #demo[hidden], #plans[hidden], #demo [hidden] { display: none; }
 #continue { white-space: nowrap; }
+/* Only the right-aligned tablet layout can put the price under the arrow. */
+@media (min-width: 769px) and (max-width: 1140px) {
+    #continue { margin-inline-end: clamp(0px, 70px - (100vw - var(--page-max)) / 2, 64px); }
+}
 .cmx-reader { scroll-margin-top: 72px; }
 .cmx-reader .cmx-closed { min-width: 0; }
 .cmx-reader .cmx-detail-kicker { font-size: 11px; }
