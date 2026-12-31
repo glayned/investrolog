@@ -461,6 +461,9 @@ def radar(browser, origin, output):
             tabs.nth(1).press("Enter")
         expect(page.locator("#graph circle").first).to_be_attached()
         expect(page.locator("#graph path[stroke-linejoin]")).to_have_css("stroke", data_amber)
+        expect(page.locator("#released")).to_be_visible()
+        expect(page.locator("#gasReminder .remind")).to_be_visible()
+        page.locator("#dates button").first.click()
         expect(page.locator("#draw")).to_have_css("accent-color", dark_accent)
         page.locator("#plot").press("ArrowLeft")
         expect(page.locator("#tip")).to_be_visible()
@@ -487,10 +490,12 @@ def radar(browser, origin, output):
         expect(page.locator("#graph path[stroke-linejoin]")).to_have_css("stroke", light_accent)
         expect(page.locator('#period [aria-pressed="true"]')).to_have_css("color", light_accent)
         expect(page.locator(".promo .btn-primary")).to_have_css("background-image", re.compile(re.escape(light_accent)))
+        # Keep the metals fixture independent of the weekly EIA schedule.
+        macro = json.loads((ROOT / "next/radar/macro.json").read_text())
+        page.clock.set_fixed_time(datetime.fromisoformat(macro["calendar"]["pce"]["recent"][-1]))
         tabs.nth(2).click()
         expect(page.locator("#yieldPlot polyline")).to_be_attached()
         expect(page.locator("#yieldPlot polyline")).to_have_css("stroke", light_accent)
-        # On gas["releases"][-1] (Dec 24), PCE (Dec 23) is the freshest release.
         expect(page.locator('#reports [aria-pressed="true"]')).to_have_attribute("data-event", "pce")
         expect(page.locator("#report tbody tr")).to_have_count(4)
         page.locator("#comparison summary").click()

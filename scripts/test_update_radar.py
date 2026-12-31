@@ -5,12 +5,32 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+import update_gas_context as gas_context
 import update_radar as radar
 import update_macro as macro
 import update_reactions as reactions
 
 
 class RadarTest(unittest.TestCase):
+    def test_ng_roll_and_close_times(self):
+        at = dt.datetime(2026, 12, 31, 15, 30, tzinfo=dt.timezone.utc)
+        bars = {at + dt.timedelta(minutes=i * 5 - 5): {"close": {"value": 100 + i}}
+                for i in range(7)}
+        with patch.object(gas_context, "candles", side_effect=[bars, {}, bars]) as fetch:
+            self.assertEqual(gas_context.gas_move("test", at),
+                             {"symbol": "NGG27", "moves": [1, 3, 6]})
+            self.assertEqual(fetch.call_args.args[1], "NGG27@XNYM")
+        with patch.object(gas_context, "candles", side_effect=[bars, {}, {}]):
+            self.assertIsNone(gas_context.gas_move("test", at))
+
+    def test_ng_forecast_zero_and_units(self):
+        stamp = "2026-12-31T15:30:00Z"
+        event = {"ticker": "ECONOMICS:USNGSC", "country": "US", "scale": "B",
+                 "unit": "cf", "date": stamp, "forecast": 0}
+        rows = [event, dict(event, scale="M", forecast=7)]
+        with patch.object(gas_context, "fetch", return_value=json.dumps({"result": rows})):
+            self.assertEqual(gas_context.forecasts([stamp]), {dt.datetime.fromisoformat(stamp): 0})
+
     def test_storage_holiday_and_seasonal_threshold(self):
         today = dt.date(2026, 12, 30)
         last = dt.date(2026, 12, 18)

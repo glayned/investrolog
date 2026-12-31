@@ -28,14 +28,14 @@
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
 <link href="/css/styles.css?v=39" rel="stylesheet"/>
 <link href="/css/btn-primary.css?v=1" rel="stylesheet"/>
-<link href="/css/radar.css?v=8" rel="stylesheet"/>
+<link href="/css/radar.css?v=9" rel="stylesheet"/>
 <link href="/favicon.ico" rel="icon" sizes="48x48"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <script defer src="/js/umami-investrolog.js"></script>
 <script defer src="/js/nav.js?v=10"></script>
-<script defer src="/js/radar.js?v=6"></script>
+<script defer src="/js/radar.js?v=7"></script>
 </head>
 <body>
 <header class="site-bar" data-active="radar">
@@ -94,6 +94,7 @@
 </nav>
 <div class="muted" id="radarStatus" role="status"></div>
 <div id="gasPanels" hidden>
+<div class="line" id="gasReminder" hidden></div>
 <div class="dates" id="dates" aria-label="Дата публикации EIA" role="group"></div>
 <div class="layout">
 <section class="panel">
@@ -113,6 +114,7 @@
 
 <div class="kicker" id="nextRelease"></div>
 <h2>Как изменятся запасы?</h2>
+<p id="gasForecast"></p>
 <p id="scenarioIntro"></p>
 <div id="simulator">
 <div class="control"><div class="line"><label for="draw" id="drawLabel">Ваш сценарий</label><output id="amount" for="draw"></output></div>
@@ -125,6 +127,10 @@
 <section class="panel glow" id="released" hidden>
 <div class="kicker" id="releaseTime"></div><h2 id="eventFact"></h2><p id="eventStory"></p>
 <div class="result"><div class="line"><div><div class="hint">Норма, Bcf</div><b id="norm"></b></div><div><div class="hint">К норме, Bcf</div><b class="radar-accent" id="excess"></b></div></div><p id="relative"></p></div>
+<div id="gasReaction">
+<h3 id="contract"></h3>
+<div class="line" id="gasMoves"></div>
+</div>
 <div class="actions"><button class="btn" id="showReview">Сравнить до и после</button></div>
 </section>
 </div>
@@ -141,6 +147,7 @@
 <div class="sources"><details><summary>Источники и методика</summary>
 <p class="muted">EIA публикует данные за неделю по пятницу для 48 смежных штатов США. Даты над графиком соответствуют публикациям. График показывает даты окончания отчётных недель. Норма — средний объём запасов за пять предыдущих лет по данным EIA. Порог равен недельному изменению нормы.</p>
 <p class="muted">Изменение запасов за неделю включает отбор, закачку и возможный перевод газа между категориями запасов. В сценарии предполагаем, что категории запасов остаются прежними.</p>
+<p class="muted">Консенсус TradingView показываем при наличии прогноза. Отклонение — факт минус прогноз в Bcf. Реакция NG — изменение цены одного контракта NYMEX от закрытия пятиминутной свечи перед публикацией до закрытия через 5, 15 и 30 минут. Месяц поставки определяем по совпадению семи цен закрытия со склеенным рядом Финама.</p>
 <p class="muted">В таблице сравниваются дневные снимки до и после времени релиза. У каждого слоя своя дата отчёта. По дневным снимкам нельзя определить реакцию в первые минуты.</p>
 </details>
 <div class="links"><a href="https://ir.eia.gov/ngs/ngs.html">Отчёт EIA</a><a href="https://ir.eia.gov/ngs/schedule.html">Расписание EIA</a><a href="/track/">Журнал</a><a href="/methodology/">Методика</a></div></div><section class="panel promo line"><div><h2>DiTrade <span class="radar-accent">◆</span> Terminal</h2><p>Как связать позиции, опционы и поток сделок в одном разборе? Посмотрите пример на природном газе.</p></div><a class="btn btn-primary" href="/#demo">Демо Терминала</a></section>

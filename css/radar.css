@@ -1337,3 +1337,35 @@ dialog {
     font-size: 10.5px;
   }
 }
+
+#gasNote {
+  white-space: pre-line;
+}
+#gasReminder {
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+#gasReaction {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+#gasReaction h3 {
+  font-size: 14px;
+}
+#gasMoves {
+  gap: 4px;
+}
+#gasMoves b,
+#gasMoves small {
+  display: block;
+  margin-top: 6px;
+}
+#gasMoves b {
+  color: var(--signal-accent);
+  font-size: 15px;
+}
+#released .result {
+  margin-top: 14px;
+}

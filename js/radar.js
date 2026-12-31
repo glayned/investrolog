@@ -112,26 +112,28 @@
       notice("Матрица устарела. Последний снимок за " + fullDate(snap.captured_at) + ".");
   }
 
-  function gasSummary(feed) {
-    const [week, volume, avg] = feed.weeks.at(-1);
+  function gasEvent(at) {
+    return { at, title: "Запасы газа EIA · NG", code: "ng", url: "/radar/ng-storage/" };
+  }
+
+  function gasSummary(feed, context) {
+    const [week, volume, avg, change] = feed.weeks.at(-1);
     const pending = Date.now() >= Date.parse(feed.next);
     set("gasTime", pending ? "Ждём данные EIA" : "EIA · " + stamp(feed.next));
     set("gasPct", (volume > avg ? "+" : "") + percent((volume / avg - 1) * 100));
-    set("gasSpan", "Отклонение от нормы за 12 недель по " + dateLabel(week));
-    let note =
-      "За неделю по " +
-      fullDate(week) +
-      " запасы составили " +
-      number(volume) +
-      " Bcf. Разница с нормой " +
-      signed(volume - avg) +
-      " Bcf.";
-    if (feed.nextAverage != null && !pending)
-      note +=
-        " Для сохранения этой разницы недельное изменение должно составить " +
-        signed(feed.nextAverage - avg) +
-        " Bcf.";
-    set("gasNote", note);
+    set("gasSpan", number(volume) + " Bcf на " + dateLabel(week) + " · отклонение за 12 недель");
+    const last = feed.releases.at(-1);
+    const { forecast, moves } = context[last] || {};
+    const [, priorVolume, priorAvg] = feed.weeks.at(-2);
+    const seasonal = avg - priorAvg;
+    const delta = volume - avg - (priorVolume - priorAvg);
+    const lines = [
+      dateLabel(last) + " · Факт " + signed(change) + " Bcf · норма " + signed(seasonal) + " Bcf",
+      "К норме " + signed(volume - avg) + " Bcf · за неделю " + signed(delta) + " Bcf",
+    ];
+    if (Number.isFinite(forecast)) lines.push("К прогнозу " + signed(change - forecast) + " Bcf");
+    if (moves) lines.push("NG за 30 мин " + movement(moves[2]));
+    set("gasNote", lines.join("\n"));
     new ResizeObserver(() =>
       trend(
         $("gasTrend"),
@@ -190,7 +192,7 @@
     recalculate();
   }
 
-  function gasPage(feed) {
+  function gasPage(feed, context) {
     const historyData = feed.weeks;
     const last = historyData.length - 1;
     const reports = [feed.next, ...feed.releases.slice().reverse()].map((time, i) => ({
@@ -203,6 +205,14 @@
       points = [],
       inspect = -1;
     $("gasPanels").hidden = false;
+    const upcoming = Date.parse(feed.next) > Date.now();
+    if (upcoming) {
+      $("gasReminder").hidden = false;
+      $("gasReminder").append(element("strong", "Следующий отчёт EIA · " + stamp(feed.next)),
+        reminderButton(gasEvent(feed.next)));
+    }
+    const forecast = context[feed.next]?.forecast;
+    set("gasForecast", Number.isFinite(forecast) ? "Прогноз " + signed(forecast) + " Bcf" : "Прогноз пока недоступен.");
     simulator(feed);
     reports.forEach(({ time, index }, i) => {
       const button = element("button", "", "release");
@@ -246,10 +256,29 @@
           "eventFact",
           change === 0 ? "Запасы не изменились" : "Изменение запасов за неделю " + signed(change) + " Bcf",
         );
-        set("eventStory", "Неделей ранее изменение составило " + signed(previous[3]) + " Bcf.");
+        const { forecast, moves, symbol } = context[time] || {};
+        const consensus = Number.isFinite(forecast)
+          ? "Прогноз " + signed(forecast) + " Bcf · к прогнозу " + signed(change - forecast) + " Bcf."
+          : "Прогноз недоступен.";
+        set("eventStory", consensus + " Неделей ранее " + signed(previous[3]) + " Bcf.");
+        $("gasMoves").replaceChildren();
+        if (moves) {
+          const month = "FGHJKMNQUVXZ".indexOf(symbol[2]);
+          const delivery = new Date(Date.UTC(2000 + Number(symbol.slice(3)), month, 1));
+          set("contract", "Реакция " + symbol + " · " + format(delivery, { month: "long", year: "numeric" }));
+          [5, 15, 30].forEach((minutes, j) => {
+            const item = element("div", "");
+            item.append(element("small", minutes + " мин"), element("b", movement(moves[j]), "mono"));
+            $("gasMoves").append(item);
+          });
+        } else {
+          set("contract", Date.now() - Date.parse(time) < 3600000
+            ? "Собираем реакцию NG за 30 минут" : "Реакция NG недоступна");
+        }
         set("norm", number(average));
         set("excess", signed(volume - average));
-        set("relative", "Недельное изменение относительно сезонной нормы " + signed(delta) + " Bcf.");
+        set("relative", "Норма за неделю " + signed(average - previous[2]) +
+          " Bcf. Изменение разницы с нормой " + signed(delta) + " Bcf.");
       }
       drawChart();
       review();
@@ -463,7 +492,8 @@
         showPoint(inspect < 0 ? points.length - 1 : inspect + (e.key === "ArrowLeft" ? -1 : 1));
       }
     };
-    select(0);
+    const elapsed = Date.now() - Date.parse(reports[1].time);
+    select(elapsed >= 0 && elapsed < dayMs ? 1 : 0);
     new ResizeObserver(drawChart).observe($("plot"));
   }
 
@@ -1319,7 +1349,7 @@
         } else events.push({ at: event.at, title, code: "calendar", url: "/radar/" });
       }
     }
-    if (release) events.push({ at: release, title: "Запасы газа EIA · NG", code: "ng", url: "/radar/ng-storage/" });
+    if (release) events.push(gasEvent(release));
     $("slots").replaceChildren();
     for (const event of events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
       const slot = element("div", "", "slot");
@@ -1367,12 +1397,12 @@
   $("openCal").onclick = calendar;
   $("closeCal").onclick = () => $("calendar").close();
   if (page !== "metals") {
-    load("radar/gas")
-      .then((feed) => {
+    Promise.all([load("radar/gas"), load("radar/gas-context").catch(() => ({}))])
+      .then(([feed, context]) => {
         if (Date.parse(feed.next) <= Date.now())
           notice("Ждём обновления EIA. Последняя отчётная неделя по " + fullDate(feed.date) + ".");
-        if (page === "gas") gasPage(feed);
-        else gasSummary(feed);
+        if (page === "gas") gasPage(feed, context);
+        else gasSummary(feed, context);
       })
       .catch(() => notice("Данные EIA временно недоступны. Попробуйте обновить страницу."));
   }

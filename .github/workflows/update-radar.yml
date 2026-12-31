@@ -9,6 +9,7 @@ on:
     - cron: '50 13,14 * * 1-5'
     # Extra runs after the standard EIA release in EDT and EST.
     - cron: '40 14,15 * * 4'
+    - cron: '5 15,16 * * 4'
   workflow_dispatch:
 
 permissions:
@@ -43,6 +44,12 @@ jobs:
         env:
           FINAM_RADAR_READ_TOKEN: ${{ secrets.FINAM_RADAR_READ_TOKEN }}
         run: python3 scripts/update_reactions.py
+      - name: Collect EIA forecasts and NG futures reactions
+        id: gas_context
+        continue-on-error: true
+        env:
+          FINAM_RADAR_READ_TOKEN: ${{ secrets.FINAM_RADAR_READ_TOKEN }}
+        run: python3 scripts/update_gas_context.py
       - name: Publish successful feeds
         run: |
           git add next/radar/*.json
@@ -56,5 +63,5 @@ jobs:
           done
           exit 1
       - name: Report stale sources
-        if: steps.feeds.outcome == 'failure' || steps.macro.outcome == 'failure' || steps.reactions.outcome == 'failure'
+        if: steps.feeds.outcome == 'failure' || steps.macro.outcome == 'failure' || steps.reactions.outcome == 'failure' || steps.gas_context.outcome == 'failure'
         run: exit 1
