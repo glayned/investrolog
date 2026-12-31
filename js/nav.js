@@ -215,7 +215,7 @@
         navLabel: 'Mobile navigation',
         matrix: 'Matrix',
         markets: 'Markets',
-        radar: 'Radar (RU)',
+        radar: 'Radar',
         journal: 'Journal',
         more: 'More',
         method: 'Methodology',
@@ -252,7 +252,7 @@
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>' +
         '<span>' + T.markets + '</span>' +
       '</button>' +
-      '<a class="sb-bnav-item' + (active === 'radar' ? ' is-active' : '') + '" href="/radar/">' +
+      '<a class="sb-bnav-item' + (active === 'radar' ? ' is-active' : '') + '" href="' + base + '/radar/">' +
         '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M18 12a6 6 0 11-6-6m0 6 7-7"/><circle cx="12" cy="12" r="1.5"/></svg>' +
         '<span>' + T.radar + '</span>' +
       '</a>' +

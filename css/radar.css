@@ -1369,3 +1369,34 @@ dialog {
 #released .result {
   margin-top: 14px;
 }
+#saveScenario { margin: 14px 0 8px; }
+#scenarioResult b { font-size: 20px; }
+#scenarioResult .hint { font-size: 12px; }
+.scenario-scale {
+  position: relative;
+  margin: 18px 6px;
+  height: 2px;
+  background: linear-gradient(to right, var(--border) min(var(--expected), var(--actual)),
+    var(--signal-accent) 0 max(var(--expected), var(--actual)), var(--border) 0);
+}
+.scenario-scale::before, .scenario-scale::after {
+  position: absolute;
+  content: "";
+  top: 50%;
+  transform: translate(-50%, -50%);
+  left: var(--expected);
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--signal-accent);
+  background: var(--card-bg);
+  border-radius: 50%;
+}
+.scenario-scale::after {
+  left: var(--actual);
+  width: 7px;
+  height: 7px;
+  background: var(--text-primary);
+  border: 0;
+  border-radius: 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}

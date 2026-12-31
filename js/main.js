@@ -838,6 +838,10 @@ function nudgeElement(element) {
 }
 
 const dialEl = document.querySelector('.ms-dial');
+let clockEvents = [];
+if (dialEl) document.addEventListener('matrixsnapshot', ({ detail }) => {
+    clockEvents = detail.events || [];
+});
 let dialTrigger = null;
 function accentTheme() {
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -1310,6 +1314,66 @@ function initSessionsClock() {
         };
     }
 
+    const pins = document.createElement('div');
+    const release = document.createElement('div');
+    release.className = 'ms-release';
+    release.hidden = true;
+    release.setAttribute('role', 'status');
+    dialEl.append(pins);
+    dialEl.after(release);
+    let pinsKey = '';
+    let selectedEvent = '';
+
+    function showRelease(pin) {
+        selectedEvent = pin?.dataset.event || '';
+        for (const item of pins.children) item.setAttribute('aria-expanded', String(item === pin));
+        release.hidden = !pin;
+        release.textContent = pin?.getAttribute('aria-label') || '';
+    }
+
+    widget.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && selectedEvent) showRelease(null);
+    });
+    document.addEventListener('pointerdown', event => {
+        if (selectedEvent && !widget.contains(event.target)) showRelease(null);
+    });
+
+    function updatePins(now, zone) {
+        const events = clockEvents.filter(e => e.at > now && e.at - now <= 86400000);
+        const key = JSON.stringify([zone.id, events]);
+        if (key === pinsKey) return;
+        pinsKey = key;
+        const groups = [];
+        for (const event of events) {
+            const { hour, minute } = getZonedParts(zone.iana, event.at);
+            const [x, y] = pt(BEZEL_RIM, ang24(hour + minute / 60));
+            // Nearby releases share a single touch target, including across midnight.
+            let group = groups.find(g => Math.hypot(g.x - x, g.y - y) < 60);
+            if (!group) {
+                group = { x, y, labels: [], id: event.at.toISOString() };
+                groups.push(group);
+            }
+            const time = event.at.toLocaleString(PAGE_LANGUAGE, {
+                day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+                hourCycle: 'h23', timeZone: zone.iana
+            });
+            const label = `${event.title} · ${time} ${zone.short}`;
+            if (!group.labels.includes(label)) group.labels.push(label);
+        }
+        pins.replaceChildren(...groups.map(({ x, y, labels, id }) => {
+            const pin = document.createElement('button');
+            pin.type = 'button';
+            pin.className = 'ms-pin';
+            pin.dataset.event = id;
+            pin.style.left = `${x / 4}%`;
+            pin.style.top = `${y / 4}%`;
+            pin.setAttribute('aria-label', labels.join('\n'));
+            pin.addEventListener('click', () => showRelease(selectedEvent === id ? null : pin));
+            return pin;
+        }));
+        showRelease([...pins.children].find(pin => pin.dataset.event === selectedEvent));
+    }
+
     function updateHands(zoneFrac, zoneM, zoneS) {
         // "NOW" marker on the outer rim (selected-zone local time, inward-pointing triangle)
         const nowA = ang24(zoneFrac);
@@ -1389,6 +1453,7 @@ function initSessionsClock() {
             buildSessions(tok, isDark, ranges);
         }
         updateHands(zoneFrac, zoneM, zoneS);
+        updatePins(now, zone);
 
         // ── Update HTML header / footer
         document.getElementById('msTimeDigits').textContent = `${fmtH(zoneH)}:${String(zoneM).padStart(2, '0')}`;

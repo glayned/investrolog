@@ -5,7 +5,7 @@ import os
 import re
 import shutil
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -403,6 +403,109 @@ def radar_layers(page, count):
     assert page.locator("#cells td").evaluate_all("cells => cells.every(c => c.scrollWidth <= c.clientWidth)")
 
 
+def trader_tools(browser, origin, output, width):
+    page = browser.new_page(viewport={"width": width, "height": 880}, locale="en")
+    page.set_default_timeout(6000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.route("https://**", lambda route: route.abort())
+    page.add_init_script("localStorage.setItem('ms-tz', 'MSK')")
+    gas = json.loads((ROOT / "next/radar/gas.json").read_text())
+    release = datetime.fromisoformat(gas["releases"][-1])
+    page.clock.set_fixed_time(release - timedelta(hours=1))
+    # Use the preceding release as the upcoming report, then publish the actual feed.
+    pending = dict(gas, date=gas["weeks"][-2][0], weeks=gas["weeks"][:-1],
+                   nextAverage=gas["weeks"][-1][2], next=gas["releases"][-1], releases=gas["releases"][:-1])
+    gas_url = "**/next/radar/gas.json"
+    page.route(gas_url, lambda route: route.fulfill(json=pending))
+    page.goto(origin + "/en/radar/")
+    expect(page.locator("#gasTrend polyline")).to_be_attached()
+    page.locator("#openCal").click()
+    expect(page.locator('#slots a[href="/en/radar/ng-storage/"]')).to_contain_text("EIA gas storage")
+    page.keyboard.press("Escape")
+    page.locator('.radar-switch a[href="/en/radar/ng-storage/"]').click()
+    page.locator("#dates button").first.click()
+    page.locator("#draw").fill("-120")
+    page.locator("#saveScenario").click()
+    expect(page.locator("#savedScenario")).to_contain_text("−120 Bcf")
+    page.locator('[data-language-link][hreflang="ru"]').click()
+    expect(page.locator("#draw")).to_have_value("-120")
+    expect(page.locator("#saveScenario")).to_be_disabled()
+    page.clock.set_fixed_time(release)
+    page.reload()
+    expect(page.locator("#gasPanels")).to_be_visible()
+    expect(page.locator("#simulator")).to_be_hidden()
+    expect(page.locator("#scenarioResult")).to_be_hidden()
+    page.unroute(gas_url)
+    page.locator('[data-language-link][hreflang="en"]').click()
+    expect(page.locator("#expected")).to_have_text("−120")
+    expect(page.locator("#scenarioResult")).to_be_visible()
+    assert int(page.locator("#difference").inner_text().replace("−", "-")) == gas["weeks"][-1][3] + 120
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#scenarioResult").scroll_into_view_if_needed()
+    page.screenshot(path=output / f"radar-gas-en-{width}.png")
+    page.locator("#dates button").nth(2).click()
+    expect(page.locator("#scenarioResult")).to_be_hidden()
+    page.locator(".radar-switch a").nth(2).click()
+    expect(page.locator("#yieldPlot polyline")).to_be_attached()
+    page.locator('[data-topic="industry"]').click()
+    page.locator('[data-event="pmi"]').click()
+    expect(page.locator("#report")).to_contain_text("New orders")
+    expect(page.locator("#gc")).not_to_be_empty()
+    assert not re.search("[а-яА-ЯёЁ]", page.locator("main").inner_text())
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.screenshot(path=output / f"radar-metals-en-{width}.png")
+    page.locator('[data-mode="before"]').click()
+    page.locator('[data-language-link][hreflang="ru"]').click()
+    expect(page.locator("#report")).to_contain_text("Новые заказы")
+    expect(page.locator('[data-mode="before"]')).to_have_attribute("aria-pressed", "true")
+
+    event = {"at": gas["releases"][-1], "title": {"ru": "Запасы газа", "en": "Gas storage"}}
+    page.clock.set_fixed_time(release - timedelta(hours=1))
+    second = dict(event, title={"ru": "Отчёт COT", "en": "COT report"})
+    page.route("**/next/layers/calendar.json", lambda route: route.fulfill(json={
+        "schema": 1, "layer": "calendar", "events": [event, second]}))
+    flow = json.loads((ROOT / "next/layers/flow.json").read_text())
+    flow["cells"]["NG"]["signal"] = 1
+    page.route("**/next/layers/flow.json", lambda route: route.fulfill(json=flow))
+    page.goto(origin + "/en/")
+    pin = page.locator(".ms-pin")
+    expect(pin).to_have_count(1)
+    pin.click()
+    expect(page.locator(".ms-release")).to_contain_text("Gas storage")
+    expect(page.locator(".ms-release")).to_contain_text("COT report")
+    page.locator("#msTzBtn").click()
+    page.locator(".ms-opt").last.click()
+    expect(page.locator(".ms-release")).to_contain_text(release.astimezone(timezone.utc).strftime("%H:%M UTC"))
+    page.screenshot(path=output / f"clock-{width}.png")
+    pin.press("Escape")
+    expect(page.locator(".ms-release")).to_be_hidden()
+    page.locator("#cmx").scroll_into_view_if_needed()
+    page.wait_for_function("localStorage.getItem('investrolog.matrix.visit.v1')")
+    flow["cells"]["NG"]["signal"] = -1
+    page.clock.set_fixed_time(release)
+    page.reload()
+    page.locator(".cmx-visit").click()
+    expect(pin).to_have_count(0)
+    expect(page.locator(".cmx-changes button")).to_have_count(1)
+    expect(page.locator(".cmx-changes button")).to_contain_text("NG")
+    page.locator("#cmx").scroll_into_view_if_needed()
+    page.screenshot(path=output / f"visit-{width}.png")
+    page.locator(".cmx-changes button").click()
+    expect(page.locator('[data-market="NG"] .cmx-cell[data-layer="flow"]')).to_have_class(re.compile("is-active"))
+    page.locator(".cmx-visit").click()
+    column = page.locator('button.cmx-col[data-layer="options"]')
+    column.click()
+    expect(page.locator(".cmx-cell.in-focus")).to_have_count(6)
+    column.press("Escape")
+    expect(column).to_have_attribute("aria-pressed", "false")
+    page.locator('[data-market="NG"] .cmx-cell[data-layer="options"]').hover()
+    expect(page.locator(".cmx-cell.in-focus")).to_have_count(12)
+    page.screenshot(path=output / f"focus-{width}.png")
+    assert not errors, errors
+    page.close()
+
+
 def radar(browser, origin, output):
     gas = json.loads((ROOT / "next/radar/gas.json").read_text())
     for width in (1280, 390):
@@ -633,7 +736,7 @@ def check(browser, origin, output, lang):
     expect(page.locator(".sb-bnav a").first).to_have_attribute("href", prefix + "#matrix-table")
     if lang == "en":
         expect(page.locator('[data-sb-sheet] a[href="/ng-moex/"]')).to_contain_text("(RU)")
-        expect(page.locator('.sb-bnav a[href="/radar/"]')).to_contain_text("(RU)")
+        expect(page.locator('.sb-bnav a[href="/en/radar/"]')).to_have_text("Radar")
     assert not errors, errors
     context.close()
 
@@ -647,6 +750,8 @@ if __name__ == "__main__":
             browser = pw.chromium.connect_over_cdp(cdp)
         else:
             browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+        for width in (1280, 390):
+            trader_tools(browser, origin, output, width)
         portrait(browser, origin, output)
         radar(browser, origin, output)
         print("Radar checks passed")

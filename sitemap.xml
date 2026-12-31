@@ -167,14 +167,44 @@
   </url>
   <url>
     <loc>https://investrolog.pro/radar/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/radar/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/radar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/radar/"/>
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/en/radar/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/radar/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/radar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/radar/"/>
     <changefreq>daily</changefreq>
   </url>
   <url>
     <loc>https://investrolog.pro/radar/ng-storage/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/radar/ng-storage/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/radar/ng-storage/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/radar/ng-storage/"/>
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/en/radar/ng-storage/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/radar/ng-storage/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/radar/ng-storage/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/radar/ng-storage/"/>
     <changefreq>daily</changefreq>
   </url>
   <url>
     <loc>https://investrolog.pro/radar/metals/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/radar/metals/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/radar/metals/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/radar/metals/"/>
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
+    <loc>https://investrolog.pro/en/radar/metals/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://investrolog.pro/radar/metals/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://investrolog.pro/en/radar/metals/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://investrolog.pro/radar/metals/"/>
     <changefreq>daily</changefreq>
   </url>
   <url>

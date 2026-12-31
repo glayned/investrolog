@@ -9,9 +9,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = "https://investrolog.pro"
 MARKETS = ("ng", "cl", "gc", "si", "cc", "kc")
 # Russian address of every page that search engines should index; the English one is /en + it.
-INDEXED = ("/", "/about/", "/methodology/", "/track/", *(f"/markets/{m}/" for m in MARKETS))
+INDEXED = ("/", "/about/", "/methodology/", "/track/", "/radar/", "/radar/ng-storage/",
+           "/radar/metals/", *(f"/markets/{m}/" for m in MARKETS))
 # Russian-only indexed utility pages (no /en mirror).
-INDEXED_RU_ONLY = ("/ng-moex/", "/radar/", "/radar/ng-storage/", "/radar/metals/")
+INDEXED_RU_ONLY = ("/ng-moex/",)
 MOVED = ("/", "/methodology/", "/privacy/", *(f"/markets/{m}/" for m in MARKETS))
 
 

@@ -62,8 +62,8 @@ def header_params_for(rel_posix: str) -> dict:
             "current_path": norm,
             "home_intro": False,
         }
-    if rel_posix.startswith("radar/"):
-        return dict(lang="ru", active="radar", ru_href=norm, en_href="/en/", current_path=norm)
+    if ru_path.startswith("/radar/"):
+        return dict(lang=lang, active="radar", ru_href=ru_path, en_href=en_path, current_path=norm)
     if rel_posix == "ng-moex/index.html":
         return {
             "lang": "ru",

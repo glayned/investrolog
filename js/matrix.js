@@ -70,6 +70,8 @@
             loading: 'Загружаем данные…',
             regimeTitle: 'Режим волатильности',
             deltaTitle: date => `Изменения с ${date}`,
+            visit: 'С моего визита',
+            focusLayer: name => `Выделить столбец: ${name}`,
             deltaCells: n => `${n} ${['клетка', 'клетки', 'клеток'][n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : 2]}`,
             deltaNone: 'Сигналы без изменений',
             deltaPartial: 'Сопоставимые сигналы без изменений',
@@ -144,6 +146,8 @@
             loading: 'Loading data…',
             regimeTitle: 'Volatility regime',
             deltaTitle: date => `Changes since ${date}`,
+            visit: 'Since my visit',
+            focusLayer: name => `Highlight column: ${name}`,
             deltaCells: n => `${n} ${n === 1 ? 'cell' : 'cells'}`,
             deltaNone: 'Signals unchanged',
             deltaPartial: 'Comparable signals unchanged',
@@ -387,9 +391,12 @@
             i += span;
         }
 
-        const headRow = el('div', { class: 'cmx-row', 'aria-hidden': 'true' }, el('span'));
+        const headRow = el('div', { class: 'cmx-row' }, el('span'));
         for (const layer of layers) {
-            headRow.append(el('span', { class: `cmx-col${layer.live ? ' is-live' : ''}` },
+            headRow.append(el('button', {
+                class: `cmx-col${layer.live ? ' is-live' : ''}`, type: 'button', 'data-layer': layer.id,
+                'aria-label': T.focusLayer(layer.label), 'aria-pressed': 'false'
+            },
                 el('span', { class: 'cmx-long', text: layer.label }),
                 el('span', { class: 'cmx-short', text: layer.short })));
         }
@@ -426,7 +433,75 @@
         });
 
         grid.replaceChildren(horizonRow, headRow, ...rows);
+        renderVisit();
     }
+
+    const visitKey = 'investrolog.matrix.visit.v1';
+    const visitButton = el('button', { class: 'cmx-visit', type: 'button', 'aria-pressed': 'false', hidden: true });
+    const changes = el('div', { class: 'cmx-changes', hidden: true });
+    grid.before(visitButton, changes);
+
+    // A home page load alone is not a visit to the matrix.
+    const seen = new IntersectionObserver(entries => {
+        if (entries.at(-1).intersectionRatio < 0.25 || document.hidden || !snapshot || snapshot.demo || snapshot.missing.length) return;
+        const states = {};
+        for (const market of snapshot.instruments) {
+            for (const layer of snapshot.voting) {
+                const state = market.cells[layer.id].state;
+                if (state !== 'na') states[`${market.id}.${layer.id}`] = state;
+            }
+        }
+        try { localStorage.setItem(visitKey, JSON.stringify({ at: Date.now(), states })); } catch (_) {}
+        seen.disconnect();
+    }, { threshold: 0.25 });
+
+    function renderVisit() {
+        if (snapshot.demo) return;
+        let previous;
+        try { previous = JSON.parse(localStorage.getItem(visitKey)); } catch (_) {}
+        seen.observe(grid);
+        if (!Number.isSafeInteger(previous?.at) || previous.at <= 0 || previous.at > Date.now() || !previous.states) return;
+        const date = T.eventTime(stampFormat.format(previous.at));
+        changes.replaceChildren(el('span', { text: T.deltaTitle(date) }));
+        let count = 0, comparable = 0;
+        for (const button of grid.querySelectorAll('.cmx-cell')) {
+            const market = button.parentElement.dataset.market;
+            const layer = snapshot.voting.find(item => item.id === button.dataset.layer);
+            if (!layer || button.dataset.s === 'na') continue;
+            const was = previous.states[`${market}.${layer.id}`];
+            if (!['bull', 'flat', 'bear'].includes(was)) continue;
+            comparable++;
+            if (was === button.dataset.s) continue;
+            count++;
+            button.classList.add('visit-change');
+            const jump = el('button', {
+                type: 'button', text: `${market} · ${layer.label}: ${STATE_LABELS[was]} → ${STATE_LABELS[button.dataset.s]}`
+            });
+            jump.onclick = () => {
+                button.focus({ preventScroll: true });
+                button.click();
+            };
+            changes.append(jump);
+        }
+        if (!count) changes.append(el('span', {
+            text: !comparable ? T.deltaUnavailable : snapshot.partial ? T.deltaPartial : T.deltaNone
+        }));
+        visitButton.textContent = `${T.visit} · ${count}`;
+        visitButton.hidden = false;
+    }
+
+    function setVisit(enabled) {
+        changes.hidden = !enabled;
+        visitButton.setAttribute('aria-pressed', String(enabled));
+        grid.parentElement.classList.toggle('is-visit', enabled);
+    }
+    visitButton.onclick = () => {
+        if (filter !== 'all') {
+            filter = 'all';
+            applyFilter();
+        }
+        setVisit(changes.hidden);
+    };
 
     /* ── First-screen strip: one tile per market, linking to its page ── */
     function renderToday(data) {
@@ -746,15 +821,44 @@
     }
 
     /* ── Wiring ── */
+    let pinnedColumn = '';
+    function highlight(target) {
+        const column = target?.dataset.layer || pinnedColumn;
+        const row = target?.closest('.cmx-row[data-r]');
+        for (const item of grid.querySelectorAll('[data-layer]')) {
+            const same = item.dataset.layer === column;
+            item.classList.toggle('in-focus', same || item.parentElement === row);
+            item.classList.toggle('muted-cell', !!column && !same && item.parentElement !== row);
+            if (item.classList.contains('cmx-col')) item.setAttribute('aria-pressed', String(item.dataset.layer === pinnedColumn));
+        }
+    }
+    grid.addEventListener('pointerover', event => {
+        if (event.pointerType === 'mouse') highlight(event.target.closest('.cmx-btn, button.cmx-col'));
+    });
+    grid.addEventListener('pointerleave', () => highlight(null));
+    grid.addEventListener('focusin', event => highlight(event.target.closest('.cmx-btn, button.cmx-col')));
+    grid.addEventListener('focusout', () => highlight(null));
     grid.addEventListener('click', event => {
+        const header = event.target.closest('button.cmx-col');
+        if (header) {
+            pinnedColumn = pinnedColumn === header.dataset.layer ? '' : header.dataset.layer;
+            highlight(null);
+            return;
+        }
         const button = event.target.closest('.cmx-btn');
         if (!button || !snapshot) return;
+        pinnedColumn = '';
+        highlight(button);
         select(button);
         const target = window.matchMedia('(max-width: 768px)').matches ? grid.querySelector('.cmx-reader') : detailEl;
         target.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
     });
 
     grid.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            pinnedColumn = '';
+            highlight(null);
+        }
         const step = ARROWS[event.key];
         const button = step && event.target.closest('.cmx-btn');
         if (!button) return;
@@ -770,6 +874,7 @@
 
     document.querySelectorAll('.cmx-filter-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+            setVisit(false);
             if (!snapshot || btn.dataset.filter === filter) return;
             filter = btn.dataset.filter;
             applyFilter();
@@ -956,6 +1061,10 @@
         clearInterval(eventsTimer);
     }, { once: true });
     function resetStrips() {
+        seen.disconnect();
+        setVisit(false);
+        visitButton.hidden = true;
+        pinnedColumn = '';
         clearInterval(eventsTimer);
         frame.querySelectorAll('.cmx-regime, .cmx-delta').forEach(node => node.remove());
     }
@@ -965,6 +1074,7 @@
     function updateDemo(data) {
         const gas = data?.instruments.find(item => item.id === 'NG');
         const detail = {
+            events: data && !data.demo ? data.events : [],
             layers: gas && !data.demo ? data.layers : [],
             gas: data?.demo ? null : gas,
             verdict: gas ? verdict(gas.consensus) : '',
