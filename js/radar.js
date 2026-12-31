@@ -973,8 +973,10 @@
 
   function metals(feed, archive) {
     const initial = defaultReport(feed, archive);
-    let current = initial.code;
-    let before = initial.before;
+    const hash = location.hash.slice(1);
+    const hasHash = Object.hasOwn(reports, hash);
+    let current = hasHash ? hash : initial.code;
+    let before = hasHash ? false : initial.before;
     const groups = { macro: "cpi", industry: "ip" };
     function syncMode() {
       for (const button of $("mode").children)
