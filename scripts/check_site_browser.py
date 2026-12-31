@@ -443,7 +443,7 @@ def radar(browser, origin, output):
         expect(page.locator("#metalTrend polyline")).to_have_css("stroke", data_amber)
         expect(page.locator(".promo .btn-primary")).to_have_css("background-color", dark_accent)
         page.locator("#openCal").click()
-        page.locator('#slots [data-code="ng"]').click()
+        page.locator('#slots [data-code="ng"] svg[aria-hidden="true"]').click()
         with page.expect_download() as event:
             page.locator("#saveCal").click()
         content = event.value.path().read_text()

@@ -515,6 +515,10 @@ dialog .muted {
   width: 100%;
 }
 #calendar .slot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
   font-size: 13px;
   color: var(--signal-accent);
   font-weight: 500;

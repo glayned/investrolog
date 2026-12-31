@@ -599,6 +599,11 @@
 
   function reminderButton(event) {
     const button = element("button", "Напомнить", "btn btn-primary remind");
+    button.insertAdjacentHTML("afterbegin", `
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7Zm5 10q2 3 4 0"/>
+      </svg>`);
     button.onclick = () => reminder(event);
     return button;
   }
