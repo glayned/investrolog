@@ -123,7 +123,12 @@
         var page = current.contentWindow;
         if (url.pathname === page.location.pathname && url.search === page.location.search) {
           if (back && history.state && typeof history.state.scroll === 'number') {
+            var previous = page.location.href;
             page.history.replaceState(page.history.state, '', url.href);
+            // replaceState skips the hashchange that drives in-page views.
+            if (previous !== url.href) {
+              page.dispatchEvent(new page.HashChangeEvent('hashchange', { oldURL: previous, newURL: url.href }));
+            }
             page.scrollTo(0, history.state.scroll);
             return;
           }
