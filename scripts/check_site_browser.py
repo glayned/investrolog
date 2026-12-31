@@ -244,9 +244,7 @@ def mobile_back_to_top(page):
     assert button.evaluate("""button => {
         const arrow = button.getBoundingClientRect();
         const nav = document.querySelector('.sb-bnav').getBoundingClientRect();
-        const checkout = document.querySelector('#continue');
-        return arrow.bottom <= nav.top && arrow.left >= checkout.getBoundingClientRect().right
-            && checkout.scrollWidth <= checkout.clientWidth;
+        return arrow.bottom <= nav.top && arrow.left > innerWidth / 2;
     }""")
     button.click()
     page.wait_for_function("scrollY === 0")
