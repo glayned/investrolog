@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import update_radar as radar
 import update_macro as macro
+import update_reactions as reactions
 
 
 class RadarTest(unittest.TestCase):
@@ -129,6 +130,57 @@ class RadarTest(unittest.TestCase):
                 self.assertEqual((radar.OUTPUT / f"{source}.json").read_text(), previous)
             self.assertEqual(json.loads((radar.OUTPUT / "fed.json").read_text())["date"], "2026-12-30")
             self.assertFalse(list(radar.OUTPUT.glob("*.tmp")))
+
+
+class ReactionTest(unittest.TestCase):
+    release = dt.datetime(2026, 12, 10, 13, 30, tzinfo=dt.timezone.utc)
+
+    def test_common_closed_minutes_only(self):
+        gold = {self.release + i * reactions.MINUTE: 200 for i in range(-1, 30)}
+        silver = dict.fromkeys(gold, 20)
+        gold[self.release] = 202
+        silver[self.release + 29 * reactions.MINUTE] = 25
+        result = reactions.reaction(self.release, gold, silver)
+        self.assertEqual(result["gc"][:2], [0, 1])
+        self.assertEqual(result["si"][-1], 25)
+        self.assertEqual(result["ratio"][-1], 8)
+        del silver[self.release]
+        silver[self.release + 30 * reactions.MINUTE] = 26
+        self.assertIsNone(reactions.reaction(self.release, gold, silver))
+
+    def test_wait_for_close_retry_and_reuse(self):
+        at = self.release.isoformat()
+        feed = {"cpi": {"values": [at]}}
+        archive = {}
+        bars = {self.release + i * reactions.MINUTE: 20 for i in range(-1, 30)}
+        with patch.object(reactions, "login", return_value="test") as login, \
+                patch.object(reactions, "prices", side_effect=[bars, {}, {}, {}, bars, bars]):
+            reactions.refresh(feed, archive, self.release + 30 * reactions.MINUTE)
+            login.assert_not_called()
+            self.assertEqual(reactions.refresh(feed, archive, self.release + 35 * reactions.MINUTE), 1)
+            self.assertEqual(reactions.refresh(feed, archive, self.release + 60 * reactions.MINUTE), 0)
+            self.assertEqual(len(archive["cpi"][at]["ratio"]), 31)
+            reactions.refresh(feed, archive, self.release + 90 * reactions.MINUTE)
+            self.assertEqual(login.call_count, 2)
+
+    def test_calendar_rollover_and_closed_market(self):
+        sunday = dt.datetime(2026, 5, 31, 1, 30, tzinfo=dt.timezone.utc)
+        prior = {"values": [sunday.isoformat()]}
+        calendar = macro.calendar_snapshot([self.release], prior, self.release.date())
+        archive = {}
+        reactions.refresh({"pmi": calendar}, archive, self.release)
+        self.assertEqual(archive["pmi"], {sunday.isoformat(): {"closed": True}})
+
+    def test_monday_pmi_uses_paired_five_minute_fallback(self):
+        monday = dt.datetime(2026, 11, 30, 1, 30, tzinfo=dt.timezone.utc)
+        bars = {monday + i * reactions.MINUTE: 20 for i in range(-5, 30, 5)}
+        archive = {}
+        with patch.object(reactions, "prices", side_effect=[{}, {}, bars, bars]):
+            reactions.refresh({"pmi": {"values": [monday.isoformat()]}}, archive,
+                              monday + 35 * reactions.MINUTE, "test")
+        point = archive["pmi"][monday.isoformat()]
+        self.assertEqual(point["step"], 5)
+        self.assertEqual(point["ratio"], [1] * 7)
 
 
 class MacroTest(unittest.TestCase):

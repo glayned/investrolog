@@ -18,7 +18,7 @@
 /* Keep navigation and controls on the shared site accent. */
 [data-theme="dark"]:not([data-accent="cyan"]) [data-radar] :is(
   .kicker, .radar-accent, #graph, .legend, .control output, #yieldPlot, .fed .quote, .fed .meter,
-  #reports strong, #reports svg, #report td:last-child
+  #macro
 ) {
   --signal-accent: #e3a94b;
 }
@@ -977,13 +977,131 @@ dialog {
   flex-wrap: wrap;
   gap: 8px;
 }
-#feature .btn, #release .btn {
+#feature .btn, #macro .btn {
   padding: 9px 14px;
   font-size: 13px;
 }
-#release .btn {
-  margin: 12px 0 18px;
+#macro {
+  --silver: #596c8e;
+}
+[data-theme="dark"] #macro {
+  --silver: #b3c8e2;
+}
+#macro .macro-head {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.macro-head .seg button {
+  font: 450 14px var(--font-sans);
+  padding: 8px 14px;
+}
+#mode button {
+  font-size: 13px;
+}
+#macro h2 {
+  font-size: 19px;
+}
+#release {
+  margin-top: auto;
+  padding-top: 16px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+#report, #reaction {
+  display: flex;
+  flex-direction: column;
+}
+#reaction > p {
+  color: var(--text-secondary);
+  margin-top: 8px;
+  font-size: 13px;
+}
+#reaction .btn {
+  margin: 12px 0;
   align-self: flex-start;
+}
+.metal-gc {
+  color: var(--signal-accent);
+}
+.metal-si {
+  color: var(--silver);
+}
+.chart-key {
+  display: flex;
+  gap: 30px;
+  margin-top: 15px;
+  font-size: 12px;
+}
+.chart-key span::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  background: currentColor;
+  width: 13px;
+  height: 3px;
+  margin-right: 6px;
+}
+.chart-key strong {
+  display: block;
+  font: 600 23px/1.3 var(--font-mono);
+  letter-spacing: -.05em;
+}
+#metalPlot {
+  width: 100%;
+  height: auto;
+  margin: auto 0;
+  padding: 6px 0 14px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+#metalPlot text {
+  fill: var(--text-secondary);
+  font: 11px var(--font-mono);
+}
+.ratio {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.ratio small {
+  display: block;
+}
+.ratio .mono {
+  text-align: right;
+  font-size: 17px;
+}
+#comparison {
+  margin-top: 16px;
+}
+#comparison .radar-grid {
+  margin: 16px 0;
+  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.magnitude {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 65px 1fr 65px;
+  gap: 6px;
+  margin-top: 9px;
+  font-size: 13px;
+}
+.magnitude span, .magnitude:last-child {
+  color: var(--text-secondary);
+}
+.magnitude i {
+  height: 6px;
+  border-radius: 4px;
+  background: currentColor;
+}
+.magnitude b {
+  color: var(--text-primary);
+  text-align: right;
+  font: 500 13px var(--font-mono);
+}
+#comparison summary {
+  cursor: pointer;
+  color: var(--signal-accent);
+  font-size: 13px;
 }
 #reports, #rateChoice {
   display: grid;
@@ -1009,23 +1127,51 @@ dialog {
 #reports .compact {
   display: none;
 }
+#reports button {
+  border-radius: 14px;
+}
+#reports [aria-pressed="true"] {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--signal-accent) 10%, transparent),
+    color-mix(in srgb, var(--signal-accent) 3%, transparent)), var(--card-bg);
+}
+#reports b {
+  font-size: 15px;
+  font-weight: 550;
+}
 #reports time {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 #reports strong {
-  font: 600 clamp(20px, 2.4vw, 29px)/1.4 var(--font-mono);
+  font: 600 29px/1.2 var(--font-mono);
   letter-spacing: -.05em;
 }
-#reports svg {
-  width: 80px;
-  height: 34px;
+.minibars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 32px;
+  color: var(--text-secondary);
+}
+.minibars i {
+  position: relative;
+  width: 8px;
+  min-height: 1px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: .42;
+}
+.minibars i:last-child {
+  opacity: 1;
 }
 #reports .line {
   gap: 4px;
   margin-bottom: 5px;
 }
-#reports [aria-pressed="true"] :is(strong, svg), #report td:last-child {
+#reports .line + .line {
+  margin-top: 11px;
+}
+#reports [aria-pressed="true"] :is(strong, b, .minibars), #report td:last-child {
   color: var(--signal-accent);
 }
 #report th:first-child {
@@ -1079,6 +1225,16 @@ dialog {
   }
 }
 @media (max-width: 700px) {
+  #comparison .radar-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .macro-head .seg button, #mode button {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+  #reports b {
+    font-size: 13px;
+  }
   #reports {
     gap: 6px;
     margin: 10px 0;
@@ -1091,7 +1247,7 @@ dialog {
     padding: 10px;
     font-size: 13px;
   }
-  #reports svg {
+  #reports .minibars {
     display: none;
   }
   #reports strong {

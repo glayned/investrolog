@@ -181,6 +181,20 @@ def series_snapshot(points, prior, today):
     return snapshot
 
 
+def calendar_snapshot(dates, prior, today):
+    """Keep recent releases when the source rolls over to a new calendar year."""
+    dates = sorted({at.astimezone(dt.timezone.utc) for at in dates})
+    upcoming = [at.isoformat() for at in dates if at.date() >= today]
+    require(upcoming, "No upcoming releases")
+    recent = {at.isoformat() for at in dates if at.date() < today}
+    if prior:
+        for value in prior.get("recent", []) + prior["values"]:
+            at = dt.datetime.fromisoformat(value)
+            if at.date() < today and at.date() < dates[0].date():
+                recent.add(value)
+    return {"checked": today.isoformat(), "values": upcoming[:3], "recent": sorted(recent)[-13:]}
+
+
 def main():
     path = OUTPUT / "macro.json"
     today = dt.datetime.now(dt.timezone.utc).date()
@@ -192,10 +206,7 @@ def main():
             result = load()
             prior = data[section].get(code)
             if section == "calendar":
-                upcoming = sorted({at.astimezone(dt.timezone.utc) for at in result if at.date() >= today})
-                require(upcoming, "No upcoming releases")
-                values = [at.isoformat() for at in upcoming[:3]]
-                data[section][code] = {"checked": today.isoformat(), "values": values}
+                data[section][code] = calendar_snapshot(result, prior, today)
             else:
                 data[section][code] = series_snapshot(result, prior, today)
         except Exception as exc:

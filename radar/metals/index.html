@@ -28,14 +28,14 @@
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
 <link href="/css/styles.css?v=39" rel="stylesheet"/>
 <link href="/css/btn-primary.css?v=1" rel="stylesheet"/>
-<link href="/css/radar.css?v=5" rel="stylesheet"/>
+<link href="/css/radar.css?v=6" rel="stylesheet"/>
 <link href="/favicon.ico" rel="icon" sizes="48x48"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <script defer src="/js/umami-investrolog.js"></script>
 <script defer src="/js/nav.js?v=10"></script>
-<script defer src="/js/radar.js?v=3"></script>
+<script defer src="/js/radar.js?v=4"></script>
 </head>
 <body>
 <header class="site-bar" data-active="radar">
@@ -95,15 +95,22 @@
 <div class="muted" id="radarStatus" role="status"></div>
 
 <section id="macro" hidden aria-label="Публикации по металлам">
- <div class="seg" id="topics" role="group" aria-label="Группа публикаций">
-  <button data-topic="macro">Макро США</button>
-  <button data-topic="industry">Промышленность · SI</button>
+ <div class="line macro-head">
+  <div class="seg" id="topics" role="group" aria-label="Группа публикаций">
+   <button data-topic="macro">Макро США</button>
+   <button data-topic="industry">Промышленность · SI</button>
+  </div>
+  <div class="seg" id="mode" role="group" aria-label="Момент просмотра">
+   <button data-mode="before" aria-pressed="false">До выхода</button>
+   <button data-mode="after" aria-pressed="true">После выхода</button>
+  </div>
  </div>
  <div id="reports" role="group" aria-label="Выберите отчёт"></div>
  <div class="radar-grid">
   <section id="report" class="panel" aria-live="polite"></section>
-  <section id="release" class="panel glow"></section>
+  <section id="reaction" class="panel"></section>
  </div>
+ <section class="panel" id="comparison" hidden></section>
 </section>
 <section class="panel context">
  <h2>Что показывает матрица</h2>
@@ -134,6 +141,8 @@
 </div>
 <details class="sources">
  <summary>Как читать данные и где их проверять</summary>
+ <p>Реакция металлов рассчитана по фьючерсам GC и SI на COMEX через Финам. За ноль берём закрытие свечи непосредственно перед публикацией. При пропусках минутных данных используем полные пятиминутные ряды обоих металлов. График появляется после завершения получасового окна и обновления сайта.</p>
+ <p>Золото / серебро — отношение цен фьючерсов за тройскую унцию на один момент времени. Рост означает, что золото опережает серебро. Для медианы берём абсолютные изменения за 30 минут. Пропуски и публикации при закрытом рынке исключаем.</p>
  <p>В таблице показаны последние доступные месяцы с учётом пересмотров. Дата следующего выхода указана отдельно. Время московское. Данные обновляются несколько раз в сутки и могут приходить с задержкой. Прочерк означает, что значения для сравнения нет.</p>
  <p>Ряды США получаем через FRED. Изменения м/м рассчитаны к предыдущему месяцу, г/г — к тому же месяцу год назад. Для годового CPI используем индексы без сезонной корректировки. Базовые индексы исключают продукты и энергоносители. NFP — изменение числа рабочих мест вне сельского хозяйства в тысячах.</p>
  <p>Промпроизводство США и официальный производственный PMI Китая помогают оценить условия для промышленного спроса на серебро. PMI выше 50 указывает на расширение активности, ниже 50 — на сокращение.</p>
@@ -145,6 +154,7 @@
   <a href="https://www.federalreserve.gov/releases/g17/">Промпроизводство · ФРС</a>
   <a href="https://www.stats.gov.cn/english/PressRelease/">PMI Китая · NBS</a>
   <a href="https://fred.stlouisfed.org/">FRED</a>
+  <a href="https://api.finam.ru/">Финам · GC и SI</a>
   <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates">Минфин США</a>
   <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">ФРС</a>
   <a href="https://www.newyorkfed.org/markets/reference-rates/effr">ФРБ Нью-Йорка</a>

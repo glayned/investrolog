@@ -3,6 +3,10 @@ name: Update event radar
 on:
   schedule:
     - cron: '17 */4 * * *'
+    # 35 minutes after PMI (China), US macro and G.17 (EDT / EST).
+    - cron: '5 2 * * *'
+    - cron: '5 13,14 * * 1-5'
+    - cron: '50 13,14 * * 1-5'
     # Extra runs after the standard EIA release in EDT and EST.
     - cron: '40 14,15 * * 4'
   workflow_dispatch:
@@ -33,6 +37,12 @@ jobs:
         id: macro
         continue-on-error: true
         run: python3 scripts/update_macro.py
+      - name: Calculate GC and SI reactions to completed releases
+        id: reactions
+        continue-on-error: true
+        env:
+          FINAM_RADAR_READ_TOKEN: ${{ secrets.FINAM_RADAR_READ_TOKEN }}
+        run: python3 scripts/update_reactions.py
       - name: Publish successful feeds
         run: |
           git add next/radar/*.json
@@ -46,5 +56,5 @@ jobs:
           done
           exit 1
       - name: Report stale sources
-        if: steps.feeds.outcome == 'failure' || steps.macro.outcome == 'failure'
+        if: steps.feeds.outcome == 'failure' || steps.macro.outcome == 'failure' || steps.reactions.outcome == 'failure'
         run: exit 1

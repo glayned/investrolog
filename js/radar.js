@@ -616,15 +616,156 @@
     $("feature").hidden = false;
   }
 
-  function macroReport(feed, code) {
+  const metalsLabels = { gc: "GC · Золото", si: "SI · Серебро" };
+  const movement = (v) => (v >= 0.005 ? "+" : v <= -0.005 ? "−" : "") + rate(Math.abs(v)) + "%";
+
+  function reactionPlot(panel, at, data) {
+    const last = data.ratio.length - 1;
+    const scale = Math.max(0.1, Math.ceil(10 * Math.max(...data.gc.map(Math.abs), ...data.si.map(Math.abs))) / 10);
+    const x = (i) => 43 + (329 * i) / last;
+    const y = (value) => 70 - (54 * value) / scale;
+    const clock = (i) => format(Date.parse(at) + i * data.step * 60000, { hour: "2-digit", minute: "2-digit" });
+    const keys = Object.keys(metalsLabels);
+    panel.innerHTML = `
+      <div class="line"><h2>Реакция металлов</h2><small id="cursorTime" class="mono"></small></div>
+      <p class="muted">${stamp(at)} · шаг ${data.step} мин</p>
+      <div class="chart-key">${keys.map((key) => `
+        <div class="metal-${key}"><span>${metalsLabels[key]}</span><strong id="change-${key}"></strong></div>
+      `).join("")}</div>
+      <svg id="metalPlot" role="slider" tabindex="0" aria-label="Минуты после публикации"
+           aria-valuemin="0" aria-valuemax="30" viewBox="0 0 380 158">
+        ${[scale, 0, -scale].map((v) => `
+          <path d="M43 ${y(v)}H372" stroke="${v ? "var(--border)" : "var(--text-secondary)"}" stroke-dasharray="3 4"/>
+          <text x="0" y="${y(v) + 4}">${signed(v)}%</text>`).join("")}
+        ${keys.map((key) => `<polyline class="metal-${key}" stroke="currentColor" stroke-width="2.4"
+          fill="none" stroke-linejoin="round" points="${data[key].map((v, i) => x(i) + "," + y(v)).join(" ")}"/>`).join("")}
+        <g id="metalCursor"></g>
+        <text x="43" y="150">${clock(0)}</text><text x="207" y="150" text-anchor="middle">${clock(last/2)}</text>
+        <text x="372" y="150" text-anchor="end">${clock(last)}</text>
+      </svg>
+      <div class="line ratio">
+        <div>Золото / серебро<small id="leader"></small></div>
+        <div class="mono"><b id="ratioValue"></b><small id="ratioChange"></small></div>
+      </div>`;
+    const chart = $("metalPlot");
+    let index = last;
+    function inspect(i) {
+      index = Math.max(0, Math.min(last, i));
+      const change = 100 * (data.ratio[index] / data.ratio[0] - 1);
+      set("ratioValue", rate(data.ratio[index]));
+      set("ratioChange", movement(change));
+      set("leader", Math.abs(change) < 0.005 ? "На равных" : change > 0 ? "Золото сильнее" : "Серебро сильнее");
+      set("cursorTime", index === last ? "За 30 мин" : clock(index) + " МСК");
+      for (const key of keys) set("change-" + key, movement(data[key][index]));
+      chart.setAttribute("aria-valuenow", index * data.step);
+      chart.setAttribute("aria-valuetext", clock(index) + ", GC " + movement(data.gc[index]) +
+        ", SI " + movement(data.si[index]) + ", золото к серебру " + rate(data.ratio[index]));
+      $("metalCursor").innerHTML = (index === last ? "" :
+        `<path d="M${x(index)} 10V131" stroke="var(--text-secondary)" stroke-dasharray="3 3"/>`) +
+        keys.map((key) => `<circle class="metal-${key}" cx="${x(index)}" cy="${y(data[key][index])}"
+          r="4" stroke="var(--card-bg)" fill="currentColor"/>`).join("");
+    }
+    chart.onpointerdown = chart.onpointermove = (e) => {
+      const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(chart.getScreenCTM().inverse());
+      inspect(Math.round((point.x - x(0)) * last / (x(last) - x(0))));
+    };
+    chart.onpointerleave = (e) => { if (e.pointerType === "mouse") inspect(last); };
+    chart.onblur = () => inspect(last);
+    chart.onkeydown = (e) => {
+      const target = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: last }[e.key];
+      if (target === undefined) return;
+      e.preventDefault();
+      inspect(target);
+    };
+    inspect(last);
+  }
+
+  function compareReactions(entries, current) {
+    const panel = $("comparison");
+    const samples = entries.filter(([, data]) => data?.gc);
+    panel.hidden = !samples.length;
+    if (panel.hidden) return;
+    const grid = element("div", "", "radar-grid");
+    panel.replaceChildren(element("h2", current ? "Насколько велико движение?" : "Как двигались металлы"),
+      element("p", "Размах за 30 минут · в медиане " + samples.length + " из " + entries.length + " публикаций", "muted"), grid);
+    for (const [key, name] of Object.entries(metalsLabels)) {
+      const sizes = samples.map(([, data]) => Math.abs(data[key].at(-1))).sort((a, b) => a - b);
+      const mid = Math.floor(sizes.length / 2);
+      const median = sizes.length % 2 ? sizes[mid] : (sizes[mid - 1] + sizes[mid]) / 2;
+      const value = current?.[key].at(-1);
+      const box = element("div", "", "metal-" + key);
+      const title = element("div", "", "line");
+      title.append(element("b", name));
+      if (current && median > 0) {
+        const diff = Math.round(100 * (Math.abs(value) / median - 1));
+        const comparison = diff ? "На " + Math.abs(diff) + "% " + (diff > 0 ? "выше" : "ниже") + " медианы" :
+          "На уровне медианы";
+        title.append(element("small", comparison));
+      }
+      box.append(title);
+      const rows = [["Медиана", median, rate(median) + "%"]];
+      if (current) rows.unshift(["За 30 мин", value, movement(value)]);
+      const ceiling = Math.max(median, Math.abs(value || 0), 0.01);
+      for (const [label, amount, display] of rows) {
+        const row = element("div", "", "magnitude");
+        const bar = element("i");
+        bar.style.width = Math.abs(amount) * 100 / ceiling + "%";
+        row.append(element("span", label), bar, element("b", display));
+        box.append(row);
+      }
+      grid.append(box);
+    }
+    const details = element("details");
+    details.append(element("summary", "Предыдущие публикации"));
+    const table = element("table");
+    const header = table.createTHead().insertRow();
+    for (const label of ["Дата", "GC", "SI"]) header.append(element("th", label));
+    const body = table.createTBody();
+    for (const [date, data] of entries) {
+      const row = body.insertRow();
+      row.insertCell().textContent = fullDate(date);
+      if (data?.gc) {
+        for (const key of ["gc", "si"]) row.insertCell().textContent = movement(data[key].at(-1));
+      } else {
+        const cell = row.insertCell();
+        cell.colSpan = 2;
+        cell.textContent = data?.closed ? "Рынок закрыт" : "Нет данных";
+      }
+    }
+    details.append(table);
+    panel.append(details);
+  }
+
+  function reactionPanel(schedule, archive, before, report, event) {
+    const panel = $("reaction");
+    const dates = new Set([...(schedule?.recent || []), ...(schedule?.values || []), ...Object.keys(archive)]);
+    const entries = [...dates].filter((date) => Date.parse(date) <= Date.now()).sort().reverse()
+      .map((at) => [at, archive[at]]);
+    const [at, data] = entries[0] || [];
+    if (before) {
+      panel.replaceChildren(element("div", "Следующий выход · " + report.source, "kicker"),
+        element("h2", event ? stamp(event.at) : "Расписание уточняется"));
+      if (event) panel.append(element("p", "Консенсус-прогноз —"), reminderButton(event));
+      panel.append(element("p", report.tip));
+    } else if (data?.gc && [1, 5].includes(data.step)) {
+      reactionPlot(panel, at, data);
+    } else {
+      let status = "Нет полных данных за 30 минут.";
+      if (data?.closed) status = "В момент публикации рынок был закрыт.";
+      else if (at && Date.now() - Date.parse(at) < 30 * 60000) status = "Собираем реакцию за первые 30 минут.";
+      else if (at && Date.now() - Date.parse(at) < dayMs) status = "Ожидаем обновления данных Финама.";
+      panel.replaceChildren(element("h2", "Реакция металлов"),
+        element("p", at ? stamp(at) : "", "muted"), element("p", status));
+    }
+    const offset = before ? 0 : 1;
+    compareReactions(entries.slice(offset, offset + 12), !before && data?.gc ? data : null);
+  }
+
+  function macroReport(feed, code, archive, before) {
     const report = reports[code];
     const series = feed.series[code];
     const event = macroEvents(feed).find((item) => item.code === code);
-    const release = $("release");
-    release.replaceChildren(element("div", "Следующий выход · " + report.source, "kicker"),
-      element("h2", event ? stamp(event.at) : "Расписание уточняется"));
-    if (event) release.append(element("p", "Консенсус-прогноз —"), reminderButton(event));
-    release.append(element("p", report.tip));
+    reactionPanel(feed.calendar[code], archive, before, report, event);
 
     const panel = $("report");
     panel.replaceChildren(element("h2", report.title));
@@ -657,6 +798,14 @@
     const source = code === "pmi" ? report.source : report.source + " · FRED";
     panel.append(element("small", (stale ? "Обновление задерживается · " : "") +
       source + " · проверено " + fullDate(series.checked)));
+    if (!before && event) {
+      const release = element("div", "", "line");
+      release.id = "release";
+      const info = element("div");
+      info.append(element("div", "Следующий выход", "kicker"), element("b", stamp(event.at)));
+      release.append(info, reminderButton(event));
+      panel.append(release);
+    }
   }
 
   function macroCards(feed, selected) {
@@ -678,11 +827,17 @@
       middle.append(element("strong", macroValue(code, 0, last?.[1]) +
         (Number.isFinite(last?.[1]) && code === "nfp" ? " тыс." : "")));
       if (points.length > 1 && points.every((row) => Number.isFinite(row[1]))) {
-        const spark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        spark.id = "trend-" + code;
-        spark.setAttribute("aria-hidden", "true");
-        spark.setAttribute("viewBox", "0 0 80 34");
-        trend(spark, points.map((row) => row[1]));
+        const spark = element("span", "", "minibars");
+        const high = Math.max(0, ...points.map((row) => row[1]));
+        const low = Math.min(0, ...points.map((row) => row[1]));
+        const range = high - low || 1;
+        for (const [month, value] of points) {
+          const bar = element("i");
+          bar.title = monthName(month) + " · " + macroValue(code, 0, value);
+          bar.style.height = Math.abs(value) * 100 / range + "%";
+          bar.style.bottom = (Math.min(0, value) - low) * 100 / range + "%";
+          spark.append(bar);
+        }
         middle.append(spark);
       }
       const caption = code === "nfp" ? "Новые рабочие места" : report.labels[0];
@@ -692,8 +847,9 @@
     }
   }
 
-  function metals(feed) {
+  function metals(feed, archive) {
     let current = "cpi";
+    let before = false;
     const groups = { macro: "cpi", industry: "ip" };
     function select(code) {
       groups[reports[code].group] = code;
@@ -701,13 +857,20 @@
         macroCards(feed, code);
       current = code;
       for (const card of $("reports").children) card.setAttribute("aria-pressed", card.dataset.event === code);
-      macroReport(feed, code);
+      macroReport(feed, code, archive[code] || {}, before);
     }
     function fromAddress() {
       const code = location.hash.slice(1);
       select(Object.hasOwn(reports, code) ? code : "cpi");
     }
     $("macro").hidden = false;
+    $("mode").onclick = (e) => {
+      const mode = e.target.dataset.mode;
+      if (!mode) return;
+      before = mode === "before";
+      for (const button of $("mode").children) button.setAttribute("aria-pressed", button.dataset.mode === mode);
+      select(current);
+    };
     fromAddress();
     window.addEventListener("hashchange", fromAddress);
     $("macro").onclick = (e) => {
@@ -1019,7 +1182,9 @@
       .then(rates)
       .catch(() => notice("Не удалось загрузить доходности Минфина США."));
   if (page === "metals") {
-    load("radar/macro").then(metals).catch(() => notice("Публикации по металлам временно недоступны."));
+    Promise.all([load("radar/macro"), load("radar/reactions").catch(() => ({}))])
+      .then(([feed, archive]) => metals(feed, archive))
+      .catch(() => notice("Публикации по металлам временно недоступны."));
     load("radar/fed")
       .then(fed)
       .catch(() => notice("Данные ФРС временно недоступны."));
