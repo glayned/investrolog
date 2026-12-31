@@ -294,9 +294,6 @@
 .visual-moex span:nth-child(2) { border-left: 1px solid #706045; }
 .module-modal { background: linear-gradient(135deg, var(--session-halo), transparent 80%), var(--card-bg); }
 .module-body p { color: var(--text-primary); }
-@media (max-width: 1220px) {
-    #toTop { position: static; margin: 0 auto 32px; }
-}
 .cmx-reader { display: none; }
 .cmx-col.is-live::before { display: none; }
 .cmx-wrap, .cmx-detail { --muted: #514f4b; }
@@ -715,6 +712,18 @@ body:has(dialog[open]) { overflow: hidden; }
 #access { padding-top: 0; }
 #demo[hidden], #plans[hidden], #demo [hidden] { display: none; }
 #continue { white-space: nowrap; }
+/* Keep the checkout action clear of the floating back-to-top button. */
+@media (max-width: 1220px) {
+    #continue { margin-inline-end: clamp(0px, 104px - (100vw - var(--page-max)) / 2, 90px); }
+}
+@media (max-width: 768px) {
+    #continue {
+        margin-inline: auto 64px;
+        width: calc(100% - 128px);
+        min-width: min-content;
+        padding-inline: 14px;
+    }
+}
 .cmx-reader { scroll-margin-top: 72px; }
 .cmx-reader .cmx-closed { min-width: 0; }
 .cmx-reader .cmx-detail-kicker { font-size: 11px; }

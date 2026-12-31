@@ -279,21 +279,12 @@
       '<path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>';
     document.body.appendChild(btn);
 
-    var from = document.getElementById('access');
-    var to = document.getElementById('projects');
     var ticking = false;
     function update() {
       ticking = false;
-      var start, end;
-      if (from && to) {
-        // On the homepage, fade in between the access and projects sections.
-        start = from.getBoundingClientRect().top + window.scrollY - window.innerHeight;
-        end = to.getBoundingClientRect().top + window.scrollY;
-      } else {
-        var max = document.documentElement.scrollHeight - window.innerHeight;
-        start = Math.min(max * 0.5, window.innerHeight);
-        end = Math.min(max * 0.9, window.innerHeight * 1.4);
-      }
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      var start = Math.min(max * 0.5, window.innerHeight);
+      var end = Math.min(max * 0.9, window.innerHeight * 1.4);
       var p = end > start ? Math.min(1, Math.max(0, (window.scrollY - start) / (end - start))) : 0;
       btn.style.opacity = p;
       btn.style.transform = 'translateY(' + (1 - p) * 8 + 'px)';

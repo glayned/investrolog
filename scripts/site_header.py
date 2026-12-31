@@ -3,7 +3,7 @@
 
 ASSET_VERSIONS = {
     "/css/fonts.css": 1,
-    "/css/home.css": 13,
+    "/css/home.css": 14,
     "/js/home-demo.js": 1,
     "/css/matrix.css": 19,
     "/css/ng-moex.css": 20,
@@ -13,7 +13,7 @@ ASSET_VERSIONS = {
     "/js/main.js": 38,
     "/js/matrix.js": 13,
     "/js/mcp-demo.js": 4,
-    "/js/nav.js": 7,
+    "/js/nav.js": 8,
     "/js/ng-moex-card.js": 5,
     "/js/ng-moex.js": 26,
     "/js/terminal-options.js": 21,
