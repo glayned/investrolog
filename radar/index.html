@@ -28,14 +28,14 @@
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
 <link href="/css/styles.css?v=39" rel="stylesheet"/>
 <link href="/css/btn-primary.css?v=1" rel="stylesheet"/>
-<link href="/css/radar.css?v=7" rel="stylesheet"/>
+<link href="/css/radar.css?v=8" rel="stylesheet"/>
 <link href="/favicon.ico" rel="icon" sizes="48x48"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <script defer src="/js/umami-investrolog.js"></script>
 <script defer src="/js/nav.js?v=10"></script>
-<script defer src="/js/radar.js?v=5"></script>
+<script defer src="/js/radar.js?v=6"></script>
 </head>
 <body>
 <header class="site-bar" data-active="radar">
@@ -106,11 +106,11 @@
 </section>
 <section class="panel brief">
  <div class="line"><span class="kicker">GC · SI · Металлы</span><small class="mono" id="metalTime"></small></div>
- <h2>Реальная доходность США</h2>
+ <h2 id="metalTitle">Реальная доходность США</h2>
  <div class="line"><strong class="radar-accent" id="metalYield">—</strong><small id="metalDelta"></small></div>
- <div><svg class="trend radar-accent" id="metalTrend" aria-hidden="true"></svg><small>Доходность 10-летних TIPS за 3 месяца</small></div>
+ <div><svg class="trend radar-accent" id="metalTrend" aria-hidden="true"></svg><small id="metalSpan">Доходность 10-летних TIPS за 3 месяца</small></div>
  <p id="metalNote">Как меняются доходности облигаций США и чего ждут от ФРС? Сверьте эти данные с потоком сделок и уровнями золота и серебра.</p>
- <a class="btn" href="/radar/metals/">Сравнить золото и серебро →</a>
+ <a class="btn" id="metalAction" href="/radar/metals/">Сравнить золото и серебро →</a>
 </section>
 </div><section class="panel promo line"><div><h2>DiTrade <span class="radar-accent">◆</span> Terminal</h2><p>Как связать позиции, опционы и поток сделок в одном разборе? Посмотрите пример на природном газе.</p></div><a class="btn btn-primary" href="/#demo">Демо Терминала</a></section>
 <p class="feed-note">Время московское · Bcf — миллиард кубических футов · 1 б. п. = 0,01 п. п.</p>

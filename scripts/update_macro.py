@@ -206,28 +206,34 @@ def calendar_snapshot(dates, prior, today):
     return {"checked": today.isoformat(), "values": upcoming[:3], "recent": sorted(recent)[-13:]}
 
 
-def consensus_events(today):
-    start = today - dt.timedelta(days=45)
+def consensus_events(today, lookback=45):
+    start = today - dt.timedelta(days=lookback)
     end = today + dt.timedelta(days=45)
-    url = f"{EVENTS}?from={start}T00:00:00.000Z&to={end}T00:00:00.000Z&countries=US,CN"
-    payload = json.loads(fetch(url, headers={"Origin": "https://ru.tradingview.com"}))
     tickers = {"ECONOMICS:" + t for group in TICKERS.values() for t in group}
     events = {}
-    for row in payload["result"]:
-        if row.get("ticker") not in tickers:
-            continue
-        ticker = row["ticker"].split(":")[1]
-        if row.get("country") != ticker[:2]:
-            continue
-        unit = {"USNFP": "K", "CNBCOI": ""}.get(ticker, "%")
-        if (row.get("scale") or "") + (row.get("unit") or "") != unit:
-            continue
-        at = dt.datetime.fromisoformat(row["date"].replace("Z", "+00:00"))
-        require(at.tzinfo is not None, "Missing calendar offset")
-        # A delayed release may contain two reporting months at the same time.
-        # Never guess which month a consensus belongs to.
-        key = (at, ticker)
-        events[key] = row if key not in events else None
+    cur = start
+    while cur < end:
+        nxt = min(cur + dt.timedelta(days=90), end)
+        url = f"{EVENTS}?from={cur}T00:00:00.000Z&to={nxt}T00:00:00.000Z&countries=US,CN"
+        payload = json.loads(fetch(url, headers={"Origin": "https://ru.tradingview.com"}))
+        for row in payload["result"]:
+            if row.get("ticker") not in tickers:
+                continue
+            ticker = row["ticker"].split(":")[1]
+            if row.get("country") != ticker[:2]:
+                continue
+            unit = {"USNFP": "K", "CNBCOI": ""}.get(ticker, "%")
+            if (row.get("scale") or "") + (row.get("unit") or "") != unit:
+                continue
+            at = dt.datetime.fromisoformat(row["date"].replace("Z", "+00:00"))
+            require(at.tzinfo is not None, "Missing calendar offset")
+            if not (cur <= at.date() < nxt):
+                continue
+            # A delayed release may contain two reporting months at the same time.
+            # Never guess which month a consensus belongs to.
+            key = (at, ticker)
+            events[key] = row if key not in events else None
+        cur = nxt
     require(events, "No matching economic indicators")
     return events
 
@@ -306,13 +312,18 @@ def main():
     refresh("calendar", "pce", lambda: ical(fetch(BEA), "Personal Income and Outlays"))
     refresh("calendar", "ip", lambda: industrial_calendar(fetch(G17)))
     refresh("calendar", "pmi", lambda: china_calendar(today))
+    consensus = data.setdefault("consensus", {})
+    missing_history = any(
+        stamp not in consensus.get(code, {})
+        for code, schedule in data["calendar"].items()
+        for stamp in schedule.get("recent", [])
+    )
     try:
-        events = consensus_events(today)
+        events = consensus_events(today, lookback=420 if missing_history else 45)
     except Exception as exc:
         print(f"TradingView: keeping previous consensus ({exc})", file=sys.stderr)
         failures.append("consensus")
     else:
-        consensus = data.setdefault("consensus", {})
         now = dt.datetime.now(dt.timezone.utc)
         for code, schedule in data["calendar"].items():
             try:

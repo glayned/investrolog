@@ -89,11 +89,13 @@ def dollar_move(bars, release):
     return round(100 * (float(end["close"]["value"]) / float(start["close"]["value"]) - 1), 4)
 
 
-def update_context(point, release, now, token):
-    # The report shows context only for the latest release. Retry gaps for two days.
+def update_context(point, release, now, token, *, keys=("gc", "si", "dx")):
+    # Retry gaps for two days after publication.
     context = point.setdefault("context", {})
     failures = 0
-    for key, instrument in (("gc", "GC@XCEC"), ("si", "SI@XCEC"), ("dx", "INDUSDX@IFUS")):
+    instruments = {"gc": "GC@XCEC", "si": "SI@XCEC", "dx": "INDUSDX@IFUS"}
+    for key in keys:
+        instrument = instruments[key]
         if key in context and (context[key] is not None or now - release > dt.timedelta(days=2)):
             continue
         if not token:
@@ -106,7 +108,7 @@ def update_context(point, release, now, token):
         except Exception as exc:
             print(f"{instrument} context: {type(exc).__name__}", file=sys.stderr)
             failures += 1
-    return failures
+    return failures, token
 
 
 def reaction(release, gold, silver, step=1):
@@ -163,13 +165,17 @@ def refresh(calendar, archive, now, token=None):
                 if failures >= 5:
                     return failures
         if due:
-            # Individual instruments can have complete windows even when the pair has gaps.
-            at = due[-1]
-            latest = history.get(at) or {}
-            if not latest.get("closed"):
+            # Collect DXY for the full 13-release history and VWAP/flow windows for the latest release.
+            for at in reversed(due[-13:]):
+                point = history.get(at) or {}
+                if point.get("closed"):
+                    continue
                 release = dt.datetime.fromisoformat(at).astimezone(dt.timezone.utc)
-                failures += update_context(latest, release, now, token)
-                history[at] = latest
+                keys = ("gc", "si", "dx") if at == due[-1] else ("dx",)
+                failed, token = update_context(point, release, now, token, keys=keys)
+                failures += failed
+                if point:
+                    history[at] = point
             archive[code] = {at: history[at] for at in due[-13:] if at in history}
     return failures
 

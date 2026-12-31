@@ -685,7 +685,17 @@
     inspect(last);
   }
 
-  function compareReactions(entries, current) {
+  function compactSurprise(code, release) {
+    const forecast = release?.forecast?.[0];
+    const actual = release?.actual?.[0];
+    if (!Number.isFinite(forecast) || !Number.isFinite(actual)) return ["—", ""];
+    const delta = Number((actual - forecast).toFixed(2));
+    const full = surprise(code, forecast, actual);
+    if (delta === 0) return ["0", full];
+    return [signed(delta) + (code === "nfp" ? " т." : ""), full];
+  }
+
+  function compareReactions(code, consensus, entries, current) {
     const panel = $("comparison");
     const samples = entries.filter(([, data]) => data?.gc);
     panel.hidden = !samples.length;
@@ -724,11 +734,19 @@
     details.append(element("summary", "Предыдущие публикации"));
     const table = element("table");
     const header = table.createTHead().insertRow();
-    for (const label of ["Дата", "GC", "SI"]) header.append(element("th", label));
+    for (const label of ["Дата", "К прогн.", "DXY", "GC", "SI"]) header.append(element("th", label));
     const body = table.createTBody();
     for (const [date, data] of entries) {
       const row = body.insertRow();
-      row.insertCell().textContent = fullDate(date);
+      const day = row.insertCell();
+      day.textContent = dateLabel(date);
+      day.title = fullDate(date);
+      const [diffText, diffTitle] = compactSurprise(code, consensus?.[date]);
+      const diffCell = row.insertCell();
+      diffCell.textContent = diffText;
+      if (diffTitle) diffCell.title = diffTitle;
+      const dx = data?.context?.dx;
+      row.insertCell().textContent = Number.isFinite(dx) ? movement(dx) : "—";
       if (data?.gc) {
         for (const key of ["gc", "si"]) row.insertCell().textContent = movement(data[key].at(-1));
       } else {
@@ -772,7 +790,7 @@
     return [...dates].filter((date) => Date.parse(date) <= Date.now()).sort().reverse();
   }
 
-  function reactionPanel(schedule, archive, before, report, event) {
+  function reactionPanel(code, schedule, consensus, archive, before, report, event) {
     const panel = $("reaction");
     const entries = releaseDates(schedule, archive).map((at) => [at, archive[at]]);
     const [at, data] = entries[0] || [];
@@ -793,7 +811,7 @@
         element("p", at ? stamp(at) : "", "muted"), element("p", status));
     }
     const offset = before ? 0 : 1;
-    compareReactions(entries.slice(offset, offset + 12), !before && data?.gc ? data : null);
+    compareReactions(code, consensus, entries.slice(offset, offset + 12), !before && data?.gc ? data : null);
     return at;
   }
 
@@ -823,7 +841,7 @@
     const report = reports[code];
     const series = feed.series[code];
     const event = macroEvents(feed).find((item) => item.code === code);
-    const at = reactionPanel(feed.calendar[code], archive, before, report, event);
+    const at = reactionPanel(code, feed.calendar[code], feed.consensus?.[code], archive, before, report, event);
 
     const panel = $("report");
     panel.replaceChildren(element("h2", report.title));
@@ -940,10 +958,28 @@
     }
   }
 
+  function defaultReport(feed, archive) {
+    let latest = null;
+    for (const code of Object.keys(reports)) {
+      const at = releaseDates(feed?.calendar?.[code], archive?.[code] || {})[0];
+      if (at && (!latest || Date.parse(at) > Date.parse(latest.at))) latest = { code, at };
+    }
+    const upcoming = macroEvents(feed)[0];
+    if (latest && Date.now() - Date.parse(latest.at) <= 3 * dayMs) return { code: latest.code, before: false };
+    if (upcoming && Date.parse(upcoming.at) - Date.now() <= 5 * dayMs) return { code: upcoming.code, before: true };
+    if (latest) return { code: latest.code, before: false };
+    return { code: upcoming?.code || "cpi", before: Boolean(upcoming) };
+  }
+
   function metals(feed, archive) {
-    let current = "cpi";
-    let before = false;
+    const initial = defaultReport(feed, archive);
+    let current = initial.code;
+    let before = initial.before;
     const groups = { macro: "cpi", industry: "ip" };
+    function syncMode() {
+      for (const button of $("mode").children)
+        button.setAttribute("aria-pressed", (button.dataset.mode === "before") === before);
+    }
     function select(code) {
       groups[reports[code].group] = code;
       if (reports[current].group !== reports[code].group || !$("reports").children.length)
@@ -954,7 +990,14 @@
     }
     function fromAddress() {
       const code = location.hash.slice(1);
-      select(Object.hasOwn(reports, code) ? code : "cpi");
+      if (Object.hasOwn(reports, code)) {
+        select(code);
+      } else {
+        before = initial.before;
+        syncMode();
+        macroCards(feed, archive, initial.code, before);
+        select(initial.code);
+      }
     }
     $("macro").hidden = false;
     $("mode").onclick = (e) => {
@@ -977,6 +1020,62 @@
     };
   }
 
+  let overviewYieldText = "";
+  let overviewHasReaction = false;
+
+  function miniReaction(el, gold, silver) {
+    const w = el.viewBox.baseVal.width || el.clientWidth,
+      h = el.viewBox.baseVal.height || el.clientHeight;
+    if (!w) return;
+    const left = 2, right = w - 6, top = 7, bottom = h - 7;
+    const all = [...gold, ...silver, 0];
+    const min = Math.min(...all), max = Math.max(...all);
+    const y = (v) => bottom - ((v - min) * (bottom - top)) / (max - min || 1);
+    const x = (i) => left + ((right - left) * i) / (gold.length - 1);
+    const gcPts = gold.map((v, i) => x(i) + "," + y(v)).join(" ");
+    const siPath = silver.map((v, i) => (i ? "L" : "M") + x(i) + " " + y(v)).join(" ");
+    const zero = y(0);
+    el.innerHTML =
+      '<line x1="' + left + '" y1="' + zero + '" x2="' + right + '" y2="' + zero + '" stroke="var(--border)" stroke-dasharray="3 3"/>' +
+      '<path d="' + siPath + '" fill="none" stroke="var(--silver)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" points="' + gcPts + '"/>' +
+      '<circle cx="' + right + '" cy="' + y(silver.at(-1)) + '" r="2.8" fill="var(--silver)"/>' +
+      '<circle cx="' + right + '" cy="' + y(gold.at(-1)) + '" r="3.2" fill="currentColor"/>';
+  }
+
+  function overviewMetals(macro, archive) {
+    let latest = null;
+    for (const code of Object.keys(reports)) {
+      const at = releaseDates(macro?.calendar?.[code], archive?.[code] || {})[0];
+      if (at && (!latest || Date.parse(at) > Date.parse(latest.at))) latest = { code, at, data: archive?.[code]?.[at] };
+    }
+    if (!latest) return;
+    const report = reports[latest.code];
+    const data = latest.data;
+    if (data?.gc && [1, 5].includes(data.step)) {
+      overviewHasReaction = true;
+      set("metalTitle", "Золото и серебро");
+      set("metalTime", report.short + " · " + dateLabel(latest.at));
+      set("metalYield", "GC " + movement(data.gc.at(-1)));
+      const delta = $("metalDelta");
+      delta.textContent = "SI " + movement(data.si.at(-1));
+      delta.className = "metal-si mono";
+      const rel = macro?.consensus?.[latest.code]?.[latest.at];
+      const diff = rel ? surprise(latest.code, rel.forecast?.[0], rel.actual?.[0]) : "";
+      const summary = diff && !diff.startsWith("Консенсус") && !diff.startsWith("Ожидаем")
+        ? " · " + (diff === "По прогнозу" ? "по прогнозу" : "к прогнозу " + diff) : "";
+      set("metalSpan", "Реакция за 30 минут" + summary);
+      if (overviewYieldText) set("metalNote", overviewYieldText);
+      const link = $("metalAction");
+      link.href = metalLink(latest.code);
+      link.textContent = "Открыть разбор " + report.short + " →";
+      new ResizeObserver(() => miniReaction($("metalTrend"), data.gc, data.si)).observe($("metalTrend"));
+    } else if (data?.closed) {
+      set("metalNote", "В момент выхода " + report.short + " (" + dateLabel(latest.at) + ") рынок был закрыт." +
+        (overviewYieldText ? " " + overviewYieldText : ""));
+    }
+  }
+
   function rates(feed) {
     const rows = feed.points;
     const last = rows.at(-1);
@@ -984,15 +1083,18 @@
     if (Date.now() - Date.parse(last[0]) > 5 * dayMs)
       notice("Задержка обновления доходностей. Данные за " + fullDate(last[0]) + ".");
     if (page === "overview") {
+      overviewYieldText = "Реальная доходность США 10 лет · " + rate(last[1] / 100) + "% (" +
+        signed(last[1] - rows.at(-2)[1]) + " б. п. за " + dateLabel(last[0]) + ").";
+      if (overviewHasReaction) {
+        set("metalNote", overviewYieldText);
+        return;
+      }
       set("metalTime", "США · " + dateLabel(last[0]));
       set("metalYield", rate(last[1] / 100) + "%");
       set("metalDelta", signed(last[1] - rows.at(-2)[1]) + " б. п. за день");
-      new ResizeObserver(() =>
-        trend(
-          $("metalTrend"),
-          period(3).map((r) => r[1]),
-        ),
-      ).observe($("metalTrend"));
+      new ResizeObserver(() => {
+        if (!overviewHasReaction) trend($("metalTrend"), period(3).map((r) => r[1]));
+      }).observe($("metalTrend"));
       return;
     }
     set("realRate", rate(last[1] / 100) + "%");
@@ -1255,9 +1357,15 @@
     link.rel = "noopener";
   }
   if (page === "overview") {
-    Promise.all([load("radar/macro").catch(() => null), load("radar/fed").catch(() => null)])
-      .then(([macro, policy]) => feature([...macroEvents(macro), ...fedEvents(policy)]
-        .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0]));
+    Promise.all([
+      load("radar/macro").catch(() => null),
+      load("radar/fed").catch(() => null),
+      load("radar/reactions").catch(() => ({})),
+    ]).then(([macro, policy, archive]) => {
+      feature([...macroEvents(macro), ...fedEvents(policy)]
+        .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0]);
+      if (macro) overviewMetals(macro, archive);
+    });
   }
   $("openCal").onclick = calendar;
   $("closeCal").onclick = () => $("calendar").close();

@@ -823,6 +823,11 @@ dialog .muted {
   font: 600 30px/1.25 var(--font-mono);
   letter-spacing: -0.05em;
 }
+.brief .metal-si {
+  font: 600 22px/1.25 var(--font-mono);
+  letter-spacing: -0.04em;
+  color: var(--silver);
+}
 .brief .btn {
   margin-top: auto;
   align-self: flex-start;
@@ -985,10 +990,10 @@ dialog {
   padding: 9px 14px;
   font-size: 13px;
 }
-#macro {
+[data-radar] {
   --silver: #596c8e;
 }
-[data-theme="dark"] #macro {
+[data-theme="dark"] [data-radar] {
   --silver: #b3c8e2;
 }
 #macro .macro-head {
@@ -1106,6 +1111,10 @@ dialog {
   cursor: pointer;
   color: var(--signal-accent);
   font-size: 13px;
+}
+#comparison td:not(:first-child),
+#comparison th:not(:first-child) {
+  white-space: nowrap;
 }
 #reports, #rateChoice {
   display: grid;
@@ -1261,6 +1270,16 @@ dialog {
 @media (max-width: 700px) {
   #comparison .radar-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  #comparison table {
+    font-size: 11px;
+  }
+  #comparison th,
+  #comparison td {
+    padding: 7px 3px;
+  }
+  .brief .metal-si {
+    font-size: 19px;
   }
   .macro-head .seg button, #mode button {
     font-size: 12px;

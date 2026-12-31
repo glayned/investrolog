@@ -252,6 +252,19 @@ class MacroTest(unittest.TestCase):
         self.assertEqual(revised[stamp]["actual"][0], 95)
         self.assertEqual(macro.consensus_snapshot("nfp", schedule, {}, revised, at), revised)
 
+    def test_consensus_events_chunks_long_lookback(self):
+        calls = []
+        def fake_fetch(url, **kwargs):
+            calls.append(url)
+            return json.dumps({"result": [{
+                "country": "US", "date": "2026-12-04T13:30:00Z", "ticker": "ECONOMICS:USNFP",
+                "scale": "K", "referenceDate": "2026-11-30", "forecast": 90, "actual": -6
+            }]}).encode()
+        with patch.object(macro, "fetch", side_effect=fake_fetch):
+            events = macro.consensus_events(dt.date(2026, 12, 31), lookback=200)
+        self.assertGreaterEqual(len(calls), 3)
+        self.assertEqual(len(events), 1)
+
     def test_calendar_units_and_duplicate_periods(self):
         row = {"country": "US", "date": "2027-01-08T13:30:00Z", "ticker": "ECONOMICS:USNFP",
                "scale": "K", "referenceDate": "2026-12-31", "forecast": 67}

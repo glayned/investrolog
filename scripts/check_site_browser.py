@@ -490,8 +490,11 @@ def radar(browser, origin, output):
         tabs.nth(2).click()
         expect(page.locator("#yieldPlot polyline")).to_be_attached()
         expect(page.locator("#yieldPlot polyline")).to_have_css("stroke", light_accent)
-        expect(page.locator('#reports [aria-pressed="true"]')).to_have_attribute("data-event", "cpi")
+        # On gas["releases"][-1] (Dec 24), PCE (Dec 23) is the freshest release.
+        expect(page.locator('#reports [aria-pressed="true"]')).to_have_attribute("data-event", "pce")
         expect(page.locator("#report tbody tr")).to_have_count(4)
+        page.locator("#comparison summary").click()
+        expect(page.locator("#comparison thead th")).to_have_count(5)
         page.locator('[data-topic="industry"]').click()
         page.locator('[data-event="pmi"]').click()
         expect(page.locator("#report")).to_contain_text("Новые заказы")
