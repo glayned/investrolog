@@ -41,6 +41,32 @@ class RadarTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Invalid change"):
                 radar.gas(today)
 
+    def test_consecutive_holidays_monday_then_wednesday(self):
+        schedule = (b"<tr><td>December 29, 2025 - (Updated)</td><td>12:00 p.m.</td></tr>"
+                    b"<tr><td>December 31, 2025</td><td>12:00 p.m.</td></tr>")
+        for friday, publication, upcoming in [
+            (12, "2025-Dec-18", "December 29, 2025"),
+            (19, "2025-Dec-29", "December 31, 2025"),
+            (26, "2025-Dec-31", "January 8, 2026"),
+        ]:
+            last = dt.date(2025, 12, friday)
+            series = {last - dt.timedelta(weeks=i): 3500 for i in range(56)}
+            report = {
+                "current_week": last.isoformat(), "release_date": publication,
+                "series": [{"series_id": "png.nw2_epg0_swo_r48_bcf.w",
+                            "data": [[last.isoformat(), 3490]],
+                            "calculated": {"5yr-avg": 3400, "net_change": -10}}],
+            }
+            with self.subTest(friday=friday), patch.object(
+                radar, "storage_series", side_effect=[series.copy(), series.copy()]
+            ), patch.object(radar, "fetch", side_effect=[
+                json.dumps(report), ("Next Release:</strong> " + upcoming).encode(), schedule
+            ]):
+                feed = radar.gas(dt.date(2025, 12, 31))
+                dates = feed["releases"] + [feed["next"]]
+                self.assertEqual(dates[3 - (friday-12)//7], "2025-12-29T12:00:00-05:00")
+                self.assertEqual(dates, sorted(set(dates)))
+
     def test_yields_quoted_in_basis_points(self):
         xml = b"""<feed xmlns:m="metadata" xmlns:d="data"><m:properties>
             <d:NEW_DATE>2026-04-10T00:00:00</d:NEW_DATE>

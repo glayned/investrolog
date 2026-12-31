@@ -83,29 +83,29 @@ def gas(today):
     match = re.search(r"Next Release:</strong>\s*([A-Za-z]+ \d+, \d{4})", html)
     require(match, "Missing next EIA date")
     upcoming = dt.datetime.strptime(match[1], "%B %d, %Y").date()
-    require(last < released <= today and 3 <= (released-last).days <= 9, "Invalid EIA report date")
-    require(released < upcoming and 10 <= (upcoming-last).days <= 16, "Invalid next EIA date")
     exceptions = special_releases(fetch(EIA + "schedule.html").decode())
 
-    def publication(day):
+    def publication(friday, confirmed=None):
+        # Tuesday through Monday gives each report its own non-overlapping
+        # release window, including the Monday delay on 2025-12-29.
+        standard = friday + dt.timedelta(days=6)
+        alternate = [day for day in exceptions if -2 <= (day-standard).days <= 4]
+        require(len(alternate) <= 1, "Ambiguous EIA holiday schedule")
+        day = alternate[0] if alternate else standard
+        require(confirmed is None or day == confirmed, "EIA publication dates disagree")
         if day in exceptions:
             return exceptions[day].isoformat()
-        require(day.weekday() == 3, "Unconfirmed EIA release time")
         return dt.datetime.combine(day, dt.time(10, 30), EASTERN).isoformat()
 
+    require(released <= today, "Future EIA report date")
     rows = []
     for i in reversed(range(55)):
         day = last - week * i
         rows.append([day.isoformat(), actual[day], norm[day], actual[day] - actual[day-week]])
     # The three archive tabs are dated by publication, not the Friday being measured.
-    dates = []
-    for i in (2, 1):
-        standard = last - week * i + dt.timedelta(days=6)
-        day = next((d for d in exceptions if abs((d-standard).days) <= 3), standard)
-        dates.append(publication(day))
-    dates.append(publication(released))
+    dates = [publication(last - 2 * week), publication(last - week), publication(last, released)]
     return {"date": last.isoformat(), "weeks": rows, "releases": dates,
-            "next": publication(upcoming), "nextAverage": norm.get(last+week)}
+            "next": publication(last + week, upcoming), "nextAverage": norm.get(last+week)}
 
 
 def yield_curve(year, real):
