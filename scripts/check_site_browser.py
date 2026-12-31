@@ -139,6 +139,24 @@ def continuous_music(browser, origin, width):
     journal = '.sb-nav a[href="/track/"]' if width > 768 else '.sb-bnav a[href="/track/"]'
     page.locator(journal).click()
     playing("/track/")
+    # Use a future release even when testing an older checkout.
+    now = datetime.now(timezone.utc)
+    release = now.replace(year=now.year + 1, day=1)
+    page.route("**/next/radar/macro.json", lambda route: route.fulfill(json={
+        "calendar": {"nfp": {"checked": now.date().isoformat(), "values": [release.isoformat()]}},
+        "series": {},
+    }))
+    page.route("**/next/radar/fed.json", lambda route: route.abort())
+    nav = ".sb-nav" if width > 768 else ".sb-bnav"
+    frame.locator(nav + ' a[href="/radar/"]').click()
+    playing("/radar/")
+    frame.locator("#feature a").click()
+    playing("/radar/metals/#nfp")
+    expect(frame.locator("#report h2")).to_contain_text("NFP")
+    frame.locator('[data-event="pce"]').click()
+    playing("/radar/metals/#pce")
+    page.evaluate("history.go(-2)")
+    playing("/track/")
     frame.locator('.ft-links a[href="/methodology/"]').click()
     playing("/methodology/")
     frame.locator('.doc-toc a[href="#layers"]').evaluate("a => a.click()")

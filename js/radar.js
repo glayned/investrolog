@@ -562,7 +562,7 @@
       tip: "Сравните производственный PMI с границей 50. Рост новых заказов при слабом выпуске может указывать на оживление спроса.",
     },
   };
-  const metalLink = (code) => "/radar/metals/?event=" + code;
+  const metalLink = (code) => "/radar/metals/#" + code;
   const monthName = (date) => format(date, { month: "short" }).replace(/\.$/, "");
 
   function macroEvents(feed) {
@@ -693,8 +693,7 @@
   }
 
   function metals(feed) {
-    const selected = new URLSearchParams(location.search).get("event");
-    let current = Object.hasOwn(reports, selected) ? selected : "cpi";
+    let current = "cpi";
     const groups = { macro: "cpi", industry: "ip" };
     function select(code) {
       groups[reports[code].group] = code;
@@ -704,13 +703,19 @@
       for (const card of $("reports").children) card.setAttribute("aria-pressed", card.dataset.event === code);
       macroReport(feed, code);
     }
+    function fromAddress() {
+      const code = location.hash.slice(1);
+      select(Object.hasOwn(reports, code) ? code : "cpi");
+    }
     $("macro").hidden = false;
-    select(current);
+    fromAddress();
+    window.addEventListener("hashchange", fromAddress);
     $("macro").onclick = (e) => {
       const button = e.target.closest("[data-topic], [data-event]");
       if (!button) return;
       select(button.dataset.event || groups[button.dataset.topic]);
-      history.replaceState(null, "", metalLink(current));
+      history.replaceState(history.state, "", metalLink(current));
+      window.dispatchEvent(new Event("addresschange"));
       track("macro", { event: current });
     };
   }
@@ -963,7 +968,13 @@
     for (const event of events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
       const slot = element("div", "", "slot");
       const info = element(event.code === "calendar" ? "div" : "a", event.title);
-      if (info.tagName === "A") info.href = event.url;
+      if (info.tagName === "A") {
+        info.href = event.url;
+        info.onclick = () => {
+          $("calendar").close();
+          if (page === "metals" && Object.hasOwn(reports, event.code)) window.scrollTo(0, 0);
+        };
+      }
       info.prepend(element("time", stamp(event.at)));
       slot.append(info);
       if (Date.parse(event.at) - now > 15 * 60000) {
