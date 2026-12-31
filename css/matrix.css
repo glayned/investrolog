@@ -873,7 +873,8 @@
     #matrix-table { scroll-margin-top: calc(var(--bar-h, 56px) + 12px); }
     /* Direct links must land at the final position, not the section's reveal offset. */
     #matrix:has(#matrix-table:target) { transform: none; transition: none; }
-    #subscribe { scroll-margin-bottom: 48px; }
+    /* Leave room for the mobile nav, the 50px back-to-top button and a 10px gap. */
+    #subscribe { scroll-margin-bottom: 136px; }
 }
 
 /* ── Module window: the project card of a layer, opened by «О модуле» (main.js) ── */

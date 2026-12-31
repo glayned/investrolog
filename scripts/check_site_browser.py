@@ -251,6 +251,15 @@ def mobile_back_to_top(page):
     button.click()
     page.wait_for_function("scrollY === 0")
     expect(button).to_be_hidden()
+    page.locator('.cta-note a[href="#subscribe"]').click()
+    page.wait_for_function("""() => {
+        const form = document.querySelector('#subscribe').getBoundingClientRect();
+        const arrow = document.querySelector('#toTop').getBoundingClientRect();
+        return form.bottom <= arrow.top;
+    }""")
+    expect(page.locator("#subscribe .btn")).to_be_in_viewport(ratio=1)
+    button.click()
+    page.wait_for_function("scrollY === 0")
 
 
 def availability(page, home, output, lang):

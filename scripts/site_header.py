@@ -5,7 +5,7 @@ ASSET_VERSIONS = {
     "/css/fonts.css": 1,
     "/css/home.css": 14,
     "/js/home-demo.js": 1,
-    "/css/matrix.css": 19,
+    "/css/matrix.css": 20,
     "/css/ng-moex.css": 20,
     "/css/styles.css": 38,
     "/css/terminal-options.css": 15,
