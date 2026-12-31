@@ -51,6 +51,34 @@
             else root.appendChild(checkoutBox);
         }
         if (location.hash === '#signin') focusSignin();
+        if (checkoutConfig && (state === 'ok' || state === 'ended') && requestedPlan()) {
+            // The plan cards are guest-only. Wait for both session and checkout
+            // configuration before deciding which payment route is available.
+            checkoutConfig.then(openMemberPlan);
+        }
+    }
+
+    function requestedPlan() {
+        var match = /^#plan-(site|tg|bundle)$/.exec(location.hash);
+        return match && match[1];
+    }
+
+    function openMemberPlan() {
+        var plan = requestedPlan();
+        if (suspended || !plan || !checkoutSession) return;
+        if (checkoutEnabled && (plan === 'site' || !root.hasAttribute('data-site-account'))) {
+            checkoutBox.scrollIntoView({ block: 'center' });
+            return;
+        }
+        // The selected product can only be bought in the bot for this account.
+        var card = document.getElementById('plan-' + plan);
+        var panel = root.querySelector('.tm-on-' + root.getAttribute('data-state'));
+        var link = panel.querySelector('[data-plan-alt]') || card.querySelector('[data-plan-alt]').cloneNode(true);
+        link.className = 'btn external-link';
+        link.hidden = false;
+        link.textContent = card.querySelector('h3').textContent + ' · @DiTradeApp';
+        panel.prepend(link);
+        link.scrollIntoView({ block: 'center' });
     }
 
     function stored(value) {
@@ -465,9 +493,8 @@
             option.disabled = option.value !== 's' && siteOnly;
         });
         if (siteOnly) products.value = 's';
-        else if (!checkoutForm.dataset.planApplied) {
-            var plan = /^#plan-(site|tg|bundle)$/.exec(location.hash);
-            if (plan) products.value = { site: 's', tg: 'm', bundle: 'b' }[plan[1]];
+        else if (requestedPlan() && !checkoutForm.dataset.planApplied && root.getAttribute('data-state') !== 'loading') {
+            products.value = { site: 's', tg: 'm', bundle: 'b' }[requestedPlan()];
             checkoutForm.dataset.planApplied = 'true';
         }
         checkoutPrice();
@@ -531,7 +558,7 @@
             checkoutMessage('pending');
             pollCheckout(0);
         }
-        ask('checkout-config', {}).then(function (answer) {
+        var checkoutConfig = ask('checkout-config', {}).then(function (answer) {
             if (answer.enabled !== true) return;
             checkoutEnabled = true;
             checkoutTelegram = answer.telegram === true;

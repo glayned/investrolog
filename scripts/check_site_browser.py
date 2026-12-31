@@ -314,6 +314,34 @@ def ng_demo(page, home):
         page.unroute(f"**/next/layers/{layer}.json", fixture)
 
 
+def member_plan(page, home):
+    active = True
+
+    def terminal(route):
+        action = urlsplit(route.request.url).query.split("=")[-1]
+        if action == "checkout-config":
+            route.fulfill(json={"enabled": True, "telegram": True})
+        elif action == "session":
+            route.fulfill(json={"result": "ok", "access": {"active": active, "expires_at": "2099-01-01"}})
+        else:
+            route.abort()
+
+    page.route("https://functions.yandexcloud.net/**", terminal)
+    page.evaluate("localStorage.setItem('ms-terminal-session', 'test.123.session')")
+    page.locator('[data-offer="bundle"]').click()
+    page.locator("#continue").click()
+    expect(page.locator("#terminal")).to_have_attribute("data-state", "ok")
+    expect(page.locator("[data-checkout-form] [name=product]")).to_have_value("b")
+    expect(page.locator("[data-checkout-form] button")).to_be_in_viewport()
+    active = False
+    page.evaluate("localStorage.setItem('ms-terminal-session', 'test.4503599627370496.session')")
+    page.goto(home)
+    page.locator("#continue").click()
+    expect(page.locator(".tm-on-ended a[href$='start=buy_m1']")).to_be_in_viewport()
+    page.evaluate("localStorage.removeItem('ms-terminal-session')")
+    page.unroute("https://functions.yandexcloud.net/**", terminal)
+
+
 def check(browser, origin, output, lang):
     prefix = "/en/" if lang == "en" else "/"
     home = origin + prefix
@@ -351,6 +379,7 @@ def check(browser, origin, output, lang):
     music_controls(page)
     assert music_requests
     ng_demo(page, home)
+    member_plan(page, home)
     availability(page, home, output, lang)
 
     page.evaluate("localStorage.setItem('ms-accent-light', 'amber')")
