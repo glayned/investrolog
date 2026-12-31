@@ -526,12 +526,14 @@ def portrait(browser, origin, output):
     photo = page.locator("[data-ascii-portrait]")
     expect(photo.locator("img")).to_have_js_property("naturalWidth", 480)
     expect(photo.locator("img")).to_have_css("width", "160px")
+    expect(photo.locator("img")).to_have_css("filter", "grayscale(1)")
     page.wait_for_function("""() => {
         const root = document.querySelector('[data-ascii-portrait]');
         return parseFloat(root.style.getPropertyValue('--progress')) >= 0.68;
     }""", timeout=8000)
     page.screenshot(path=output / "about-ascii.png")
     expect(photo).not_to_have_class(re.compile("is-decoding"))
+    expect(photo.locator("img")).to_have_css("filter", "none")
     page.screenshot(path=output / "about-portrait.png")
 
     for width in (1179, 900, 769):
@@ -561,7 +563,9 @@ def portrait(browser, origin, output):
     page.screenshot(path=output / "about-mobile.png")
     replay.press("Enter")
     expect(photo).to_have_class(re.compile("is-decoding"))
+    expect(photo.locator("img")).to_have_css("filter", "grayscale(1)")
     assert photo.locator("canvas").evaluate("el => el.getContext('2d').getImageData(0, 0, 1, 1).data[3] > 0")
+    expect(photo.locator("img")).to_have_css("filter", "none", timeout=7000)
     page.close()
 
 

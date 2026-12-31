@@ -65,6 +65,11 @@
     inset: 0;
 }
 
+/* Restore colour over the last 15% of the reveal, including on replay. */
+.about-portrait.is-decoding img {
+    filter: grayscale(clamp(0, (1 - var(--progress, 0)) / 0.15, 1));
+}
+
 /* Avoid a flash of the final image while the deferred script loads. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
     .about-portrait:not(.is-ready) img {

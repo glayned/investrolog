@@ -3,7 +3,7 @@
 
 ASSET_VERSIONS = {
     "/css/fonts.css": 1,
-    "/css/about-portrait.css": 2,
+    "/css/about-portrait.css": 3,
     "/css/btn-primary.css": 1,
     "/css/home.css": 15,
     "/js/ascii-portrait.js": 2,
