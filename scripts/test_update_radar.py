@@ -24,7 +24,7 @@ class RadarTest(unittest.TestCase):
             self.assertIsNone(gas_context.gas_move("test", at))
 
     def test_ng_forecast_zero_and_units(self):
-        stamp = "2026-12-31T15:30:00Z"
+        stamp = "2026-12-31T15:30:00+00:00"
         event = {"ticker": "ECONOMICS:USNGSC", "country": "US", "scale": "B",
                  "unit": "cf", "date": stamp, "forecast": 0}
         rows = [event, dict(event, scale="M", forecast=7)]
