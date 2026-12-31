@@ -244,9 +244,7 @@
         set("releaseTime", "Отчёт · " + stamp(time));
         set(
           "eventFact",
-          change === 0
-            ? "Запасы не изменились"
-            : (change < 0 ? "Отбор" : "Закачка") + " — " + number(Math.abs(change)) + " Bcf",
+          change === 0 ? "Запасы не изменились" : "Изменение запасов за неделю " + signed(change) + " Bcf",
         );
         set("eventStory", "Неделей ранее изменение составило " + signed(previous[3]) + " Bcf.");
         set("norm", number(average));

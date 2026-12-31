@@ -413,6 +413,8 @@ def radar(browser, origin, output):
             page.locator("#threshold").click()
             expect(page.locator("#impact")).to_contain_text("сохранится")
         page.locator("#dates button").nth(1).click()
+        expect(page.locator("#eventFact")).to_contain_text("Изменение запасов" if gas["weeks"][-1][3]
+                                                          else "Запасы не изменились")
         page.locator("#showReview").click()
         expect(page.locator("#cells tr")).to_have_count(7)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
