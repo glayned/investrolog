@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import sys
 from datetime import datetime, timezone
@@ -380,6 +381,12 @@ def radar(browser, origin, output):
         # Keep the simulator available even on a checkout older than the next release.
         page.clock.set_fixed_time(datetime.fromisoformat(gas["releases"][-1]))
         page.goto(origin + "/ng-moex/")
+        dark_accent = page.locator(".ngb-accent").first.evaluate("el => getComputedStyle(el).color")
+        button_style = """el => {
+            const {backgroundImage, borderRadius, boxShadow} = getComputedStyle(el);
+            return [backgroundImage, borderRadius, boxShadow];
+        }"""
+        standard_button = page.locator('a.btn[href="/terminal/"]').evaluate(button_style)
         nav = ".sb-bnav" if mobile else ".sb-nav"
         enter = page.locator(nav + ' a[href="/radar/"]')
         if mobile:
@@ -393,6 +400,9 @@ def radar(browser, origin, output):
             enter.click()
         expect(page.locator("#gasTrend polyline")).to_be_attached()
         expect(page.locator("#metalTrend polyline")).to_be_attached()
+        assert page.locator("#openCal").evaluate(button_style) == standard_button
+        expect(page.locator("#gasTrend polyline")).to_have_css("stroke", dark_accent)
+        expect(page.locator("#metalTrend polyline")).to_have_css("stroke", dark_accent)
         page.locator("#openCal").click()
         with page.expect_download() as event:
             page.locator("#saveCal").click()
@@ -407,6 +417,7 @@ def radar(browser, origin, output):
             assert content == ['""', 'none', 'none'], content
             tabs.nth(1).press("Enter")
         expect(page.locator("#graph circle").first).to_be_attached()
+        expect(page.locator("#draw")).to_have_css("accent-color", dark_accent)
         page.locator("#plot").press("ArrowLeft")
         expect(page.locator("#tip")).to_be_visible()
         if gas["nextAverage"] is not None:
@@ -419,9 +430,19 @@ def radar(browser, origin, output):
         expect(page.locator("#cells tr")).to_have_count(7)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.locator("[data-sb-theme]").click()
+        expect(page.locator("html")).to_have_attribute("data-accent", "cyan")
+        expect(page.locator("html.is-theme-switching")).to_have_count(0)
+        light_accent = page.locator('.radar-switch [aria-current]').evaluate("el => getComputedStyle(el).color")
+        assert light_accent != dark_accent
+        expect(page.locator("#surplus")).to_have_css("color", light_accent)
+        expect(page.locator("#graph path[stroke-linejoin]")).to_have_css("stroke", light_accent)
+        expect(page.locator('#period [aria-pressed="true"]')).to_have_css("color", light_accent)
+        expect(page.locator(".promo .btn-primary")).to_have_css("background-image", re.compile(re.escape(light_accent)))
         tabs.nth(2).click()
         expect(page.locator("#yieldPlot polyline")).to_be_attached()
+        expect(page.locator("#yieldPlot polyline")).to_have_css("stroke", light_accent)
         page.locator('[data-rate="2"]').click()
+        expect(page.locator("#nomRate")).to_have_css("color", light_accent)
         page.locator('[data-months="6"]').click()
         expect(page.locator("#gc")).not_to_be_empty()
         expect(page.locator("#si")).not_to_be_empty()

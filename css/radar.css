@@ -1,51 +1,26 @@
-:root {
-  color-scheme: dark;
-  --bg: #090a0a;
-  --panel: #111213;
-  --text: #f4f3ef;
-  --sub: #a2a5a7;
-  --rule: #292a2c;
-  --accent: #e3a94b;
-  --faint: #ffffff08;
-  --cool: #68c5c3;
-  --up: #68c8a0;
-  --down: #ef9081;
-  --mono: "IBM Plex Mono", monospace;
-}
-:root:not([data-theme="dark"]) {
-  color-scheme: light;
-  --bg: #f2f0eb;
-  --panel: #fcfaf6;
-  --text: #1a1916;
-  --sub: #63635b;
-  --rule: #dcd9d0;
-  --accent: #956018;
-  --faint: #15130808;
-  --cool: #107772;
+[data-radar] {
   --up: #187354;
   --down: #b14432;
 }
-* {
-  box-sizing: border-box;
+[data-theme="dark"] [data-radar] {
+  --up: #68c8a0;
+  --down: #ef9081;
 }
 [hidden] {
   display: none !important;
 }
 main.wrap,
 dialog {
-  color: var(--text);
-  font:
-    14px/1.5 Geologica,
-    sans-serif;
-  font-weight: 400;
+  color: var(--text-primary);
+  font: 400 14px/1.5 var(--font-sans);
 }
-:where(main, dialog) :is(button, a, input, select) {
+:where(main, dialog) :where(button, a, input, select):where(:not(.btn)) {
   font: inherit;
   color: inherit;
   cursor: pointer;
   touch-action: manipulation;
 }
-:where(main, dialog) :is(button, a) {
+:where(main, dialog) :where(button, a):where(:not(.btn)) {
   background: none;
   text-decoration: none;
   border: 0;
@@ -54,11 +29,11 @@ dialog {
     background 0.15s,
     color 0.15s;
 }
-:where(main, dialog) :is(button, a):hover {
-  color: var(--accent);
+:where(main, dialog) :where(button, a):where(:not(.btn)):hover {
+  color: var(--signal-accent);
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--signal-accent);
   outline-offset: 3px;
 }
 h1,
@@ -75,7 +50,6 @@ p {
   margin: auto;
 }
 .row,
-.radar-btn,
 .seg,
 .legend,
 .actions,
@@ -89,26 +63,27 @@ p {
 .head {
   justify-content: space-between;
 }
-.radar-btn {
+:where([data-radar], #calendar) .btn {
   display: inline-flex;
+  flex: none;
+  max-width: 100%;
+  align-items: center;
   justify-content: center;
+  text-align: center;
   gap: 8px;
-  border: 1px solid var(--rule);
-  background: var(--faint);
-  min-height: 38px;
-  border-radius: 9px;
-  padding: 0 14px;
+}
+.head .btn,
+#review .btn,
+#calendar .btn {
+  padding: 9px 16px;
   font-size: 13px;
-  font-weight: 500;
 }
-.radar-btn:hover,
 .release:hover {
-  border-color: var(--accent);
+  border-color: var(--signal-accent);
 }
-.tint,
 [aria-pressed="true"].release {
-  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
-  border-color: color-mix(in srgb, var(--accent) 58%, var(--rule));
+  background: color-mix(in srgb, var(--signal-accent) 9%, var(--card-bg));
+  border-color: color-mix(in srgb, var(--signal-accent) 58%, var(--border));
 }
 .icon {
   width: 35px;
@@ -116,17 +91,17 @@ p {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
 }
 .icon:hover {
-  background: var(--faint);
+  background: color-mix(in srgb, var(--signal-accent) 13%, transparent);
 }
 main.wrap {
   padding: 36px 0;
 }
 .kicker {
-  font: 600 12px/1.6 var(--mono);
-  color: var(--accent);
+  font: 600 12px/1.6 var(--font-mono);
+  color: var(--signal-accent);
   text-transform: uppercase;
   letter-spacing: 0.09em;
   display: flex;
@@ -154,17 +129,17 @@ h3 {
 .legend,
 small,
 .hint {
-  color: var(--sub);
+  color: var(--text-secondary);
   font-size: 12px;
 }
 .mono,
 .number,
 time {
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.amber {
-  color: var(--accent);
+.radar-accent {
+  color: var(--signal-accent);
 }
 .dates {
   display: grid;
@@ -178,8 +153,8 @@ time {
   align-items: center;
   justify-content: space-between;
   border-radius: 11px;
-  border: 1px solid var(--rule);
-  background: var(--panel);
+  border: 1px solid var(--border);
+  background: var(--card-bg);
   text-align: left;
   gap: 8px;
 }
@@ -197,15 +172,15 @@ time {
 }
 .release[aria-pressed="true"] strong,
 .release[aria-pressed="true"] .number {
-  color: var(--accent);
+  color: var(--signal-accent);
 }
 .dot {
   display: inline-block;
   width: 6px;
   height: 6px;
-  background: var(--accent);
+  background: var(--signal-accent);
   border-radius: 50%;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal-accent) 12%, transparent);
   margin: 0 9px 2px 4px;
 }
 .layout {
@@ -215,10 +190,10 @@ time {
 }
 .panel,
 dialog {
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: 17px;
   padding: 24px;
-  background: var(--panel);
+  background: var(--card-bg);
   min-width: 0;
 }
 .panel > p.muted {
@@ -227,21 +202,24 @@ dialog {
 .seg {
   flex: none;
   gap: 1px;
-  background: var(--bg);
-  border: 1px solid var(--rule);
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
   border-radius: 9px;
   padding: 3px;
 }
 .seg button {
-  font: 600 12px var(--mono);
-  color: var(--sub);
+  font: 600 12px var(--font-mono);
+  color: var(--text-secondary);
   padding: 6px 10px;
   border-radius: 6px;
 }
-.seg button[aria-pressed="true"],
 .seg button:hover {
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 9%, var(--panel));
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--signal-accent) 10%, transparent);
+}
+.seg button[aria-pressed="true"] {
+  color: var(--signal-accent);
+  background: color-mix(in srgb, var(--signal-accent) 13%, transparent);
 }
 .metrics {
   display: grid;
@@ -249,12 +227,12 @@ dialog {
   margin: 20px 0 10px;
 }
 .metrics > div + div {
-  border-left: 1px solid var(--rule);
+  border-left: 1px solid var(--border);
   padding-left: clamp(12px, 1.8vw, 26px);
 }
 .metrics b {
   display: block;
-  font: 600 clamp(22px, 2.5vw, 30px) / 1.25 var(--mono);
+  font: 600 clamp(22px, 2.5vw, 30px) / 1.25 var(--font-mono);
   letter-spacing: -0.05em;
 }
 .metrics small {
@@ -274,9 +252,9 @@ dialog {
   overflow: visible;
 }
 .tip {
-  background: var(--panel);
-  box-shadow: 0 6px 24px #0002;
-  border: 1px solid var(--rule);
+  background: var(--card-bg);
+  box-shadow: 0 6px 24px var(--shadow);
+  border: 1px solid var(--border);
   border-radius: 9px;
   position: absolute;
   top: 6px;
@@ -298,15 +276,15 @@ dialog {
 }
 .legend i {
   width: 17px;
-  border-top: 2px solid var(--accent);
+  border-top: 2px solid var(--signal-accent);
 }
 .legend .avg {
-  border-top: 2px dashed var(--cool);
+  border-top: 2px dashed var(--text-secondary);
 }
 .glow {
   background:
-    radial-gradient(ellipse at 97% 0, color-mix(in srgb, var(--accent) 12%, transparent), transparent 64%),
-    var(--panel);
+    radial-gradient(ellipse at 97% 0, color-mix(in srgb, var(--signal-accent) 12%, transparent), transparent 64%),
+    var(--card-bg);
   display: flex;
   flex-direction: column;
 }
@@ -319,11 +297,11 @@ dialog {
 }
 .glow p {
   font-size: 13px;
-  color: var(--sub);
+  color: var(--text-secondary);
   line-height: 1.65;
 }
 .glow p b {
-  color: var(--text);
+  color: var(--text-primary);
   font-weight: 500;
 }
 .control {
@@ -333,18 +311,18 @@ dialog {
   font-size: 13px;
 }
 .control output {
-  font: 600 20px var(--mono);
-  color: var(--accent);
+  font: 600 20px var(--font-mono);
+  color: var(--signal-accent);
 }
 input[type="range"] {
   width: 100%;
   height: 28px;
-  accent-color: var(--accent);
+  accent-color: var(--signal-accent);
   margin: 4px 0 0;
   display: block;
 }
 .control .hint {
-  font: 400 11px var(--mono);
+  font: 400 11px var(--font-mono);
 }
 .control .hint {
   position: relative;
@@ -358,12 +336,12 @@ input[type="range"] {
   text-underline-offset: 3px;
 }
 .result {
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--border);
   padding-top: 16px;
   margin-top: auto;
 }
 .result b {
-  font: 600 24px var(--mono);
+  font: 600 24px var(--font-mono);
   letter-spacing: -0.05em;
 }
 .result .hint {
@@ -371,7 +349,7 @@ input[type="range"] {
 }
 .result p {
   margin-top: 9px;
-  color: var(--text);
+  color: var(--text-primary);
 }
 #review {
   margin-top: 16px;
@@ -385,7 +363,7 @@ input[type="range"] {
 details summary {
   cursor: pointer;
   font-size: 13px;
-  color: var(--sub);
+  color: var(--text-secondary);
   padding: 14px 0 0;
 }
 table {
@@ -397,23 +375,23 @@ table {
 td,
 th {
   padding: 10px 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border);
 }
 th {
-  color: var(--sub);
+  color: var(--text-secondary);
   font-weight: 400;
   font-size: 12px;
 }
 td:not(:first-child),
 th:not(:first-child) {
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   text-align: right;
 }
 td:not(:first-child) {
   font-weight: 600;
 }
 td small {
-  font: 400 11px var(--mono);
+  font: 400 11px var(--font-mono);
   display: block;
 }
 .pos {
@@ -423,7 +401,7 @@ td small {
   color: var(--down);
 }
 .note {
-  border-left: 1px solid var(--rule);
+  border-left: 1px solid var(--border);
   padding-left: 24px;
   display: flex;
   flex-direction: column;
@@ -433,7 +411,7 @@ td small {
   margin-bottom: 7px;
 }
 .note p {
-  color: var(--sub);
+  color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -453,24 +431,13 @@ td small {
 .promo {
   margin-top: 16px;
   padding: 22px 24px;
-  background: linear-gradient(105deg, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel) 85%);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--signal-accent) 9%, var(--card-bg)), var(--card-bg) 85%);
 }
 .promo p {
   font-size: 13px;
-  color: var(--sub);
+  color: var(--text-secondary);
   margin-top: 5px;
   max-width: 620px;
-}
-.primary {
-  background: var(--accent);
-  color: var(--bg);
-  border: 0;
-  font-weight: 600;
-  min-height: 42px;
-}
-.primary:hover {
-  color: var(--bg);
-  filter: brightness(1.1);
 }
 .sources {
   padding-top: 20px;
@@ -493,7 +460,7 @@ td small {
   font-size: 12px;
 }
 dialog {
-  color: var(--text);
+  color: var(--text-primary);
   width: min(456px, 94%);
   padding: 24px;
 }
@@ -506,23 +473,23 @@ dialog .slot {
   align-items: center;
   justify-content: space-between;
   padding: 15px 0;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--border);
   gap: 12px;
 }
 .slot time {
-  font: 400 12px var(--mono);
-  color: var(--sub);
+  font: 400 12px var(--font-mono);
+  color: var(--text-secondary);
   display: block;
 }
 dialog .muted {
   margin: 8px 0 18px;
 }
-#calendar .radar-btn {
+#calendar .btn {
   width: 100%;
 }
 #calendar .slot button {
   font-size: 13px;
-  color: var(--accent);
+  color: var(--signal-accent);
   font-weight: 500;
 }
 @media (max-width: 920px) {
@@ -631,7 +598,7 @@ dialog .muted {
     font-size: 12px;
   }
   .release small {
-    font: 400 10px var(--mono);
+    font: 400 10px var(--font-mono);
   }
   .dot {
     width: 4px;
@@ -673,10 +640,10 @@ dialog .muted {
     padding: 5px 7px;
     font-size: 11px;
   }
-  .actions .radar-btn {
+  #review .actions .btn {
     font-size: 12px;
     flex: 1;
-    padding: 0 6px;
+    padding: 9px 6px;
   }
   .actions {
     margin-top: 12px;
@@ -685,9 +652,6 @@ dialog .muted {
     font-size: 11px;
     gap: 6px;
   }
-  .radar-btn {
-    font-size: 12px;
-  }
   th,
   td {
     font-size: 11px;
@@ -695,14 +659,11 @@ dialog .muted {
   td small {
     font-size: 10px;
   }
-  .promo .radar-btn {
+  .promo .btn {
     width: 100%;
   }
   .glow h2 {
     font-size: 20px;
-  }
-  .title .radar-btn {
-    min-height: 33px;
   }
 }
 @media (max-width: 370px) {
@@ -745,7 +706,7 @@ dialog .muted {
   gap: 4px;
   margin: 16px 0 20px;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border);
 }
 .radar-switch a {
   display: inline-flex;
@@ -820,18 +781,15 @@ dialog .muted {
 .brief p,
 .context p {
   font-size: 13px;
-  color: var(--sub);
+  color: var(--text-secondary);
   line-height: 1.65;
-}
-.teal {
-  color: var(--cool);
 }
 .brief strong,
 .rate-value {
-  font: 600 30px/1.25 var(--mono);
+  font: 600 30px/1.25 var(--font-mono);
   letter-spacing: -0.05em;
 }
-.brief .radar-btn {
+.brief .btn {
   margin-top: auto;
   align-self: flex-start;
 }
@@ -849,7 +807,7 @@ dialog .muted {
 }
 .context .radar-grid {
   margin-top: 16px;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--border);
   padding-top: 14px;
 }
 .context h3 {
@@ -859,12 +817,13 @@ dialog .muted {
   display: inline-block;
   margin-top: 10px;
   font-size: 13px;
-  color: var(--accent);
+  color: var(--signal-accent);
 }
 .rate-head {
   flex-wrap: wrap;
 }
 #yieldPlot {
+  color: var(--signal-accent);
   width: 100%;
   height: 177px;
   display: block;
@@ -876,14 +835,14 @@ dialog .muted {
   padding-top: 12px;
 }
 .fed .meter {
-  background: var(--rule);
+  background: var(--border);
   height: 6px;
   border-radius: 4px;
   overflow: hidden;
   margin-top: 6px;
 }
 .fed .meter div {
-  background: var(--accent);
+  background: var(--signal-accent);
   height: 100%;
 }
 .fed .line {
@@ -924,8 +883,8 @@ dialog {
   margin: 12px 0;
 }
 .fed .quote {
-  font: 600 16px var(--mono);
-  color: var(--accent);
+  font: 600 16px var(--font-mono);
+  color: var(--signal-accent);
 }
 .fed .quote-meta {
   font-size: 11px;
@@ -933,7 +892,7 @@ dialog {
 }
 .feed-note {
   font-size: 12px;
-  color: var(--sub);
+  color: var(--text-secondary);
   margin: 12px 0;
 }
 .links a:hover {

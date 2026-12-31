@@ -27,14 +27,15 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "InvestroLog × DataMatrix", "item": "https://investrolog.pro/"}, {"@type": "ListItem", "position": 2, "name": "Запасы газа в США — отчёт EIA", "item": "https://investrolog.pro/radar/ng-storage/"}]}</script>
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
 <link href="/css/styles.css?v=39" rel="stylesheet"/>
-<link href="/css/radar.css?v=1" rel="stylesheet"/>
+<link href="/css/btn-primary.css?v=1" rel="stylesheet"/>
+<link href="/css/radar.css?v=2" rel="stylesheet"/>
 <link href="/favicon.ico" rel="icon" sizes="48x48"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <script defer src="/js/umami-investrolog.js"></script>
 <script defer src="/js/nav.js?v=9"></script>
-<script defer src="/js/radar.js?v=1"></script>
+<script defer src="/js/radar.js?v=2"></script>
 </head>
 <body>
 <header class="site-bar" data-active="radar">
@@ -84,7 +85,7 @@
 <div class="head"><div>
 <div class="kicker"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M18 12a6 6 0 11-6-6m0 6 7-7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg> <span id="today">Рынки</span></div>
 <h1>Запасы газа в США — отчёт EIA</h1></div>
-<button class="radar-btn" id="openCal"><svg width="16" height="16"><use href="#cal"/></svg>Календарь</button>
+<button class="btn" id="openCal"><svg width="16" height="16"><use href="#cal"/></svg>Календарь</button>
 </div>
 <nav class="radar-switch" aria-label="Разделы радара">
 <a href="/radar/">Обзор</a>
@@ -103,7 +104,7 @@
 <div class="metrics">
 <div><small>Всего, Bcf</small><b id="total"></b></div>
 <div><small>За неделю, Bcf</small><b id="change"></b></div>
-<div><small>К норме за 5 лет</small><b class="amber" id="surplus"></b></div>
+<div><small>К норме за 5 лет</small><b class="radar-accent" id="surplus"></b></div>
 </div>
 <div class="plot" id="plot" tabindex="0" aria-label="Запасы по неделям. Используйте стрелки влево и вправо."><svg id="graph" aria-hidden="true"></svg><div class="tip" id="tip" role="status" hidden></div></div>
 <div class="legend"><span><i></i>Запасы США</span><span><i class="avg"></i>Среднее за 5 лет</span></div>
@@ -118,22 +119,22 @@
 <input type="range" id="draw" min="-350" max="200" step="1" value="0">
 <div class="line hint"><span>−350</span><button id="threshold">Порог</button><span>+200 Bcf</span></div></div>
 <div class="result" aria-live="polite">
-<div class="line"><div><div class="hint">Останется, Bcf</div><b id="balance"></b></div><div><div class="hint">К норме</div><b class="amber" id="over"></b></div></div>
+<div class="line"><div><div class="hint">Останется, Bcf</div><b id="balance"></b></div><div><div class="hint">К норме</div><b class="radar-accent" id="over"></b></div></div>
 <p id="impact"></p></div></div>
 </section>
 <section class="panel glow" id="released" hidden>
 <div class="kicker" id="releaseTime"></div><h2 id="eventFact"></h2><p id="eventStory"></p>
-<div class="result"><div class="line"><div><div class="hint">Норма, Bcf</div><b id="norm"></b></div><div><div class="hint">К норме, Bcf</div><b class="amber" id="excess"></b></div></div><p id="relative"></p></div>
-<div class="actions"><button class="radar-btn tint" id="showReview">Сравнить до и после</button></div>
+<div class="result"><div class="line"><div><div class="hint">Норма, Bcf</div><b id="norm"></b></div><div><div class="hint">К норме, Bcf</div><b class="radar-accent" id="excess"></b></div></div><p id="relative"></p></div>
+<div class="actions"><button class="btn" id="showReview">Сравнить до и после</button></div>
 </section>
 </div>
 <section class="panel" id="review">
 <div class="line title"><div><h2 id="reviewHeading"></h2><p class="muted" id="when"></p></div>
-<button class="radar-btn" id="expand" aria-expanded="false">Все 7 слоёв</button></div>
+<button class="btn" id="expand" aria-expanded="false">Все 7 слоёв</button></div>
 <div class="layout"><table><thead><tr><th>Слой</th><th id="before"></th><th id="after"></th></tr></thead><tbody id="cells"></tbody></table>
 <div class="note"><h3 id="question"></h3><p id="answer"></p>
-<button class="radar-btn tint" id="other"></button></div></div>
-<div class="actions"><a class="radar-btn" href="/markets/ng/">Матрица NG</a><a class="radar-btn" href="/ng-moex/">Уровни на MOEX</a></div>
+<button class="btn" id="other"></button></div></div>
+<div class="actions"><a class="btn" href="/markets/ng/">Матрица NG</a><a class="btn" href="/ng-moex/">Уровни на MOEX</a></div>
 </section>
 
 </div>
@@ -142,14 +143,14 @@
 <p class="muted">Изменение запасов за неделю включает отбор, закачку и возможный перевод газа между категориями запасов. В сценарии предполагаем, что категории запасов остаются прежними.</p>
 <p class="muted">В таблице сравниваются дневные снимки до и после времени релиза. У каждого слоя своя дата отчёта. По дневным снимкам нельзя определить реакцию в первые минуты.</p>
 </details>
-<div class="links"><a href="https://ir.eia.gov/ngs/ngs.html">Отчёт EIA</a><a href="https://ir.eia.gov/ngs/schedule.html">Расписание EIA</a><a href="/track/">Журнал</a><a href="/methodology/">Методика</a></div></div><section class="panel promo line"><div><h2>DiTrade <span class="amber">◆</span> Terminal</h2><p>Как связать позиции, опционы и поток сделок в одном разборе? Посмотрите пример на природном газе.</p></div><a class="radar-btn primary" href="/#demo">Демо Терминала</a></section>
+<div class="links"><a href="https://ir.eia.gov/ngs/ngs.html">Отчёт EIA</a><a href="https://ir.eia.gov/ngs/schedule.html">Расписание EIA</a><a href="/track/">Журнал</a><a href="/methodology/">Методика</a></div></div><section class="panel promo line"><div><h2>DiTrade <span class="radar-accent">◆</span> Terminal</h2><p>Как связать позиции, опционы и поток сделок в одном разборе? Посмотрите пример на природном газе.</p></div><a class="btn btn-primary" href="/#demo">Демо Терминала</a></section>
 <p class="feed-note">Время московское · Bcf — миллиард кубических футов</p>
 </main>
 <dialog id="calendar" aria-labelledby="calTitle"><div class="line"><h2 id="calTitle">Календарь событий</h2><button class="icon" id="closeCal" aria-label="Закрыть">✕</button></div>
 
 <p class="muted">Ближайшие события · МСК</p>
 <div id="slots"></div>
-<button class="radar-btn tint" id="saveCal" hidden><svg width="17" height="17"><use href="#cal"/></svg>Сохранить отчёт по газу в календарь</button>
+<button class="btn btn-primary" id="saveCal" hidden><svg width="17" height="17"><use href="#cal"/></svg>Сохранить отчёт по газу в календарь</button>
 <div class="links"><a href="https://ir.eia.gov/ngs/schedule.html">Расписание EIA</a></div>
 </dialog>
 <div class="container">

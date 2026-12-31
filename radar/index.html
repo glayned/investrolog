@@ -27,14 +27,15 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "InvestroLog × DataMatrix", "item": "https://investrolog.pro/"}, {"@type": "ListItem", "position": 2, "name": "Радар событий", "item": "https://investrolog.pro/radar/"}]}</script>
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
 <link href="/css/styles.css?v=39" rel="stylesheet"/>
-<link href="/css/radar.css?v=1" rel="stylesheet"/>
+<link href="/css/btn-primary.css?v=1" rel="stylesheet"/>
+<link href="/css/radar.css?v=2" rel="stylesheet"/>
 <link href="/favicon.ico" rel="icon" sizes="48x48"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <script defer src="/js/umami-investrolog.js"></script>
 <script defer src="/js/nav.js?v=9"></script>
-<script defer src="/js/radar.js?v=1"></script>
+<script defer src="/js/radar.js?v=2"></script>
 </head>
 <body>
 <header class="site-bar" data-active="radar">
@@ -84,7 +85,7 @@
 <div class="head"><div>
 <div class="kicker"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M18 12a6 6 0 11-6-6m0 6 7-7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg> <span id="today">Рынки</span></div>
 <h1>Радар событий</h1></div>
-<button class="radar-btn" id="openCal"><svg width="16" height="16"><use href="#cal"/></svg>Календарь</button>
+<button class="btn" id="openCal"><svg width="16" height="16"><use href="#cal"/></svg>Календарь</button>
 </div>
 <nav class="radar-switch" aria-label="Разделы радара">
 <a href="/radar/" aria-current="page">Обзор</a>
@@ -97,27 +98,27 @@
 <section class="panel brief">
  <div class="line"><span class="kicker">NG · Газ</span><small class="mono" id="gasTime"></small></div>
  <h2>Запасы газа в США</h2>
- <div class="line"><strong class="amber" id="gasPct">—</strong><small>к пятилетней норме</small></div>
- <div><svg class="trend amber" id="gasTrend" aria-hidden="true"></svg><small id="gasSpan"></small></div>
+ <div class="line"><strong class="radar-accent" id="gasPct">—</strong><small>к пятилетней норме</small></div>
+ <div><svg class="trend radar-accent" id="gasTrend" aria-hidden="true"></svg><small id="gasSpan"></small></div>
  <p id="gasNote">Сравните объём газа в хранилищах США с сезонной нормой и рассчитайте, как изменится разница после нового отчёта EIA.</p>
- <a class="radar-btn tint" href="/radar/ng-storage/">Запасы и сценарии EIA →</a>
+ <a class="btn" href="/radar/ng-storage/">Запасы и сценарии EIA →</a>
 </section>
 <section class="panel brief">
- <div class="line"><span class="kicker teal">GC · SI · Металлы</span><small class="mono" id="metalTime"></small></div>
+ <div class="line"><span class="kicker">GC · SI · Металлы</span><small class="mono" id="metalTime"></small></div>
  <h2>Реальная доходность США</h2>
- <div class="line"><strong class="teal" id="metalYield">—</strong><small id="metalDelta"></small></div>
- <div><svg class="trend teal" id="metalTrend" aria-hidden="true"></svg><small>Доходность 10-летних TIPS за 3 месяца</small></div>
+ <div class="line"><strong class="radar-accent" id="metalYield">—</strong><small id="metalDelta"></small></div>
+ <div><svg class="trend radar-accent" id="metalTrend" aria-hidden="true"></svg><small>Доходность 10-летних TIPS за 3 месяца</small></div>
  <p id="metalNote">Как меняются доходности облигаций США и чего ждут от ФРС? Сверьте эти данные с потоком сделок и уровнями золота и серебра.</p>
- <a class="radar-btn" href="/radar/metals/">Сравнить золото и серебро →</a>
+ <a class="btn" href="/radar/metals/">Сравнить золото и серебро →</a>
 </section>
-</div><section class="panel promo line"><div><h2>DiTrade <span class="amber">◆</span> Terminal</h2><p>Как связать позиции, опционы и поток сделок в одном разборе? Посмотрите пример на природном газе.</p></div><a class="radar-btn primary" href="/#demo">Демо Терминала</a></section>
+</div><section class="panel promo line"><div><h2>DiTrade <span class="radar-accent">◆</span> Terminal</h2><p>Как связать позиции, опционы и поток сделок в одном разборе? Посмотрите пример на природном газе.</p></div><a class="btn btn-primary" href="/#demo">Демо Терминала</a></section>
 <p class="feed-note">Время московское · Bcf — миллиард кубических футов · 1 б. п. = 0,01 п. п.</p>
 </main>
 <dialog id="calendar" aria-labelledby="calTitle"><div class="line"><h2 id="calTitle">Календарь событий</h2><button class="icon" id="closeCal" aria-label="Закрыть">✕</button></div>
 
 <p class="muted">Ближайшие события · МСК</p>
 <div id="slots"></div>
-<button class="radar-btn tint" id="saveCal" hidden><svg width="17" height="17"><use href="#cal"/></svg>Сохранить отчёт по газу в календарь</button>
+<button class="btn btn-primary" id="saveCal" hidden><svg width="17" height="17"><use href="#cal"/></svg>Сохранить отчёт по газу в календарь</button>
 <div class="links"><a href="https://ir.eia.gov/ngs/schedule.html">Расписание EIA</a></div>
 </dialog>
 <div class="container">

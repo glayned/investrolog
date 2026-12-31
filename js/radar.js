@@ -341,7 +341,7 @@
       const y = (v) => bottom - ((v - lo) * (bottom - top)) / (hi - lo);
       points = data.map(([date, val, avg], i) => ({ date, val, avg, x: x(i), y: y(val), ya: y(avg) }));
       let svg =
-        '<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>';
+        '<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="var(--signal-accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--signal-accent)" stop-opacity="0"/></linearGradient></defs>';
       function text(x, y, anchor, value) {
         return (
           '<text x="' +
@@ -350,7 +350,7 @@
           y +
           '" text-anchor="' +
           anchor +
-          '" font-family="IBM Plex Mono" font-size="11" fill="var(--sub)">' +
+          '" font-family="IBM Plex Mono" font-size="11" fill="var(--text-secondary)">' +
           value +
           "</text>"
         );
@@ -363,7 +363,7 @@
           y(t) +
           "H" +
           right +
-          '" stroke="var(--rule)" stroke-dasharray="3 4"/>' +
+          '" stroke="var(--border)" stroke-dasharray="3 4"/>' +
           text(0, y(t) + 4, "start", number(t));
       }
       const n = width > 460 ? 6 : 4;
@@ -381,22 +381,22 @@
       svg +=
         '<path d="' +
         path("ya") +
-        '" stroke="var(--cool)" fill="none" stroke-dasharray="5 4" stroke-width="1.7"/>';
+        '" stroke="var(--text-secondary)" fill="none" stroke-dasharray="5 4" stroke-width="1.7"/>';
       svg +=
         '<path d="' +
         path("y") +
-        '" stroke="var(--accent)" stroke-linejoin="round" fill="none" stroke-width="2.5"/>';
+        '" stroke="var(--signal-accent)" stroke-linejoin="round" fill="none" stroke-width="2.5"/>';
       const end = points.at(-1);
       svg +=
         '<circle cx="' +
         end.x +
         '" cy="' +
         end.y +
-        '" r="7" fill="var(--accent)" opacity=".2"/><circle cx="' +
+        '" r="7" fill="var(--signal-accent)" opacity=".2"/><circle cx="' +
         end.x +
         '" cy="' +
         end.y +
-        '" r="3.8" fill="var(--accent)"/><g id="marker"></g>';
+        '" r="3.8" fill="var(--signal-accent)"/><g id="marker"></g>';
       $("graph").innerHTML = svg;
       hideTip();
     }
@@ -414,15 +414,15 @@
         p.x +
         " 8V" +
         ($("plot").clientHeight - 25) +
-        '" stroke="var(--sub)" stroke-dasharray="3 4"/><circle cx="' +
+        '" stroke="var(--text-secondary)" stroke-dasharray="3 4"/><circle cx="' +
         p.x +
         '" cy="' +
         p.y +
-        '" r="4" fill="var(--accent)"/><circle cx="' +
+        '" r="4" fill="var(--signal-accent)"/><circle cx="' +
         p.x +
         '" cy="' +
         p.ya +
-        '" r="4" fill="var(--cool)"/>';
+        '" r="4" fill="var(--text-secondary)"/>';
       tip.innerHTML =
         "<b>" +
         fullDate(p.date) +
@@ -496,9 +496,9 @@
           y(v) +
           "H" +
           right +
-          '" stroke="var(--rule)" stroke-dasharray="4 4"/>';
+          '" stroke="var(--border)" stroke-dasharray="4 4"/>';
         html +=
-          '<g fill="var(--sub)" font-size="11" font-family="IBM Plex Mono"><text x="0" y="' +
+          '<g fill="var(--text-secondary)" font-size="11" font-family="IBM Plex Mono"><text x="0" y="' +
           (y(v) + 4) +
           '">' +
           (v / 100).toFixed(2).replace(".", ",") +
@@ -570,7 +570,8 @@
       ]) {
         set(id, signed(last[index] - data[0][index]) + " б. п. с " + dateLabel(data[0][0]));
       }
-      $("yieldPlot").style.color = series === 1 ? "var(--cool)" : "var(--accent)";
+      $("realRate").classList.toggle("radar-accent", series === 1);
+      $("nomRate").classList.toggle("radar-accent", series === 2);
       trend(
         $("yieldPlot"),
         data.map((row) => row[series]),

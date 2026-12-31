@@ -27,14 +27,15 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "InvestroLog × DataMatrix", "item": "https://investrolog.pro/"}, {"@type": "ListItem", "position": 2, "name": "Золото и серебро — доходности США и ФРС", "item": "https://investrolog.pro/radar/metals/"}]}</script>
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
 <link href="/css/styles.css?v=39" rel="stylesheet"/>
-<link href="/css/radar.css?v=1" rel="stylesheet"/>
+<link href="/css/btn-primary.css?v=1" rel="stylesheet"/>
+<link href="/css/radar.css?v=2" rel="stylesheet"/>
 <link href="/favicon.ico" rel="icon" sizes="48x48"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <script defer src="/js/umami-investrolog.js"></script>
 <script defer src="/js/nav.js?v=9"></script>
-<script defer src="/js/radar.js?v=1"></script>
+<script defer src="/js/radar.js?v=2"></script>
 </head>
 <body>
 <header class="site-bar" data-active="radar">
@@ -84,7 +85,7 @@
 <div class="head"><div>
 <div class="kicker"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M18 12a6 6 0 11-6-6m0 6 7-7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg> <span id="today">Рынки</span></div>
 <h1>Золото и серебро — доходности США и ФРС</h1></div>
-<button class="radar-btn" id="openCal"><svg width="16" height="16"><use href="#cal"/></svg>Календарь</button>
+<button class="btn" id="openCal"><svg width="16" height="16"><use href="#cal"/></svg>Календарь</button>
 </div>
 <nav class="radar-switch" aria-label="Разделы радара">
 <a href="/radar/">Обзор</a>
@@ -97,7 +98,7 @@
  <section class="panel">
   <div class="line rate-head"><h2>Доходность облигаций США</h2><div class="seg" id="ratePeriod"><button data-months="1">1 мес</button><button data-months="3">3 мес</button><button data-months="6">6 мес</button></div></div>
   <p class="muted">Срок 10 лет · Минфин США · <span id="rateDate">—</span></p>
-  <div class="metrics" style="grid-template-columns:1fr 1fr"><div><small>Реальная</small><b class="teal" id="realRate">—</b><small id="realDiff"></small></div><div><small>Номинальная</small><b id="nomRate">—</b><small id="nomDiff"></small></div></div>
+  <div class="metrics" style="grid-template-columns:1fr 1fr"><div><small>Реальная</small><b id="realRate">—</b><small id="realDiff"></small></div><div><small>Номинальная</small><b id="nomRate">—</b><small id="nomDiff"></small></div></div>
   <div class="seg" id="rateChoice"><button data-rate="1">Реальная</button><button data-rate="2">Номинальная</button></div>
   <svg id="yieldPlot" role="img" aria-label="Динамика доходности за выбранный период"></svg>
   <p class="muted">Рост реальной доходности повышает привлекательность облигаций по сравнению с золотом, которое не приносит процентного дохода.</p>
@@ -120,14 +121,14 @@
   <div><h3>SI · Серебро</h3><p id="si"></p><a href="/markets/si/">История матрицы SI →</a></div>
  </div>
 </section>
-<div class="links"><a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_real_yield_curve">Минфин США</a><a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">ФРС</a><a href="https://www.newyorkfed.org/markets/reference-rates/effr">ФРБ Нью-Йорка</a><a id="poly" href="https://polymarket.com/">Polymarket</a></div><section class="panel promo line"><div><h2>DiTrade <span class="amber">◆</span> Terminal</h2><p>Как связать позиции, опционы и поток сделок в одном разборе? Посмотрите пример на природном газе.</p></div><a class="radar-btn primary" href="/#demo">Демо Терминала</a></section>
+<div class="links"><a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_real_yield_curve">Минфин США</a><a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">ФРС</a><a href="https://www.newyorkfed.org/markets/reference-rates/effr">ФРБ Нью-Йорка</a><a id="poly" href="https://polymarket.com/">Polymarket</a></div><section class="panel promo line"><div><h2>DiTrade <span class="radar-accent">◆</span> Terminal</h2><p>Как связать позиции, опционы и поток сделок в одном разборе? Посмотрите пример на природном газе.</p></div><a class="btn btn-primary" href="/#demo">Демо Терминала</a></section>
 <p class="feed-note">Время московское · 1 б. п. = 0,01 п. п.</p>
 </main>
 <dialog id="calendar" aria-labelledby="calTitle"><div class="line"><h2 id="calTitle">Календарь событий</h2><button class="icon" id="closeCal" aria-label="Закрыть">✕</button></div>
 
 <p class="muted">Ближайшие события · МСК</p>
 <div id="slots"></div>
-<button class="radar-btn tint" id="saveCal" hidden><svg width="17" height="17"><use href="#cal"/></svg>Сохранить отчёт по газу в календарь</button>
+<button class="btn btn-primary" id="saveCal" hidden><svg width="17" height="17"><use href="#cal"/></svg>Сохранить отчёт по газу в календарь</button>
 <div class="links"><a href="https://ir.eia.gov/ngs/schedule.html">Расписание EIA</a></div>
 </dialog>
 <div class="container">
