@@ -468,8 +468,8 @@
   }
 
   function trend(el, values, dates) {
-    const w = el.clientWidth,
-      h = el.clientHeight;
+    const w = el.viewBox.baseVal.width || el.clientWidth,
+      h = el.viewBox.baseVal.height || el.clientHeight;
     if (!w) return;
     const left = dates ? 50 : 2,
       right = w - 6,
@@ -535,6 +535,186 @@
       html + '<circle cx="' + right + '" cy="' + y(values.at(-1)) + '" r="4" fill="currentColor"/>';
   }
 
+  const reports = {
+    cpi: {
+      title: "CPI · Инфляция", short: "Баз. CPI", group: "macro", source: "BLS",
+      labels: ["Базовый CPI · м/м", "CPI · м/м", "Базовый CPI · г/г", "CPI · г/г"],
+      tip: "Сравните базовый рост цен за месяц с общим. При ускорении инфляции проверьте реакцию доходности 2Y и ожидания по ставке ФРС.",
+    },
+    nfp: {
+      title: "NFP · Занятость", short: "NFP", group: "macro", source: "BLS",
+      labels: ["Новые места · тыс.", "Безработица", "Зарплата · м/м"],
+      tip: "Сверьте изменение числа рабочих мест с безработицей и ростом почасовой оплаты. Учитывайте пересмотры прошлых месяцев.",
+    },
+    pce: {
+      title: "PCE · Индекс цен", short: "Баз. PCE", group: "macro", source: "BEA",
+      labels: ["Базовый PCE · м/м", "PCE · м/м", "Базовый PCE · г/г", "PCE · г/г"],
+      tip: "Сравните базовый PCE за месяц с предыдущим значением. Цель ФРС в 2% относится к общему PCE за год.",
+    },
+    ip: {
+      title: "Промпроизводство США", short: "Выпуск в США", group: "industry", source: "ФРС · G.17",
+      labels: ["Выпуск · м/м", "Обработка · м/м", "Загрузка мощностей"],
+      tip: "Для серебра особенно важны обрабатывающие отрасли. Сравните их выпуск с общим и проверьте, как изменилась загрузка мощностей.",
+    },
+    pmi: {
+      title: "PMI Китая", short: "PMI Китая", group: "industry", source: "NBS",
+      labels: ["PMI · пункты", "Новые заказы", "Производство"],
+      tip: "Сравните производственный PMI с границей 50. Рост новых заказов при слабом выпуске может указывать на оживление спроса.",
+    },
+  };
+  const metalLink = (code) => "/radar/metals/?event=" + code;
+  const monthName = (date) => format(date, { month: "short" }).replace(/\.$/, "");
+
+  function macroEvents(feed) {
+    const events = [];
+    for (const [code, report] of Object.entries(reports)) {
+      const schedule = feed?.calendar?.[code];
+      if (!schedule || Date.now() - Date.parse(schedule.checked) > 7 * dayMs) continue;
+      const at = schedule.values.find((value) => Date.parse(value) > Date.now());
+      if (at) events.push({ code, title: report.title, at, url: metalLink(code) });
+    }
+    return events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  }
+
+  function fedEvents(feed) {
+    const events = [];
+    for (const { at, projections } of feed?.decisions || []) {
+      const url = "/radar/metals/#fed";
+      const title = projections ? "ФРС · Решение и прогнозы" : "Решение ФРС";
+      events.push({ code: "fed", title, at, url });
+      events.push({
+        code: "press", title: "Пресс-конференция ФРС", url,
+        at: new Date(Date.parse(at) + 30 * 60000).toISOString(),
+      });
+    }
+    return events.filter((event) => Date.parse(event.at) > Date.now()).slice(0, 4);
+  }
+
+  function macroValue(code, index, value) {
+    if (!Number.isFinite(value)) return "—";
+    if (code === "nfp" && index === 0) return signed(value);
+    if (code === "pmi") return percent(value).slice(0, -1);
+    return percent(value);
+  }
+
+  function reminderButton(event) {
+    const button = element("button", "Напомнить", "btn btn-primary remind");
+    button.onclick = () => reminder(event);
+    return button;
+  }
+
+  function feature(event) {
+    if (!event) return;
+    const info = element("div");
+    info.append(element("div", "Ближайшее по металлам", "kicker"), element("h2", event.title),
+      element("p", stamp(event.at)));
+    const actions = element("div", "", "row");
+    const open = element("a", "Открыть разбор", "btn");
+    open.href = event.url;
+    actions.append(reminderButton(event), open);
+    $("feature").replaceChildren(info, actions);
+    $("feature").hidden = false;
+  }
+
+  function macroReport(feed, code) {
+    const report = reports[code];
+    const series = feed.series[code];
+    const event = macroEvents(feed).find((item) => item.code === code);
+    const release = $("release");
+    release.replaceChildren(element("div", "Следующий выход · " + report.source, "kicker"),
+      element("h2", event ? stamp(event.at) : "Расписание уточняется"));
+    if (event) release.append(element("p", "Консенсус-прогноз —"), reminderButton(event));
+    release.append(element("p", report.tip));
+
+    const panel = $("report");
+    panel.replaceChildren(element("h2", report.title));
+    if (!series) {
+      panel.append(element("p", "Данные временно недоступны."));
+      return;
+    }
+    const rows = series.values.slice(-2);
+    const table = document.createElement("table");
+    const header = table.createTHead().insertRow();
+    header.append(element("th", "Показатель"));
+    for (const row of rows) header.append(element("th", format(row[0], { month: "short", year: "numeric" })));
+    const body = table.createTBody();
+    report.labels.forEach((label, index) => {
+      const tr = body.insertRow();
+      tr.append(element("td", label));
+      for (const row of rows) tr.append(element("td", macroValue(code, index, row[index + 1])));
+    });
+    panel.append(table);
+    if (code === "nfp") {
+      for (const [month, jobs] of series.values.slice(-3, -1)) {
+        const first = series.revisions?.[month]?.[0].values[0];
+        if (Number.isFinite(first) && Number.isFinite(jobs) && jobs !== first)
+          panel.append(element("small", "Пересмотр за " + monthName(month) + " с момента первой загрузки · " +
+            signed(jobs - first) + " тыс."));
+      }
+    }
+    const stale = Date.now() - Date.parse(series.checked) > 3 * dayMs ||
+      Date.now() - Date.parse(rows.at(-1)[0]) > 80 * dayMs;
+    const source = code === "pmi" ? report.source : report.source + " · FRED";
+    panel.append(element("small", (stale ? "Обновление задерживается · " : "") +
+      source + " · проверено " + fullDate(series.checked)));
+  }
+
+  function macroCards(feed, selected) {
+    const group = reports[selected].group;
+    const container = $("reports");
+    container.replaceChildren();
+    for (const button of $("topics").children) button.setAttribute("aria-pressed", button.dataset.topic === group);
+    for (const [code, report] of Object.entries(reports)) {
+      if (report.group !== group) continue;
+      const points = feed.series[code]?.values || [];
+      const last = points.at(-1);
+      const card = element("button", "", "panel");
+      card.dataset.event = code;
+      card.setAttribute("aria-pressed", code === selected);
+      const top = element("span", "", "line");
+      top.append(element("b", report.title, "wide"), element("b", report.short, "compact"));
+      if (last) top.append(element("time", monthName(last[0]) + " " + last[0].slice(0, 4)));
+      const middle = element("span", "", "line");
+      middle.append(element("strong", macroValue(code, 0, last?.[1]) +
+        (Number.isFinite(last?.[1]) && code === "nfp" ? " тыс." : "")));
+      if (points.length > 1 && points.every((row) => Number.isFinite(row[1]))) {
+        const spark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        spark.id = "trend-" + code;
+        spark.setAttribute("aria-hidden", "true");
+        spark.setAttribute("viewBox", "0 0 80 34");
+        trend(spark, points.map((row) => row[1]));
+        middle.append(spark);
+      }
+      const caption = code === "nfp" ? "Новые рабочие места" : report.labels[0];
+      const short = { nfp: "Места", pmi: "Пункты", ip: "Выпуск · м/м" };
+      card.append(top, middle, element("small", caption, "wide"), element("small", short[code] || "За месяц", "compact"));
+      container.append(card);
+    }
+  }
+
+  function metals(feed) {
+    const selected = new URLSearchParams(location.search).get("event");
+    let current = Object.hasOwn(reports, selected) ? selected : "cpi";
+    const groups = { macro: "cpi", industry: "ip" };
+    function select(code) {
+      groups[reports[code].group] = code;
+      if (reports[current].group !== reports[code].group || !$("reports").children.length)
+        macroCards(feed, code);
+      current = code;
+      for (const card of $("reports").children) card.setAttribute("aria-pressed", card.dataset.event === code);
+      macroReport(feed, code);
+    }
+    $("macro").hidden = false;
+    select(current);
+    $("macro").onclick = (e) => {
+      const button = e.target.closest("[data-topic], [data-event]");
+      if (!button) return;
+      select(button.dataset.event || groups[button.dataset.topic]);
+      history.replaceState(null, "", metalLink(current));
+      track("macro", { event: current });
+    };
+  }
+
   function rates(feed) {
     const rows = feed.points;
     const last = rows.at(-1);
@@ -553,9 +733,11 @@
       ).observe($("metalTrend"));
       return;
     }
-    set("rateDate", fullDate(last[0]));
     set("realRate", rate(last[1] / 100) + "%");
     set("nomRate", rate(last[2] / 100) + "%");
+    const hasShort = rows.every((row) => Number.isFinite(row[3]));
+    $("rateChoice").querySelector('[data-rate="3"]').hidden = !hasShort;
+    if (hasShort) set("shortRate", rate(last[3] / 100) + "%");
     let months = 3,
       series = 1;
     function draw() {
@@ -564,14 +746,20 @@
         button.setAttribute("aria-pressed", +button.dataset.months === months);
       for (const button of $("rateChoice").children)
         button.setAttribute("aria-pressed", +button.dataset.rate === series);
-      for (const [index, id] of [
-        [1, "realDiff"],
-        [2, "nomDiff"],
-      ]) {
-        set(id, signed(last[index] - data[0][index]) + " б. п. с " + dateLabel(data[0][0]));
+      for (const [index, id] of [[1, "realDiff"], [2, "nomDiff"], [3, "shortDiff"]]) {
+        if (index === 3 && !hasShort) continue;
+        set(id, signed(last[index] - data[0][index]) + " б. п.");
       }
+      set("rateDate", dateLabel(data[0][0]) + " — " + fullDate(last[0]));
+      set("rateHelp", [
+        "",
+        "Рост реальной доходности увеличивает привлекательность облигаций относительно золота.",
+        "Номинальная доходность отражает в том числе ожидания инфляции. Сравните её с реальной.",
+        "Доходность двухлетних облигаций чувствительна к ожиданиям по ставке ФРС.",
+      ][series]);
       $("realRate").classList.toggle("radar-accent", series === 1);
       $("nomRate").classList.toggle("radar-accent", series === 2);
+      $("shortRate").classList.toggle("radar-accent", series === 3);
       trend(
         $("yieldPlot"),
         data.map((row) => row[series]),
@@ -588,95 +776,177 @@
         series = +button.dataset.rate;
         draw();
       };
-    new ResizeObserver(draw).observe($("yieldPlot"));
+    draw();
+    new ResizeObserver(() => requestAnimationFrame(draw)).observe($("yieldPlot"));
   }
 
   async function fed(feed) {
-    const meeting = feed.meetings.find(
-      (pair) => pair[1] >= new Date().toLocaleDateString("sv-SE", { timeZone: "America/New_York" }),
-    );
     set("fedDate", "на " + fullDate(feed.date));
     set("target", feed.target.map(rate).join("–") + "%");
+    if (Number.isFinite(feed.effr)) set("effr", "EFFR " + rate(feed.effr) + "%");
     if (Date.now() - Date.parse(feed.date) > 5 * dayMs)
       notice("Задержка обновления ставки ФРС. Данные за " + fullDate(feed.date) + ".");
-    if (!meeting) {
-      set("meeting", "Уточняем дату");
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/New_York" });
+    const meetings = feed.meetings.filter(([, day]) => {
+      const decision = feed.decisions?.find((event) => event.at.startsWith(day));
+      return decision ? Date.parse(decision.at) > Date.now() : day >= today;
+    }).slice(0, 2);
+    if (!meetings.length) {
+      set("meetings", "Уточняем дату следующего заседания.");
       return;
     }
-    set("meeting", dateLabel(meeting[0]) + " – " + fullDate(meeting[1]));
     const data = await load("radar/expectations").catch(() => null);
-    if (!data) return;
-    const quotes = data.markets
-      .filter(
-        (row) =>
-          row.meeting === meeting[1] && Date.parse(row.updated) <= Date.now() &&
-          Date.now() - Date.parse(row.updated) < 12 * 3600000,
-      )
-      .sort((a, b) => b.price - a.price)
-      .slice(0, 2);
-    if (!quotes.length) return;
-    $("quotes").replaceChildren();
-    $("poly").href = "https://polymarket.com/event/" + encodeURIComponent(quotes[0].slug);
-    for (const quote of quotes) {
-      const [size, , direction] = quote.outcome.split(" ");
-      const label =
-        quote.outcome === "No change"
-          ? "Без изменения"
-          : (direction === "increase" ? "Повышение" : "Снижение") + " на " + size + " б. п.";
-      const line = element("div", "", "line");
-      line.append(element("span", label), element("span", percent(quote.price * 100), "quote"));
-      const meter = element("div", "", "meter");
-      const bar = element("div", "");
-      bar.style.width = 100 * quote.price + "%";
-      meter.append(bar);
-      const change = Number.isFinite(quote.change)
-        ? signed(Math.round(quote.change * 1000) / 10) + " п. п. · "
-        : "";
-      $("quotes").append(
-        line,
-        meter,
-        element(
-          "p",
-          change + "$" + number(quote.volume) + " за 24 ч · " + stamp(quote.updated),
-          "quote-meta",
-        ),
-      );
+    for (const [, day] of meetings) {
+      const section = element("div", "", "meeting");
+      const title = element("div", "", "line");
+      title.append(element("h3", fullDate(day)));
+      section.append(title);
+      $("meetings").append(section);
+      const quotes = (data?.markets || []).filter((row) => row.meeting === day &&
+        Date.parse(row.updated) <= Date.now() && Date.now() - Date.parse(row.updated) < 12 * 3600000)
+        .sort((a, b) => b.price - a.price).slice(0, 2);
+      if (!quotes.length) {
+        section.append(element("p", "Свежие оценки пока недоступны."));
+        continue;
+      }
+      const link = element("a", "Polymarket", "external-link");
+      link.href = "https://polymarket.com/event/" + encodeURIComponent(quotes[0].slug);
+      link.target = "_blank";
+      link.rel = "noopener";
+      title.append(link);
+      for (const quote of quotes) {
+        const [size, , direction] = quote.outcome.split(" ");
+        const label = quote.outcome === "No change" ? "Без изменения" :
+          (direction === "increase" ? "Повышение" : "Снижение") + " на " + size + " б. п.";
+        const line = element("div", "", "line");
+        line.append(element("span", label), element("span", percent(quote.price * 100), "quote"));
+        const meter = element("div", "", "meter");
+        const bar = document.createElement("div");
+        bar.style.width = quote.price * 100 + "%";
+        meter.append(bar);
+        const change = Number.isFinite(quote.change)
+          ? signed(Math.round(quote.change * 1000) / 10) + " п. п. · " : "";
+        section.append(line, meter, element("p", change + "$" + number(quote.volume) +
+          " за 24 ч · " + stamp(quote.updated), "quote-meta"));
+      }
     }
   }
 
-  function saveEvent(time) {
+  function reminder(event) {
+    const dialog = document.createElement("dialog");
+    dialog.id = "reminder";
+    dialog.setAttribute("aria-labelledby", "reminderTitle");
+    const title = element("h2", event.title);
+    title.id = "reminderTitle";
+    const close = element("button", "✕", "icon");
+    close.setAttribute("aria-label", "Закрыть");
+    close.onclick = () => dialog.close();
+    const head = element("div", "", "line");
+    head.append(title, close);
+    const controls = element("div", "", "seg");
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", "Напомнить до события");
+    const save = element("button", "Добавить в календарь", "btn btn-primary");
+    save.id = "saveCal";
+    const note = element("p", "", "muted");
+    note.setAttribute("role", "status");
+    let minutes = 30;
+    function update() {
+      const remaining = (Date.parse(event.at) - Date.now()) / 60000;
+      for (const button of controls.children) {
+        button.disabled = +button.value >= remaining;
+        button.setAttribute("aria-pressed", +button.value === minutes && !button.disabled);
+      }
+      save.disabled = remaining <= minutes;
+      const message = remaining <= 15
+        ? "До события осталось менее 15 минут или оно уже прошло."
+        : save.disabled ? "Выберите более короткий интервал."
+        : "Откройте файл .ics, проверьте напоминание и сохраните событие в календаре. Разрешите уведомления календаря. При переносе отчёта дату нужно изменить вручную.";
+      if (note.textContent !== message) note.textContent = message;
+    }
+    for (const value of [15, 30, 60]) {
+      const button = element("button", "За " + value + " мин");
+      button.value = value;
+      button.onclick = () => {
+        minutes = value;
+        update();
+      };
+      controls.append(button);
+    }
+    if (Date.parse(event.at) - Date.now() <= 30 * 60000) minutes = 15;
+    save.onclick = () => {
+      update();
+      if (!save.disabled) saveEvent(event, minutes);
+    };
+    dialog.append(head, element("p", stamp(event.at), "muted"), controls, note, save);
+    document.body.append(dialog);
+    update();
+    const timer = setInterval(update, 15000);
+    dialog.onclose = () => {
+      clearInterval(timer);
+      dialog.remove();
+    };
+    dialog.showModal();
+  }
+
+  // RFC 5545 limits content lines to 75 octets. Never split a UTF-8 character.
+  function foldLine(line) {
+    const encoder = new TextEncoder();
+    let length = 0;
+    let folded = "";
+    for (const character of line) {
+      const bytes = encoder.encode(character).length;
+      if (length + bytes > 75) {
+        folded += "\r\n ";
+        length = 1;
+      }
+      length += bytes;
+      folded += character;
+    }
+    return folded;
+  }
+
+  function saveEvent(event, minutes) {
     const utc = (value) => new Date(value).toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-    const start = Date.parse(time);
+    const start = Date.parse(event.at);
+    const title = event.title.replace(/([\\;,])/g, "\\$1").replace(/\r\n?|\n/g, "\\n");
     const lines = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
       "PRODID:-//InvestroLog//Radar//RU",
       "BEGIN:VEVENT",
-      "UID:ng-" + utc(start) + "@investrolog.pro",
+      "UID:" + event.code + "-" + utc(start) + "@investrolog.pro",
       "DTSTAMP:" + utc(Date.now()),
       "DTSTART:" + utc(start),
       "DTEND:" + utc(start + 900000),
-      "SUMMARY:EIA — запасы газа в США",
-      "URL:https://investrolog.pro/radar/ng-storage/",
+      "SUMMARY:" + title,
+      "URL:https://investrolog.pro" + event.url,
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:" + title,
+      "TRIGGER:-PT" + minutes + "M",
+      "END:VALARM",
       "END:VEVENT",
       "END:VCALENDAR",
       "",
     ];
     const link = document.createElement("a");
     link.href = URL.createObjectURL(
-      new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" }),
+      new Blob([lines.map(foldLine).join("\r\n")], { type: "text/calendar;charset=utf-8" }),
     );
-    link.download = "NG-EIA-" + time.slice(0, 10) + ".ics";
+    link.download = (event.code === "ng" ? "NG-EIA" : event.code.toUpperCase()) + "-" + event.at.slice(0, 10) + ".ics";
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-    track("calendar_save");
+    track("calendar_save", { event: event.code, minutes });
   }
   async function calendar() {
-    const [calendar, gas] = await Promise.all([
+    const [calendar, gas, macro, policy] = await Promise.all([
       load("layers/calendar").catch(() => null),
       load("radar/gas").catch(() => null),
+      load("radar/macro").catch(() => null),
+      load("radar/fed").catch(() => null),
     ]);
-    const events = [];
+    const events = [...macroEvents(macro), ...fedEvents(policy)];
     const now = Date.now();
     let release = Date.parse(gas?.next) > now ? gas.next : null;
     if (calendar && calendar.valid_until >= new Date().toLocaleDateString("sv-SE", { timeZone: moscow })) {
@@ -685,30 +955,42 @@
         const title = event.title.ru || event.title;
         if (/EIA.*(газ|gas)/i.test(title)) {
           release = release || event.at;
-        } else events.push({ at: event.at, title });
+        } else events.push({ at: event.at, title, code: "calendar", url: "/radar/" });
       }
     }
-    if (release) events.push({ at: release, title: "Запасы газа EIA · NG", gas: true });
+    if (release) events.push({ at: release, title: "Запасы газа EIA · NG", code: "ng", url: "/radar/ng-storage/" });
     $("slots").replaceChildren();
     for (const event of events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
       const slot = element("div", "", "slot");
-      const info = element("div", event.title);
+      const info = element(event.code === "calendar" ? "div" : "a", event.title);
+      if (info.tagName === "A") info.href = event.url;
       info.prepend(element("time", stamp(event.at)));
       slot.append(info);
-      if (event.gas) {
-        const link = element("a", "Открыть");
-        link.href = "/radar/ng-storage/";
-        slot.append(link);
+      if (Date.parse(event.at) - now > 15 * 60000) {
+        const button = reminderButton(event);
+        button.className = "remind";
+        button.dataset.code = event.code;
+        button.setAttribute("aria-label", "Напомнить · " + event.title);
+        slot.append(button);
       }
       $("slots").append(slot);
     }
     if (!events.length) set("slots", "Расписание уточняется.");
-    $("saveCal").hidden = !release;
-    $("saveCal").onclick = () => saveEvent(release);
     $("calendar").showModal();
     track("calendar");
   }
   set("today", fullDate(Date.now()));
+  for (const link of document.querySelectorAll('main .links a, dialog .links a')) {
+    if (link.origin === location.origin) continue;
+    link.classList.add("external-link");
+    link.target = "_blank";
+    link.rel = "noopener";
+  }
+  if (page === "overview") {
+    Promise.all([load("radar/macro").catch(() => null), load("radar/fed").catch(() => null)])
+      .then(([macro, policy]) => feature([...macroEvents(macro), ...fedEvents(policy)]
+        .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0]));
+  }
   $("openCal").onclick = calendar;
   $("closeCal").onclick = () => $("calendar").close();
   if (page !== "metals") {
@@ -726,6 +1008,7 @@
       .then(rates)
       .catch(() => notice("Не удалось загрузить доходности Минфина США."));
   if (page === "metals") {
+    load("radar/macro").then(metals).catch(() => notice("Публикации по металлам временно недоступны."));
     load("radar/fed")
       .then(fed)
       .catch(() => notice("Данные ФРС временно недоступны."));

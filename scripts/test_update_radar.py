@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 import update_radar as radar
+import update_macro as macro
 
 
 class RadarTest(unittest.TestCase):
@@ -71,10 +72,13 @@ class RadarTest(unittest.TestCase):
         xml = b"""<feed xmlns:m="metadata" xmlns:d="data"><m:properties>
             <d:NEW_DATE>2026-04-10T00:00:00</d:NEW_DATE>
             <d:BC_10YEAR>4.11</d:BC_10YEAR><d:TC_10YEAR>1.87</d:TC_10YEAR>
+            <d:BC_2YEAR>3.81</d:BC_2YEAR>
             </m:properties></feed>"""
         with patch.object(radar, "fetch", return_value=xml):
             day = dt.date(2026, 4, 10)
-            self.assertEqual(radar.yield_curve(2026, False)[day], 411)
+            short = {}
+            self.assertEqual(radar.yield_curve(2026, False, short)[day], 411)
+            self.assertEqual(short[day], 381)
             self.assertEqual(radar.yield_curve(2026, True)[day], 187)
             with self.assertRaisesRegex(ValueError, "Incomplete"):
                 radar.rates(day)
@@ -125,6 +129,52 @@ class RadarTest(unittest.TestCase):
                 self.assertEqual((radar.OUTPUT / f"{source}.json").read_text(), previous)
             self.assertEqual(json.loads((radar.OUTPUT / "fed.json").read_text())["date"], "2026-12-30")
             self.assertFalse(list(radar.OUTPUT.glob("*.tmp")))
+
+
+class MacroTest(unittest.TestCase):
+    def test_revision_keeps_first_observation_and_repeated_run_is_stable(self):
+        today = dt.date(2027, 1, 10)
+        prior = macro.series_snapshot([["2026-11-01", 110]], None, today)
+        rows = [["2026-11-01", 90], ["2026-12-01", 140]]
+        revised = macro.series_snapshot(rows, prior, today)
+        self.assertEqual(revised["revisions"]["2026-11-01"][0]["values"], [110])
+        self.assertEqual(macro.series_snapshot(rows, revised, today), revised)
+        with self.assertRaisesRegex(ValueError, "backwards"):
+            macro.series_snapshot(prior["values"], revised, today)
+
+    def test_eastern_dst_and_bea_utc(self):
+        calendar = b"""BEGIN:VEVENT
+DTSTART;TZID=US-Eastern:20270108T083000
+SUMMARY:Employment Situation
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/New_York:20270402T083000
+SUMMARY:Employment Situation
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE-TIME:20270128T133000Z
+SUMMARY:Personal Income and Outlays
+END:VEVENT"""
+        dates = macro.ical(calendar, "Employment Situation")
+        self.assertEqual([d.astimezone(dt.timezone.utc).hour for d in dates], [13, 12])
+        self.assertEqual(macro.ical(calendar, "Personal Income and Outlays"),
+                         [dt.datetime(2027, 1, 28, 13, 30, tzinfo=dt.timezone.utc)])
+
+    def test_industrial_calendar_skips_revisions(self):
+        html = b"<p><strong>2027:</strong> January&nbsp;15, February 2 (annual revision), and March 15.</p>"
+        dates = macro.industrial_calendar(html)
+        self.assertEqual([d.month for d in dates], [1, 3])
+        self.assertEqual([d.astimezone(dt.timezone.utc).hour for d in dates], [14, 13])
+
+    def test_exact_months_and_missing_comparisons(self):
+        jan = dt.date(2027, 1, 1)
+        rows = {jan: {"A": "100.25", "B": "150100"},
+                dt.date(2026, 12, 1): {"A": "100", "B": "150106"},
+                dt.date(2026, 1, 1): {"A": "."},
+                dt.date(2025, 12, 1): {"A": "95"}}
+        self.assertEqual(macro.observation(rows, jan, "A", "mom"), 0.3)
+        self.assertEqual(macro.observation(rows, jan, "B", "jobs"), -6)
+        self.assertIsNone(macro.observation(rows, jan, "A", "yoy"))
 
 
 if __name__ == "__main__":

@@ -7,11 +7,11 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <meta content="dark light" name="color-scheme"/>
 <meta content="#080808" name="theme-color"/>
-<title>Золото и серебро — доходности США и ФРС — InvestroLog</title>
-<meta content="Динамика реальной и номинальной доходности облигаций США, ожидания по ставке ФРС и сигналы матрицы по золоту и серебру." name="description"/>
+<title>Золото и серебро — макроданные, доходности США и ФРС — InvestroLog</title>
+<meta content="Календарь CPI, NFP, PCE, промпроизводства США и PMI Китая. Доходности 2Y и 10Y, ожидания по ФРС и матрица золота и серебра." name="description"/>
 <link href="https://investrolog.pro/radar/metals/" rel="canonical"/>
-<meta content="Золото и серебро — доходности США и ФРС — InvestroLog" property="og:title"/>
-<meta content="Динамика реальной и номинальной доходности облигаций США, ожидания по ставке ФРС и сигналы матрицы по золоту и серебру." property="og:description"/>
+<meta content="Золото и серебро — макроданные, доходности США и ФРС — InvestroLog" property="og:title"/>
+<meta content="Календарь CPI, NFP, PCE, промпроизводства США и PMI Китая. Доходности 2Y и 10Y, ожидания по ФРС и матрица золота и серебра." property="og:description"/>
 <meta content="website" property="og:type"/>
 <meta content="https://investrolog.pro/radar/metals/" property="og:url"/>
 <meta content="ru_RU" property="og:locale"/>
@@ -21,21 +21,21 @@
 <meta content="630" property="og:image:height"/>
 <meta content="InvestroLog × DataMatrix — Дмитрий Мальцев" property="og:image:alt"/>
 <meta content="summary_large_image" name="twitter:card"/>
-<meta content="Золото и серебро — доходности США и ФРС — InvestroLog" name="twitter:title"/>
-<meta content="Динамика реальной и номинальной доходности облигаций США, ожидания по ставке ФРС и сигналы матрицы по золоту и серебру." name="twitter:description"/>
+<meta content="Золото и серебро — макроданные, доходности США и ФРС — InvestroLog" name="twitter:title"/>
+<meta content="Календарь CPI, NFP, PCE, промпроизводства США и PMI Китая. Доходности 2Y и 10Y, ожидания по ФРС и матрица золота и серебра." name="twitter:description"/>
 <meta content="https://investrolog.pro/og.jpg" name="twitter:image"/>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "InvestroLog × DataMatrix", "item": "https://investrolog.pro/"}, {"@type": "ListItem", "position": 2, "name": "Золото и серебро — доходности США и ФРС", "item": "https://investrolog.pro/radar/metals/"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "InvestroLog × DataMatrix", "item": "https://investrolog.pro/"}, {"@type": "ListItem", "position": 2, "name": "Золото и серебро — макроданные, доходности США и ФРС", "item": "https://investrolog.pro/radar/metals/"}]}</script>
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
 <link href="/css/styles.css?v=39" rel="stylesheet"/>
 <link href="/css/btn-primary.css?v=1" rel="stylesheet"/>
-<link href="/css/radar.css?v=4" rel="stylesheet"/>
+<link href="/css/radar.css?v=5" rel="stylesheet"/>
 <link href="/favicon.ico" rel="icon" sizes="48x48"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <script defer src="/js/umami-investrolog.js"></script>
 <script defer src="/js/nav.js?v=9"></script>
-<script defer src="/js/radar.js?v=2"></script>
+<script defer src="/js/radar.js?v=3"></script>
 </head>
 <body>
 <header class="site-bar" data-active="radar">
@@ -84,7 +84,7 @@
 <main class="wrap" data-radar="metals">
 <div class="head"><div>
 <div class="kicker"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M18 12a6 6 0 11-6-6m0 6 7-7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg> <span id="today">Рынки</span></div>
-<h1>Золото и серебро — доходности США и ФРС</h1></div>
+<h1>Золото и серебро</h1></div>
 <button class="btn" id="openCal"><svg width="16" height="16"><use href="#cal"/></svg>Календарь</button>
 </div>
 <nav class="radar-switch" aria-label="Разделы радара">
@@ -94,41 +94,70 @@
 </nav>
 <div class="muted" id="radarStatus" role="status"></div>
 
-<div class="layout">
- <section class="panel">
-  <div class="line rate-head"><h2>Доходность облигаций США</h2><div class="seg" id="ratePeriod"><button data-months="1">1 мес</button><button data-months="3">3 мес</button><button data-months="6">6 мес</button></div></div>
-  <p class="muted">Срок 10 лет · Минфин США · <span id="rateDate">—</span></p>
-  <div class="metrics" style="grid-template-columns:1fr 1fr"><div><small>Реальная</small><b id="realRate">—</b><small id="realDiff"></small></div><div><small>Номинальная</small><b id="nomRate">—</b><small id="nomDiff"></small></div></div>
-  <div class="seg" id="rateChoice"><button data-rate="1">Реальная</button><button data-rate="2">Номинальная</button></div>
-  <svg id="yieldPlot" role="img" aria-label="Динамика доходности за выбранный период"></svg>
-  <p class="muted">Рост реальной доходности повышает привлекательность облигаций по сравнению с золотом, которое не приносит процентного дохода.</p>
- </section>
-<section class="panel glow fed">
- <div><div class="kicker" id="meeting"></div><h2>Заседание ФРС</h2><p>Целевой диапазон ставки по данным ФРБ Нью-Йорка <span id="fedDate"></span></p></div>
- <b class="rate-value" id="target">—</b>
- <div class="result">
-  <h3>Ожидания по ценам Polymarket</h3>
-  <div id="quotes"><p>Свежие оценки пока недоступны.</p></div>
-  <p>До двух наиболее вероятных исходов по ценам контрактов с оборотом от $10 тыс. за сутки. Скрываем котировки старше 12 часов.</p>
+<section id="macro" hidden aria-label="Публикации по металлам">
+ <div class="seg" id="topics" role="group" aria-label="Группа публикаций">
+  <button data-topic="macro">Макро США</button>
+  <button data-topic="industry">Промышленность · SI</button>
+ </div>
+ <div id="reports" role="group" aria-label="Выберите отчёт"></div>
+ <div class="radar-grid">
+  <section id="report" class="panel" aria-live="polite"></section>
+  <section id="release" class="panel glow"></section>
  </div>
 </section>
-</div>
 <section class="panel context">
  <h2>Что показывает матрица</h2>
  <p id="matrixTime">Сравните положение цены относительно VWAP и направление потока сделок.</p>
  <div class="radar-grid">
-  <div><h3>GC · Золото</h3><p id="gc"></p><a href="/markets/gc/">История матрицы GC →</a></div>
-  <div><h3>SI · Серебро</h3><p id="si"></p><a href="/markets/si/">История матрицы SI →</a></div>
+  <div><h3>GC · Золото</h3><p id="gc"></p><a href="/markets/gc/">История матрицы GC</a></div>
+  <div><h3>SI · Серебро</h3><p id="si"></p><a href="/markets/si/">История матрицы SI</a></div>
  </div>
 </section>
-<div class="links"><a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_real_yield_curve">Минфин США</a><a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">ФРС</a><a href="https://www.newyorkfed.org/markets/reference-rates/effr">ФРБ Нью-Йорка</a><a id="poly" href="https://polymarket.com/">Polymarket</a></div><section class="panel promo line"><div><h2>DiTrade <span class="radar-accent">◆</span> Terminal</h2><p>Как связать позиции, опционы и поток сделок в одном разборе? Посмотрите пример на природном газе.</p></div><a class="btn btn-primary" href="/#demo">Демо Терминала</a></section>
+<div class="radar-grid" id="backdrop">
+ <section class="panel">
+  <div class="line rate-head"><h2>Доходности США</h2><div class="seg" id="ratePeriod" role="group" aria-label="Период графика"><button data-months="1">1 мес</button><button data-months="3">3 мес</button><button data-months="6">6 мес</button></div></div>
+  <p class="muted">Минфин США · <span id="rateDate">—</span></p>
+  <div id="rateChoice" role="group" aria-label="Доходность для графика">
+   <button data-rate="3" hidden>2 года · ном.<b id="shortRate">—</b><small id="shortDiff"></small></button>
+   <button data-rate="1">10 лет · реал.<b id="realRate">—</b><small id="realDiff"></small></button>
+   <button data-rate="2">10 лет · ном.<b id="nomRate">—</b><small id="nomDiff"></small></button>
+  </div>
+  <svg id="yieldPlot" role="img" aria-label="Динамика доходности за выбранный период"></svg>
+  <p class="muted" id="rateHelp"></p>
+ </section>
+ <section class="panel glow fed" id="fed">
+  <div><h2>Ожидания по ФРС</h2><p>Ставки ФРБ Нью-Йорка <span id="fedDate"></span></p></div>
+  <div class="line"><b class="rate-value" id="target">—</b><span id="effr"></span></div>
+  <div id="meetings"></div>
+  <small>Цены двух ведущих контрактов Polymarket с оборотом от $10 тыс. за сутки. Скрываем котировки старше 12 часов. Сумма может отличаться от 100%.</small>
+ </section>
+</div>
+<details class="sources">
+ <summary>Как читать данные и где их проверять</summary>
+ <p>В таблице показаны последние доступные месяцы с учётом пересмотров. Дата следующего выхода указана отдельно. Время московское. Данные обновляются несколько раз в сутки и могут приходить с задержкой. Прочерк означает, что значения для сравнения нет.</p>
+ <p>Ряды США получаем через FRED. Изменения м/м рассчитаны к предыдущему месяцу, г/г — к тому же месяцу год назад. Для годового CPI используем индексы без сезонной корректировки. Базовые индексы исключают продукты и энергоносители. NFP — изменение числа рабочих мест вне сельского хозяйства в тысячах.</p>
+ <p>Промпроизводство США и официальный производственный PMI Китая помогают оценить условия для промышленного спроса на серебро. PMI выше 50 указывает на расширение активности, ниже 50 — на сокращение.</p>
+ <p>Доходности приведены на закрытие дня. EFFR — эффективная ставка по федеральным фондам. Для плановых заседаний используем стандартное время решения и пресс-конференции ФРС. Сверяйте расписание перед публикацией.</p>
+ <div class="links">
+  <a href="https://www.bls.gov/cpi/">CPI · BLS</a>
+  <a href="https://www.bls.gov/ces/">NFP · BLS</a>
+  <a href="https://www.bea.gov/data/personal-consumption-expenditures-price-index">PCE · BEA</a>
+  <a href="https://www.federalreserve.gov/releases/g17/">Промпроизводство · ФРС</a>
+  <a href="https://www.stats.gov.cn/english/PressRelease/">PMI Китая · NBS</a>
+  <a href="https://fred.stlouisfed.org/">FRED</a>
+  <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates">Минфин США</a>
+  <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">ФРС</a>
+  <a href="https://www.newyorkfed.org/markets/reference-rates/effr">ФРБ Нью-Йорка</a>
+  <a href="https://polymarket.com/">Polymarket</a>
+ </div>
+</details>
+<section class="panel promo line"><div><h2>DiTrade <span class="radar-accent">◆</span> Terminal</h2><p>Как связать позиции, опционы и поток сделок в одном разборе? Посмотрите пример на природном газе.</p></div><a class="btn btn-primary" href="/#demo">Демо Терминала</a></section>
 <p class="feed-note">Время московское · 1 б. п. = 0,01 п. п.</p>
 </main>
 <dialog id="calendar" aria-labelledby="calTitle"><div class="line"><h2 id="calTitle">Календарь событий</h2><button class="icon" id="closeCal" aria-label="Закрыть">✕</button></div>
 
 <p class="muted">Ближайшие события · МСК</p>
 <div id="slots"></div>
-<button class="btn btn-primary" id="saveCal" hidden><svg width="17" height="17"><use href="#cal"/></svg>Сохранить отчёт по газу в календарь</button>
 <div class="links"><a href="https://ir.eia.gov/ngs/schedule.html">Расписание EIA</a></div>
 </dialog>
 <div class="container">

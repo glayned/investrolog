@@ -108,7 +108,7 @@ def gas(today):
             "next": publication(last + week, upcoming), "nextAverage": norm.get(last+week)}
 
 
-def yield_curve(year, real):
+def yield_curve(year, real, short=None):
     name = "daily_treasury_real_yield_curve" if real else "daily_treasury_yield_curve"
     key = "TC_10YEAR" if real else "BC_10YEAR"
     xml = ET.fromstring(fetch(f"{TREASURY}?data={name}&field_tdr_date_value={year}"))
@@ -120,6 +120,10 @@ def yield_curve(year, real):
             points = round(float(value) * 100)
             require(-2000 < points < 5000, "Invalid Treasury yield")
             rows[day] = points
+            if short is not None and row.findtext("{*}BC_2YEAR"):
+                points = round(float(row.findtext("{*}BC_2YEAR")) * 100)
+                require(-2000 < points < 5000, "Invalid Treasury 2Y yield")
+                short[day] = points
     return rows
 
 
@@ -128,38 +132,51 @@ def rates(today):
     data = []
     for year in range(start.year, today.year + 1):
         real = yield_curve(year, True)
-        nominal = yield_curve(year, False)
+        short = {}
+        nominal = yield_curve(year, False, short)
         for day in sorted(real.keys() & nominal.keys()):
             if start <= day <= today:
-                data.append([day.isoformat(), real[day], nominal[day]])
+                data.append([day.isoformat(), real[day], nominal[day], short.get(day)])
     require(len(data) >= 100, "Incomplete Treasury series")
+    require(all(row[3] is not None for row in data), "Incomplete Treasury 2Y series")
     return {"date": data[-1][0], "points": data}
 
 
-def meetings(html):
+def meetings(html, projections=None):
     dates = []
     sections = re.split(r"(20\d\d) FOMC Meetings", html)
     for year, section in zip(sections[1::2], sections[2::2]):
         pattern = (r'fomc-meeting__month[^>]*>\s*<strong>([A-Za-z/]+)</strong></div>\s*'
-                   r'<div class="[^"]*fomc-meeting__date[^>]*>\s*(\d+)-(\d+)')
-        for month, first, last in re.findall(pattern, section):
+                   r'<div class="[^"]*fomc-meeting__date[^>]*>\s*(\d+)-(\d+)(\*?)')
+        for month, first, last, star in re.findall(pattern, section):
             start, end = month.split("/")[0], month.split("/")[-1]
             def date(name, day):
                 index = list(calendar.month_abbr).index(name[:3])
                 return dt.date(int(year), index, int(day)).isoformat()
             dates.append([date(start, first), date(end, last)])
+            if star and projections is not None:
+                projections.add(date(end, last))
     return sorted(dates)
 
 
 def fed(today):
-    upcoming = [pair for pair in meetings(fetch(FOMC).decode()) if pair[1] >= today.isoformat()]
+    projections = set()
+    dates = meetings(fetch(FOMC).decode(), projections)
+    upcoming = [pair for pair in dates if pair[1] >= today.isoformat()]
     require(upcoming, "Missing FOMC calendar")
     rate = json.loads(fetch(NY_FED))["refRates"][0]
     low, high = rate["targetRateFrom"], rate["targetRateTo"]
     require(-5 <= low <= high < 50, "Invalid Fed target rate")
     effective = dt.date.fromisoformat(rate["effectiveDate"])
     require(effective <= today, "Future Fed rate")
-    return {"date": effective.isoformat(),
+    effr = rate["percentRate"]
+    require(-5 <= effr < 50, "Invalid EFFR")
+    decisions = []
+    for _, end in upcoming:
+        # Standard times for scheduled FOMC meetings in Washington.
+        at = dt.datetime.combine(dt.date.fromisoformat(end), dt.time(14), EASTERN)
+        decisions.append({"at": at.isoformat(), "projections": end in projections})
+    return {"date": effective.isoformat(), "effr": effr, "decisions": decisions,
             "target": [low, high], "meetings": upcoming}
 
 

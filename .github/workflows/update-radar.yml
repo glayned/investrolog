@@ -29,6 +29,10 @@ jobs:
         id: feeds
         continue-on-error: true
         run: python3 scripts/update_radar.py
+      - name: Refresh macroeconomic observations and release calendars
+        id: macro
+        continue-on-error: true
+        run: python3 scripts/update_macro.py
       - name: Publish successful feeds
         run: |
           git add next/radar/*.json
@@ -42,5 +46,5 @@ jobs:
           done
           exit 1
       - name: Report stale sources
-        if: steps.feeds.outcome == 'failure'
+        if: steps.feeds.outcome == 'failure' || steps.macro.outcome == 'failure'
         run: exit 1

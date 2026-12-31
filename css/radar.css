@@ -17,7 +17,8 @@
 }
 /* Keep navigation and controls on the shared site accent. */
 [data-theme="dark"]:not([data-accent="cyan"]) [data-radar] :is(
-  .kicker, .radar-accent, #graph, .legend, .control output, #yieldPlot, .fed .quote, .fed .meter
+  .kicker, .radar-accent, #graph, .legend, .control output, #yieldPlot, .fed .quote, .fed .meter,
+  #reports strong, #reports svg, #report td:last-child
 ) {
   --signal-accent: #e3a94b;
 }
@@ -928,8 +929,23 @@ dialog {
   color: var(--signal-accent);
 }
 .slot a {
-  flex-shrink: 0;
-  color: var(--signal-accent);
+  min-width: 0;
+  color: var(--text-primary);
+}
+#reminder .btn, #reminder .seg {
+  width: 100%;
+}
+#reminder .seg button {
+  flex: 1;
+  padding: 9px 4px;
+}
+#reminder button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+#reminder .muted {
+  margin: 14px 0;
+  line-height: 1.6;
 }
 .wrap .promo {
   flex-wrap: wrap;
@@ -947,5 +963,164 @@ dialog {
   }
   .slot {
     font-size: 12px;
+  }
+}
+#feature {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+#feature .row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#feature .btn, #release .btn {
+  padding: 9px 14px;
+  font-size: 13px;
+}
+#release .btn {
+  margin: 12px 0 18px;
+  align-self: flex-start;
+}
+#reports, #rateChoice {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+}
+#reports button, #rateChoice button {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card-bg);
+  padding: 15px;
+  text-align: left;
+}
+#reports button:hover, #rateChoice button:hover {
+  border-color: var(--signal-accent);
+}
+#reports [aria-pressed="true"], #rateChoice [aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--signal-accent) 65%, var(--border));
+  background: color-mix(in srgb, var(--signal-accent) 7%, var(--card-bg));
+}
+#reports .compact {
+  display: none;
+}
+#reports time {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+#reports strong {
+  font: 600 clamp(20px, 2.4vw, 29px)/1.4 var(--font-mono);
+  letter-spacing: -.05em;
+}
+#reports svg {
+  width: 80px;
+  height: 34px;
+}
+#reports .line {
+  gap: 4px;
+  margin-bottom: 5px;
+}
+#reports [aria-pressed="true"] :is(strong, svg), #report td:last-child {
+  color: var(--signal-accent);
+}
+#report th:first-child {
+  width: 44%;
+}
+#report small {
+  display: block;
+  margin-top: 12px;
+}
+#backdrop {
+  margin-top: 16px;
+}
+#rateChoice {
+  gap: 6px;
+}
+#rateChoice button {
+  padding: 10px 6px;
+  text-align: center;
+  font-size: 12px;
+}
+#rateChoice b {
+  display: block;
+  font: 600 clamp(16px, 2vw, 22px)/1.7 var(--font-mono);
+}
+#rateChoice small {
+  font: 11px var(--font-mono);
+}
+.meeting {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+}
+.meeting a {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+#fed .rate-value {
+  font-size: clamp(21px, 2.2vw, 28px);
+}
+#effr {
+  font: 500 14px var(--font-mono);
+}
+@media (max-width: 920px) {
+  #reports .wide {
+    display: none;
+  }
+  #reports .compact {
+    display: block;
+  }
+  #reports strong {
+    font-size: 21px;
+  }
+}
+@media (max-width: 700px) {
+  #reports {
+    gap: 6px;
+    margin: 10px 0;
+  }
+  #reports .line {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  #reports button {
+    padding: 10px;
+    font-size: 13px;
+  }
+  #reports svg {
+    display: none;
+  }
+  #reports strong {
+    font-size: clamp(15px, 4.4vw, 21px);
+  }
+  #feature .btn {
+    font-size: 12px;
+    padding: 10px;
+  }
+  #rateChoice button, #rateChoice small {
+    font-size: 11px;
+    padding: 8px 4px;
+  }
+  #rateChoice small {
+    padding: 0;
+  }
+}
+@media (max-width: 400px) {
+  #reports button {
+    padding: 9px 6px;
+    font-size: 12px;
+  }
+  #reports time, #reports small, #rateChoice small {
+    font-size: 10px;
+  }
+  #report th, #report td {
+    font-size: 11px;
+  }
+  #report th:first-child {
+    width: 40%;
   }
 }

@@ -28,14 +28,14 @@
 <link href="/css/fonts.css?v=1" rel="stylesheet"/>
 <link href="/css/styles.css?v=39" rel="stylesheet"/>
 <link href="/css/btn-primary.css?v=1" rel="stylesheet"/>
-<link href="/css/radar.css?v=4" rel="stylesheet"/>
+<link href="/css/radar.css?v=5" rel="stylesheet"/>
 <link href="/favicon.ico" rel="icon" sizes="48x48"/>
 <link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <script defer src="/js/umami-investrolog.js"></script>
 <script defer src="/js/nav.js?v=9"></script>
-<script defer src="/js/radar.js?v=2"></script>
+<script defer src="/js/radar.js?v=3"></script>
 </head>
 <body>
 <header class="site-bar" data-active="radar">
@@ -94,6 +94,7 @@
 </nav>
 <div class="muted" id="radarStatus" role="status"></div>
 
+<section class="panel glow" id="feature" hidden></section>
 <div class="radar-grid">
 <section class="panel brief">
  <div class="line"><span class="kicker">NG · Газ</span><small class="mono" id="gasTime"></small></div>
@@ -118,7 +119,6 @@
 
 <p class="muted">Ближайшие события · МСК</p>
 <div id="slots"></div>
-<button class="btn btn-primary" id="saveCal" hidden><svg width="17" height="17"><use href="#cal"/></svg>Сохранить отчёт по газу в календарь</button>
 <div class="links"><a href="https://ir.eia.gov/ngs/schedule.html">Расписание EIA</a></div>
 </dialog>
 <div class="container">
