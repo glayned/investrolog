@@ -3,10 +3,10 @@
 
 ASSET_VERSIONS = {
     "/css/fonts.css": 1,
-    "/css/about-portrait.css": 1,
+    "/css/about-portrait.css": 2,
     "/css/btn-primary.css": 1,
     "/css/home.css": 15,
-    "/js/ascii-portrait.js": 1,
+    "/js/ascii-portrait.js": 2,
     "/js/home-demo.js": 1,
     "/css/matrix.css": 20,
     "/css/ng-moex.css": 20,

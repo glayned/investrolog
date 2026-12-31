@@ -518,6 +518,53 @@ def radar(browser, origin, output):
         page.close()
 
 
+def portrait(browser, origin, output):
+    page = browser.new_page(locale="ru", viewport={"width": 1148, "height": 820}, device_scale_factor=2)
+    page.route("https://**", lambda route: route.abort())
+    page.emulate_media(reduced_motion="no-preference")
+    page.goto(origin + "/about/")
+    photo = page.locator("[data-ascii-portrait]")
+    expect(photo.locator("img")).to_have_js_property("naturalWidth", 480)
+    expect(photo.locator("img")).to_have_css("width", "160px")
+    page.wait_for_function("""() => {
+        const root = document.querySelector('[data-ascii-portrait]');
+        return parseFloat(root.style.getPropertyValue('--progress')) >= 0.68;
+    }""", timeout=8000)
+    page.screenshot(path=output / "about-ascii.png")
+    expect(photo).not_to_have_class(re.compile("is-decoding"))
+    page.screenshot(path=output / "about-portrait.png")
+
+    for width in (1179, 900, 769):
+        page.set_viewport_size({"width": width, "height": 820})
+        before, after = page.evaluate("""() => {
+            const portrait = document.querySelector('.about-portrait-wrap');
+            const measure = () => [...document.querySelectorAll('.hero h1, .description, .cta-buttons .btn, #skills')]
+                .map(el => [el.offsetLeft, el.offsetTop, el.offsetHeight]);
+            portrait.style.display = 'none';
+            const before = measure();
+            portrait.style.display = '';
+            return [before, measure()];
+        }""")
+        assert before == after, (width, before, after)
+        copy = page.locator(".hero-content").bounding_box()
+        box = photo.bounding_box()
+        assert copy["x"] + copy["width"] < box["x"] and box["x"] + box["width"] <= width
+        assert box["y"] + box["height"] <= page.locator("#skills").bounding_box()["y"]
+
+    page.emulate_media(reduced_motion="reduce")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(origin + "/en/about/")
+    replay = photo.get_by_role("button", name="Replay ASCII reveal")
+    expect(replay).to_be_visible()
+    expect(photo).not_to_have_class(re.compile("is-decoding"))
+    expect(photo.locator("img")).to_have_css("width", "144px")
+    page.screenshot(path=output / "about-mobile.png")
+    replay.press("Enter")
+    expect(photo).to_have_class(re.compile("is-decoding"))
+    assert photo.locator("canvas").evaluate("el => el.getContext('2d').getImageData(0, 0, 1, 1).data[3] > 0")
+    page.close()
+
+
 def check(browser, origin, output, lang):
     prefix = "/en/" if lang == "en" else "/"
     home = origin + prefix
@@ -596,6 +643,7 @@ if __name__ == "__main__":
             browser = pw.chromium.connect_over_cdp(cdp)
         else:
             browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+        portrait(browser, origin, output)
         radar(browser, origin, output)
         print("Radar checks passed")
         for language in ("ru", "en"):
