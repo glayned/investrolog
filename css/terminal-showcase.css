@@ -404,6 +404,12 @@
     position: relative;
 }
 
+.tms-plan:target {
+    outline: 2px solid var(--signal-accent);
+    outline-offset: 3px;
+    scroll-margin-top: 90px;
+}
+
 .tms-plan-featured {
     border-color: var(--signal-accent);
     box-shadow: 0 0 0 1px var(--signal-accent) inset;
@@ -490,6 +496,8 @@
 }
 
 .tm .tms-plan .btn {
+    /* Leave room for the fixed header and mobile navigation when focused. */
+    scroll-margin-block: 80px;
     flex: 0 0 auto;
     margin: 0;
     width: 100%;

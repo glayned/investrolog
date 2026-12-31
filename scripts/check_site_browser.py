@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -242,11 +243,14 @@ def availability(page, home, output, lang):
     notice = page.locator(".cmx-notice")
     expect(notice).to_be_visible()
     expect(page.locator(".cmx-row[data-r]")).to_have_count(0)
+    expect(page.locator("#lenses button")).to_have_count(0)
+    expect(page.locator("#headline")).to_contain_text("unavailable" if lang == "en" else "недоступны")
     expect(page.locator("#today")).not_to_contain_text("0/0")
     page.unroute("**/next/layers/*.json", fail)
     page.route("**/next/layers/cot.json", fail)
     page.locator("#todayGrid .cmx-retry").click()
     expect(notice).to_contain_text("COT")
+    expect(page.locator('[data-lens="cot"]')).to_be_disabled()
     jump(page, home)
     assert notice.evaluate("""e => {
         const message = e.querySelector('span');
@@ -260,6 +264,54 @@ def availability(page, home, output, lang):
     notice.locator("button").click()
     expect(notice).to_be_hidden()
     expect(page.locator(".cmx-row[data-r]")).to_have_count(6)
+    expect(page.locator('[data-lens="cot"]')).to_be_enabled()
+
+
+def ng_demo(page, home):
+    today = datetime.now(timezone.utc).date().isoformat()
+    flow = {"schema": 1, "layer": "flow", "report_date": today,
+            "cells": {"NG": {"signal": 1, "metric": "×8.7", "note": "NG test flow"}}}
+    bridge = {"schema": 1, "layer": "ng_bridge", "report_date": today,
+              "cme": {"symbol": "NGZ30", "settle": 2.85, "price_type": "settle",
+                      "put_walls": [[2.5, 700]], "call_walls": [[3, 801]]}}
+
+    def fixture(route):
+        route.fulfill(json=bridge if "ng_bridge" in route.request.url else flow)
+
+    for layer in ("flow", "ng_bridge"):
+        page.route(f"**/next/layers/{layer}.json", fixture)
+    page.goto(home)
+    page.locator('.cta-buttons a[href="#demo"]').click()
+    expect(page.locator("#lenses button")).to_have_count(8)
+    page.locator("#explore").click()
+    expect(page.locator("#directory p")).to_have_count(20)
+    page.keyboard.press("Escape")
+    page.locator('[data-lens="flow"]').click()
+    expect(page.locator("#headline")).to_contain_text("×8.7")
+    expect(page.locator("#reading")).to_have_text("NG test flow")
+    page.locator('[data-view="site"]').click()
+    expect(page.locator(".strike[aria-pressed=true]")).to_contain_text("801")
+    page.locator('[data-mode="agentPreview"]').click()
+    expect(page.locator("#answer")).to_contain_text("NGZ30")
+    expect(page.locator("#answer")).to_contain_text("801")
+    page.locator('[data-query="layers"]').click()
+    expect(page.locator("#answer")).to_contain_text("Flow" if "/en/" in home else "Поток")
+
+    # Simulate a returning visitor, then the same reports past their deadlines.
+    flow["cells"]["NG"]["metric"] = "×3.4"
+    bridge["cme"]["put_walls"] = [[2.4, 911]]
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page.locator('[data-lens="flow"]')).to_contain_text("×3.4")
+    page.locator('[data-query="walls"]').click()
+    expect(page.locator("#answer")).to_contain_text("911")
+    bridge["report_date"] = flow["valid_until"] = "2000-01-01"
+    page.reload()
+    expect(page.locator('[data-lens="flow"]')).to_be_disabled()
+    expect(page.locator("#tg")).not_to_contain_text("×3.4")
+    expect(page.locator(".strike")).to_have_count(0)
+    expect(page.locator("#answer")).to_contain_text("No current" if "/en/" in home else "недоступен")
+    for layer in ("flow", "ng_bridge"):
+        page.unroute(f"**/next/layers/{layer}.json", fixture)
 
 
 def check(browser, origin, output, lang):
@@ -298,6 +350,7 @@ def check(browser, origin, output, lang):
     assert not music_requests, music_requests
     music_controls(page)
     assert music_requests
+    ng_demo(page, home)
     availability(page, home, output, lang)
 
     page.evaluate("localStorage.setItem('ms-accent-light', 'amber')")

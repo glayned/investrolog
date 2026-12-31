@@ -465,6 +465,11 @@
             option.disabled = option.value !== 's' && siteOnly;
         });
         if (siteOnly) products.value = 's';
+        else if (!checkoutForm.dataset.planApplied) {
+            var plan = /^#plan-(site|tg|bundle)$/.exec(location.hash);
+            if (plan) products.value = { site: 's', tg: 'm', bundle: 'b' }[plan[1]];
+            checkoutForm.dataset.planApplied = 'true';
+        }
         checkoutPrice();
     }
 

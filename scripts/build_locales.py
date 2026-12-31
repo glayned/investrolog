@@ -86,8 +86,11 @@ def render_english(source, locale, own):
         ('<a href="/privacy/">', '<a href="/en/privacy/">'),
         ('<a href="/methodology/">', '<a href="/en/methodology/">'),
         ('<a href="/track/">', '<a href="/en/track/">'),
-        ('<a class="btn" href="/terminal/">', '<a class="btn" href="/en/terminal/">'),
-        ('<a class="btn btn-primary" href="/terminal/">', '<a class="btn btn-primary" href="/en/terminal/">'),
+        ('href="/terminal/#plans"', 'href="/en/terminal/#plans"'),
+        ('href="/terminal/#signin"', 'href="/en/terminal/#signin"'),
+        ('href="/about/#projects"', 'href="/en/about/#projects"'),
+        ('href="/about/#contact"', 'href="/en/about/#contact"'),
+        ('id="dev" href="/about/"', 'id="dev" href="/en/about/"'),
     )
     html, bars = SITE_BAR_RE.subn(
         lambda _: render_header(

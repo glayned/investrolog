@@ -31,7 +31,12 @@
             bot: 'Telegram-бот',
             aboutModule: 'О модуле',
             history: 'История рынка по дням',
-            rowClosed: 'Уровни, стопы и план «если – то» по этому рынку, алерты в момент события.',
+            voters: 'Голосующие слои',
+            context: 'Контекст рынка',
+            demoTitle: 'Демо Терминала · NG',
+            demoLink: 'Открыть демо',
+            collapse: 'Свернуть −',
+            rowClosed: 'Проверьте сценарий по семи слоям в Telegram и изучите опционы и MCP на сайте.',
             cellClosed: 'Полный разбор слоя и алерты в момент события.',
             notCovered: 'Этот слой пока не покрывает рынок.',
             demo: 'демо',
@@ -100,7 +105,12 @@
             bot: 'Telegram bot',
             aboutModule: 'About the module',
             history: 'Market history by day',
-            rowClosed: 'Levels, stops and an if–then plan for this market, alerts at the moment of the event.',
+            voters: 'Voting layers',
+            context: 'Market context',
+            demoTitle: 'Terminal demo · NG',
+            demoLink: 'Open demo',
+            collapse: 'Collapse −',
+            rowClosed: 'Check seven layers in Telegram and explore options and MCP on the website.',
             cellClosed: 'Full breakdown of the layer and alerts at the moment of the event.',
             notCovered: 'This layer does not cover the market yet.',
             demo: 'demo',
@@ -359,6 +369,11 @@
 
     function scoreText(c) { return c.total ? `${c.lead}/${c.total}` : '—'; }
 
+    function shortMetric(cell) {
+        const metric = cell.metric || (cell.state === 'flat' ? stateLabel(cell) : '');
+        return metric.replace(/медведи (\d+%)/, '$1 медв.').replace('нейтрально', 'нейтр.');
+    }
+
     /* ── Matrix ── */
     function renderMatrix() {
         const { layers, instruments } = snapshot;
@@ -391,7 +406,7 @@
 
             for (const layer of layers) {
                 const cell = instrument.cells[layer.id];
-                const metric = cell.metric || (cell.state === 'flat' ? stateLabel(cell) : '');
+                const metric = shortMetric(cell);
                 row.append(el('button', {
                     class: 'cmx-btn cmx-cell', type: 'button', 'data-kind': 'cell',
                     'data-layer': layer.id, 'data-s': cell.state,
@@ -465,8 +480,10 @@
         const target = active && !active.parentElement.hidden
             ? active
             : firstVisible && firstVisible.querySelector('.cmx-name');
-        if (!target) detailEl.hidden = true;
-        else if (target !== active || detailEl.hidden) select(target);
+        if (!target) {
+            detailEl.hidden = true;
+            grid.querySelector('.cmx-reader')?.remove();
+        } else if (target !== active || detailEl.hidden) select(target);
     }
 
     /* ── Reading panel ── */
@@ -492,12 +509,14 @@
     function renderRowDetail(instrument) {
         const c = instrument.consensus;
         const lines = el('ul', { class: 'cmx-lines' });
+        const context = el('ul', { class: 'cmx-lines' });
         for (const layer of snapshot.layers) {
             const cell = instrument.cells[layer.id];
             const body = cell.state === 'na'
                 ? STATE_LABELS.na
                 : [cell.metric, cell.note || stateLabel(cell)].filter(Boolean).join(' — ');
-            lines.append(el('li', { class: 'cmx-line' },
+            const list = layer.votes ? lines : context;
+            list.append(el('li', { class: 'cmx-line' },
                 el('span', { class: 'cmx-line-label', text: layer.label }),
                 el('span', { class: 'cmx-line-mark', 'data-s': cell.state }, mark(cell)),
                 el('span', { text: body })));
@@ -510,18 +529,23 @@
             href: `/${LANG === 'en' ? 'en/' : ''}markets/${instrument.id.toLowerCase()}/`
         });
         const ngCalcLink = LANG !== 'en' && instrument.id === 'NG' && el('a', {
-            class: 'cmx-history', text: 'Калькулятор NG ↔ MOEX →',
+            class: 'cmx-history', text: 'Калькулятор NG ↔ MOEX',
             href: '/ng-moex/'
         });
         return [
-            el('div', null,
-                el('span', { class: 'cmx-detail-kicker', text: `${instrument.id} · ${T.wholeMarket}` }),
-                el('h3', { class: 'cmx-detail-title' }, el('span', { text: instrument.name }), chip),
-                el('p', { class: 'cmx-detail-text', text: verdict(c) }),
-                lines,
-                // scripts/build_market_pages.py builds a page for every instrument of the snapshot
+            el('div', { class: 'market-summary' },
+                el('div', null,
+                    el('h3', { class: 'cmx-detail-title' }, el('span', { text: instrument.name }), chip),
+                    el('p', { class: 'cmx-detail-text', text: verdict(c) })),
                 (historyLink || ngCalcLink) && el('div', { class: 'cmx-history-links' }, historyLink, ngCalcLink)),
-            closedBlock(T.rowClosed, null)
+            el('div', null,
+                el('div', { class: 'cmx-detail-kicker', text: `${instrument.id} · ${T.voters}` }), lines),
+            el('div', { class: 'cmx-context' },
+                el('div', { class: 'cmx-detail-kicker', text: T.context }), context,
+                el('div', { class: 'cmx-closed' },
+                    el('span', { class: 'cmx-detail-kicker', text: T.demoTitle }),
+                    el('p', { text: T.rowClosed }),
+                    el('a', { class: 'btn', href: '#demo', text: T.demoLink })))
         ];
     }
 
@@ -540,7 +564,7 @@
         const origin = layer.live ? liveLabel(layer) : snapshot.demo ? T.demo : '';
         const closed = layer.closed ? layer.closed.charAt(0).toUpperCase() + layer.closed.slice(1) + '.' : '';
         const ngCellLink = LANG !== 'en' && instrument.id === 'NG' && (layer.id === 'options' || layer.id === 'moex') && el('a', {
-            class: 'cmx-history', text: 'Перевести уровни NYMEX ↔ MOEX →',
+            class: 'cmx-history', text: 'Перевести уровни NYMEX ↔ MOEX',
             href: '/ng-moex/'
         });
         return [
@@ -551,7 +575,7 @@
                 wasLine(cell),
                 layer.about && el('p', { class: 'cmx-detail-about', text: layer.about }),
                 ngCellLink),
-            closedBlock(closed || T.cellClosed, layer.url, layer.label)
+            closedBlock(closed || T.cellClosed, layer.id === 'moex' ? BOT_URL : layer.url, layer.label)
         ];
     }
 
@@ -581,6 +605,36 @@
         return [...row.querySelectorAll('.cmx-cell')].find(b => b.dataset.layer === key.layer);
     }
 
+    function renderReader(row, instrument, layer) {
+        grid.querySelector('.cmx-reader')?.remove();
+        const close = el('button', { type: 'button', text: T.collapse });
+        const reader = el('div', { class: 'cmx-reader' },
+            el('strong', { text: `${instrument.id} · ${instrument.name}` }), close);
+        close.onclick = () => {
+            reader.remove();
+            row.querySelector('.is-active')?.focus();
+        };
+        const cells = row.querySelectorAll('.cmx-cell');
+        snapshot.layers.forEach((item, index) => {
+            const cell = instrument.cells[item.id];
+            const option = el('button', {
+                type: 'button', class: 'metric-option', 'aria-pressed': String(item === layer)
+            }, el('span', { text: item.label }), el('b', { text: shortMetric(cell) || '—' }));
+            option.onclick = () => {
+                cells[index].click();
+                grid.querySelector('.metric-option[aria-pressed=true]')?.focus({ preventScroll: true });
+            };
+            reader.append(option);
+        });
+        reader.append(el('a', { href: '#demo', text: LANG === 'en' ? 'NG demo' : 'Демо NG' }));
+        if (layer) {
+            const note = detailEl.querySelector('.cmx-detail-text');
+            if (note) reader.append(note.cloneNode(true));
+            reader.append(detailEl.querySelector('.cmx-closed').cloneNode(true));
+        }
+        row.after(reader);
+    }
+
     function select(button, animate = true) {
         const row = button.parentElement;
         const instrument = snapshot.instruments[Number(row.dataset.r)];
@@ -591,6 +645,7 @@
         const layer = button.dataset.kind === 'cell' && snapshot.layers.find(l => l.id === button.dataset.layer);
         detailEl.replaceChildren(...(layer ? renderCellDetail(instrument, layer) : renderRowDetail(instrument)));
         detailEl.hidden = false;
+        renderReader(row, instrument, layer);
         if (animate) nudgeElement(detailEl);
     }
 
@@ -695,7 +750,8 @@
         const button = event.target.closest('.cmx-btn');
         if (!button || !snapshot) return;
         select(button);
-        detailEl.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+        const target = window.matchMedia('(max-width: 768px)').matches ? grid.querySelector('.cmx-reader') : detailEl;
+        target.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
     });
 
     grid.addEventListener('keydown', event => {
@@ -904,6 +960,19 @@
         frame.querySelectorAll('.cmx-regime, .cmx-delta').forEach(node => node.remove());
     }
 
+    // Share the validated snapshot with the demo. Option walls are independent
+    // of the voting layers and must never delay the matrix or its retry button.
+    function updateDemo(data) {
+        const gas = data?.instruments.find(item => item.id === 'NG');
+        const detail = {
+            layers: gas && !data.demo ? data.layers : [],
+            gas: data?.demo ? null : gas,
+            verdict: gas ? verdict(gas.consensus) : '',
+            bridge: fetchJson('/next/layers/ng_bridge.json').catch(() => null)
+        };
+        document.dispatchEvent(new CustomEvent('matrixsnapshot', { detail }));
+    }
+
     async function refresh() {
         if (suspended || retry.disabled) return;
         retry.disabled = true;
@@ -942,6 +1011,7 @@
                 [...links].find(link => link.href === focused.href)?.focus({ preventScroll: true });
             }
             renderEvents();
+            updateDemo(data);
             if (data.events.length || data.eventsDay) eventsTimer = setInterval(renderEvents, 60000);
             keepAnchor();
             previous.then(archive => {
@@ -958,6 +1028,7 @@
             grid.replaceChildren();
             statusEl.hidden = detailEl.hidden = true;
             renderToday(null);
+            updateDemo(null);
             const events = document.getElementById('cmxEvents');
             if (events) events.hidden = true;
             showNotice(T.unavailable);

@@ -1728,7 +1728,7 @@ function openModuleModal(card, layerLabel, trigger) {
     title.id = 'moduleTitle';
     const links = document.createElement('div');
     links.className = 'module-links';
-    [[MODULE_TERMINAL_URL, copy.terminal, 'btn btn-primary'], [card.href, copy.post, 'btn external-link']].forEach(([href, label, cls]) => {
+    [[MODULE_TERMINAL_URL, copy.terminal, 'btn btn-primary'], [card.href, card.dataset.action || copy.post, 'btn external-link']].forEach(([href, label, cls]) => {
         const a = document.createElement('a');
         a.className = cls;
         a.href = href;
@@ -1762,7 +1762,8 @@ function initModuleModal() {
         if (!link) return;
         // A click that asks for a new tab or window keeps opening the post
         if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-        const card = [...document.querySelectorAll('a.project-card')].find(c => c.href === link.href);
+        const cards = document.getElementById('moduleCards')?.content || document;
+        const card = [...cards.querySelectorAll('a.project-card')].find(c => c.href === link.href);
         if (!card) return; // no card on this page: the link opens the post as before
         e.preventDefault();
         openModuleModal(card, link.dataset.module, link);
@@ -1872,7 +1873,7 @@ function initCotStrip() {
 
 window.addEventListener('DOMContentLoaded', () => {
     initCotStrip();
-    initOrderModal();
+    if (document.getElementById('orderOverlay')) initOrderModal();
     initMagneticCta();
     initModuleModal();
     new ParticlesSystem();

@@ -3,20 +3,21 @@
 
 ASSET_VERSIONS = {
     "/css/fonts.css": 1,
-    "/css/home.css": 12,
+    "/css/home.css": 13,
+    "/js/home-demo.js": 1,
     "/css/matrix.css": 19,
     "/css/ng-moex.css": 20,
     "/css/styles.css": 38,
     "/css/terminal-options.css": 15,
-    "/css/terminal-showcase.css": 16,
-    "/js/main.js": 37,
-    "/js/matrix.js": 12,
+    "/css/terminal-showcase.css": 17,
+    "/js/main.js": 38,
+    "/js/matrix.js": 13,
     "/js/mcp-demo.js": 4,
     "/js/nav.js": 7,
     "/js/ng-moex-card.js": 5,
     "/js/ng-moex.js": 26,
     "/js/terminal-options.js": 21,
-    "/js/terminal.js": 29,
+    "/js/terminal.js": 30,
 }
 
 NAV_SCRIPT_TAG = f'<script defer src="/js/nav.js?v={ASSET_VERSIONS["/js/nav.js"]}"></script>'

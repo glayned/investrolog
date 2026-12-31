@@ -17,7 +17,7 @@
 <script>try{var l=localStorage.getItem('ms-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f2f0eb')}var a=l?localStorage.getItem('ms-accent-light'):(localStorage.getItem('ms-accent-dark')||localStorage.getItem('ms-accent'));if(a==='cyan'||a==='amber')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 <link href="/css/styles.css?v=38" rel="stylesheet"/>
 <link href="/css/matrix.css?v=19" rel="stylesheet"/>
-<link href="/css/terminal-showcase.css?v=16" rel="stylesheet"/>
+<link href="/css/terminal-showcase.css?v=17" rel="stylesheet"/>
 <script defer src="/js/nav.js?v=7"></script>
 </head>
 <body>
@@ -234,7 +234,7 @@
 </div>
 
 <div class="tms-plans">
-<article class="tms-plan" data-plan="site">
+<article id="plan-site" class="tms-plan" data-plan="site">
 <div class="tms-plan-head">
 <h3>Site</h3>
 </div>
@@ -254,7 +254,7 @@
 <a class="tms-plan-alt" data-plan-alt hidden href="https://t.me/DiTradeApp?start=buy_s1" rel="noopener noreferrer" target="_blank">or pay in Telegram</a>
 </article>
 
-<article class="tms-plan tms-plan-featured" data-plan="bundle">
+<article id="plan-bundle" class="tms-plan tms-plan-featured" data-plan="bundle">
 <div class="tms-plan-head">
 <h3>Site + Telegram</h3>
 <span class="tms-badge">Best value</span>
@@ -275,7 +275,7 @@
 <a class="tms-plan-alt" data-plan-alt hidden href="https://t.me/DiTradeApp?start=buy_b1" rel="noopener noreferrer" target="_blank">or pay in Telegram</a>
 </article>
 
-<article class="tms-plan" data-plan="tg">
+<article id="plan-tg" class="tms-plan" data-plan="tg">
 <div class="tms-plan-head">
 <h3>Telegram</h3>
 </div>
@@ -412,7 +412,7 @@
 </div>
 </footer>
 </div>
-<script src="/js/terminal.js?v=29"></script>
+<script src="/js/terminal.js?v=30"></script>
 <script defer src="/js/mcp-demo.js?v=4"></script>
 </body>
 </html>
