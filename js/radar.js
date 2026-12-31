@@ -973,10 +973,8 @@
 
   function metals(feed, archive) {
     const initial = defaultReport(feed, archive);
-    const hash = location.hash.slice(1);
-    const hasHash = Object.hasOwn(reports, hash);
-    let current = hasHash ? hash : initial.code;
-    let before = hasHash ? false : initial.before;
+    let current = initial.code;
+    let before = initial.before;
     const groups = { macro: "cpi", industry: "ip" };
     function syncMode() {
       for (const button of $("mode").children)
@@ -992,14 +990,11 @@
     }
     function fromAddress() {
       const code = location.hash.slice(1);
-      if (Object.hasOwn(reports, code)) {
-        select(code);
-      } else {
-        before = initial.before;
-        syncMode();
-        macroCards(feed, archive, initial.code, before);
-        select(initial.code);
-      }
+      const target = Object.hasOwn(reports, code) ? code : initial.code;
+      before = Object.hasOwn(reports, code) ? false : initial.before;
+      syncMode();
+      macroCards(feed, archive, target, before);
+      select(target);
     }
     $("macro").hidden = false;
     $("mode").onclick = (e) => {
