@@ -369,6 +369,15 @@ def member_plan(page, home):
     page.unroute("https://functions.yandexcloud.net/**", terminal)
 
 
+def radar_layers(page, count):
+    expect(page.locator("#cells tr")).to_have_count(count)
+    # WebKit can collapse the data columns without causing page overflow.
+    expect(page.locator("#review table")).to_have_css("table-layout", "fixed")
+    widths = page.locator("#review th").evaluate_all("cells => cells.map(c => c.clientWidth)")
+    assert len(widths) == 3 and min(widths) >= 70, widths
+    assert page.locator("#cells td").evaluate_all("cells => cells.every(c => c.scrollWidth <= c.clientWidth)")
+
+
 def radar(browser, origin, output):
     gas = json.loads((ROOT / "next/radar/gas.json").read_text())
     for width in (1280, 390):
@@ -429,11 +438,16 @@ def radar(browser, origin, output):
         if gas["nextAverage"] is not None:
             page.locator("#threshold").click()
             expect(page.locator("#impact")).to_contain_text("сохранится")
+        radar_layers(page, 3)
+        page.locator("#expand").click()
+        radar_layers(page, 7)
+        page.locator("#expand").click()
+        radar_layers(page, 3)
         page.locator("#dates button").nth(1).click()
         expect(page.locator("#eventFact")).to_contain_text("Изменение запасов" if gas["weeks"][-1][3]
                                                           else "Запасы не изменились")
         page.locator("#showReview").click()
-        expect(page.locator("#cells tr")).to_have_count(7)
+        radar_layers(page, 7)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.locator("[data-sb-theme]").click()
         expect(page.locator("html")).to_have_attribute("data-accent", "cyan")

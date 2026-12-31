@@ -383,6 +383,9 @@ details summary {
 }
 table {
   width: 100%;
+  /* WebKit can collapse both data columns during automatic table layout. */
+  table-layout: fixed;
+  overflow-wrap: break-word;
   border-collapse: collapse;
   font-size: 13px;
   text-align: left;
@@ -397,8 +400,16 @@ th {
   font-weight: 400;
   font-size: 12px;
 }
+th:first-child {
+  width: 25%;
+}
+th,
+td small {
+  text-wrap: balance;
+}
 td:not(:first-child),
 th:not(:first-child) {
+  padding-left: 8px;
   font-family: var(--font-mono);
   text-align: right;
 }
@@ -671,6 +682,9 @@ dialog .muted {
   td {
     font-size: 11px;
   }
+  th:first-child {
+    width: auto;
+  }
   td small {
     font-size: 10px;
   }
@@ -930,9 +944,6 @@ dialog {
   }
   #review .layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-  #review td {
-    overflow-wrap: anywhere;
   }
   .slot {
     font-size: 12px;
