@@ -425,14 +425,22 @@
     }
 }
 
-.tms-plan:target {
-    outline: 2px solid var(--signal-accent);
-    outline-offset: 3px;
+@media (prefers-reduced-motion: no-preference) {
+    .tms-plan:target {
+        animation: tms-plan-highlight 1s ease-out;
+    }
 }
 
-.tms-plan-featured {
+@keyframes tms-plan-highlight {
+    0%, 25% {
+        background-color: color-mix(in srgb, var(--signal-accent) 14%, var(--card-bg));
+    }
+    100% { background-color: var(--card-bg); }
+}
+
+.tms-plan-featured,
+.tms-plan.is-preview-focus {
     border-color: var(--signal-accent);
-    box-shadow: 0 0 0 1px var(--signal-accent) inset;
 }
 
 .tms-plan-head {
@@ -1294,10 +1302,6 @@ html:not([data-theme="dark"]) .tms-pv-oi .is-down { color: #ac3125; }
     border-radius: 7px;
     cursor: pointer;
     white-space: nowrap;
-}
-.tms-plan.is-preview-focus {
-    border-color: var(--signal-accent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--signal-accent) 32%, transparent);
 }
 @media (max-width: 768px) {
     .tms-pv-hint { display: none; }
